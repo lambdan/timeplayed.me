@@ -8,6 +8,8 @@ from tpbackend.activity.query import ActivityQuery
 from tpbackend.admin.models import (
     Admin_Activity,
     Admin_ActivityDetails,
+    Admin_FamilyOverlap,
+    Admin_FamilyOverlapsTrimmed,
     Admin_MoveActivities,
     Admin_Moved,
     Admin_OverlapGroup,
@@ -19,7 +21,13 @@ from tpbackend.api.params import limit, offset, query_id
 from tpbackend.api.responses import bad_request, not_found
 from tpbackend.game.select import GameSelect
 from tpbackend.globals import MINIMUM_SESSION_LENGTH
-from tpbackend.operations import find_overlapping_groups, merge_overlapping_group
+from tpbackend.operations import (
+    family_overlap_seconds,
+    find_family_overlaps,
+    find_overlapping_groups,
+    merge_overlapping_group,
+    trim_around_children,
+)
 from tpbackend.storage import (
     Activity,
     Activity_or_none,
@@ -174,3 +182,30 @@ def merge_overlaps() -> Admin_OverlapsMerged:
     return Admin_OverlapsMerged(
         groups=len(groups), removed=sum(len(group) - 1 for group in groups)
     )
+
+
+@router.get("/activities/family-overlaps", response_model=list[Admin_FamilyOverlap])
+def get_family_overlaps() -> list[Admin_FamilyOverlap]:
+    return [
+        Admin_FamilyOverlap(
+            parent_id=parent.get_id(),
+            child_ids=[c.get_id() for c in children],
+            seconds=family_overlap_seconds(parent, children),
+        )
+        for parent, children in find_family_overlaps()
+    ]
+
+
+@router.post(
+    "/activities/family-overlaps/trim", response_model=Admin_FamilyOverlapsTrimmed
+)
+def trim_family_overlaps() -> Admin_FamilyOverlapsTrimmed:
+    overlaps = find_family_overlaps()
+    seconds = 0
+    for parent, children in overlaps:
+        seconds += family_overlap_seconds(parent, children)
+        # earlier trims can have changed it, so read it again
+        parent = Activity.get_or_none(Activity.id == parent.get_id())
+        if parent:
+            trim_around_children(parent)
+    return Admin_FamilyOverlapsTrimmed(trimmed=len(overlaps), seconds=seconds)

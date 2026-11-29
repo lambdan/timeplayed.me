@@ -266,6 +266,17 @@ class Admin_OverlapsMerged(BaseModel):
     removed: int
 
 
+class Admin_FamilyOverlap(BaseModel):
+    parent_id: int = Field(description="Activity of the parent game, to be trimmed")
+    child_ids: list[int] = Field(description="Activities of child games overlapping it")
+    seconds: int = Field(description="How much of the parent activity they cover")
+
+
+class Admin_FamilyOverlapsTrimmed(BaseModel):
+    trimmed: int
+    seconds: int
+
+
 class Admin_PostGame(BaseModel):
     name: str
 

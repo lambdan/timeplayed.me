@@ -87,6 +87,13 @@ export type AdminPlatformPatch = Partial<{
 
 export type AdminOverlapGroup = { keep_id: number; remove_ids: number[] };
 
+// a parent game's activity overlapping child games' activities
+export type AdminFamilyOverlap = {
+  parent_id: number;
+  child_ids: number[];
+  seconds: number; // how much of the parent activity they cover
+};
+
 // an activity in someone's Discord presence, as Discord gives it
 export type AdminDiscordActivity = {
   type: string; // playing, streaming, listening, watching or competing
@@ -295,6 +302,17 @@ export class AdminAPI {
     return request<{ groups: number; removed: number }>(
       "POST",
       "/activities/overlaps/merge",
+    );
+  }
+
+  static getFamilyOverlaps() {
+    return request<AdminFamilyOverlap[]>("GET", "/activities/family-overlaps");
+  }
+
+  static trimFamilyOverlaps() {
+    return request<{ trimmed: number; seconds: number }>(
+      "POST",
+      "/activities/family-overlaps/trim",
     );
   }
 

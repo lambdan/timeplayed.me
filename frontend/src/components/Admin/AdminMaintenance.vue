@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { AdminAPI, type AdminOverlapGroup } from "../../admin.client";
+import {
+  AdminAPI,
+  type AdminFamilyOverlap,
+  type AdminOverlapGroup,
+} from "../../admin.client";
+import { formatDuration } from "../../utils";
 
 const PREVIEW_GROUPS = 20;
 
 const error = ref("");
 const overlaps = ref<AdminOverlapGroup[]>();
+const familyOverlaps = ref<AdminFamilyOverlap[]>();
 const overlapsMessage = ref("");
 const refreshMessage = ref("");
 
@@ -21,13 +27,19 @@ async function call<T>(fn: () => Promise<T>): Promise<T | undefined> {
 async function findOverlaps() {
   overlapsMessage.value = "";
   overlaps.value = await call(() => AdminAPI.getOverlaps());
+  familyOverlaps.value = await call(() => AdminAPI.getFamilyOverlaps());
 }
 
-async function mergeOverlaps() {
-  const res = await call(() => AdminAPI.mergeOverlaps());
-  if (res) {
-    overlaps.value = undefined;
-    overlapsMessage.value = `Merged ${res.groups} groups, ${res.removed} activities removed`;
+// merged first, so the trimming sees the merged activities
+async function fixOverlaps() {
+  const merged = await call(() => AdminAPI.mergeOverlaps());
+  if (!merged) return;
+  const trimmed = await call(() => AdminAPI.trimFamilyOverlaps());
+  overlaps.value = undefined;
+  familyOverlaps.value = undefined;
+  overlapsMessage.value = `Merged ${merged.groups} groups, ${merged.removed} activities removed`;
+  if (trimmed) {
+    overlapsMessage.value += `. Trimmed ${trimmed.trimmed} parent game activities by ${formatDuration(trimmed.seconds)}`;
   }
 }
 
@@ -47,16 +59,21 @@ async function refreshSearch() {
       Merging keeps the longest one, spanning from the earliest start to the
       latest end.
     </p>
+    <p class="text-body-secondary small">
+      Parent game activities that overlap a child game's (same user and
+      platform), like GTA V while playing a FiveM server. The child keeps the
+      time, it's removed from the parent's activity.
+    </p>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
       <button class="btn btn-outline-primary btn-sm" @click="findOverlaps">
         Find overlaps
       </button>
       <button
-        v-if="overlaps?.length"
+        v-if="overlaps?.length || familyOverlaps?.length"
         class="btn btn-danger btn-sm"
-        @click="mergeOverlaps"
+        @click="fixOverlaps"
       >
-        Merge all
+        Fix all
       </button>
       <span v-if="overlapsMessage" class="text-success small">{{
         overlapsMessage
@@ -85,6 +102,39 @@ async function refreshSearch() {
           </li>
           <li v-if="overlaps.length > PREVIEW_GROUPS">
             ...and {{ overlaps.length - PREVIEW_GROUPS }} more
+          </li>
+        </ul>
+      </template>
+    </div>
+    <div v-if="familyOverlaps" class="mb-4">
+      <div v-if="familyOverlaps.length === 0" class="text-body-secondary">
+        No parent and child games overlapping
+      </div>
+      <template v-else>
+        <div class="small mb-1">
+          {{ familyOverlaps.length }} parent game activities overlapping child
+          games, trimmed by
+          {{
+            formatDuration(familyOverlaps.reduce((n, o) => n + o.seconds, 0))
+          }}
+        </div>
+        <ul class="small">
+          <li
+            v-for="o in familyOverlaps.slice(0, PREVIEW_GROUPS)"
+            :key="o.parent_id"
+          >
+            trim
+            <a :href="`/admin?tab=activities&id=${o.parent_id}`"
+              >#{{ o.parent_id }}</a
+            >
+            by {{ formatDuration(o.seconds) }}, around
+            <template v-for="(id, i) in o.child_ids" :key="id">
+              <template v-if="i > 0">, </template>
+              <a :href="`/admin?tab=activities&id=${id}`">#{{ id }}</a>
+            </template>
+          </li>
+          <li v-if="familyOverlaps.length > PREVIEW_GROUPS">
+            ...and {{ familyOverlaps.length - PREVIEW_GROUPS }} more
           </li>
         </ul>
       </template>

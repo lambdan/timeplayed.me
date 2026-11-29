@@ -51,6 +51,198 @@ def get_overlapping_activities(
     return overlapping
 
 
+def get_ancestors(game: Game) -> list[Game]:
+    """parent, grandparent and so on"""
+    ancestors = []
+    parent = game.get_parent()
+    while parent and parent not in ancestors:
+        ancestors.append(parent)
+        parent = parent.get_parent()
+    return ancestors
+
+
+def subtract_intervals(
+    started: datetime.datetime,
+    ended: datetime.datetime,
+    cuts: list[tuple[datetime.datetime, datetime.datetime]],
+) -> list[tuple[datetime.datetime, datetime.datetime]]:
+    """What's left of started-ended after removing the cuts, in order"""
+    pieces = []
+    for cut_started, cut_ended in sorted(cuts):
+        if cut_started > started:
+            pieces.append((started, min(cut_started, ended)))
+        started = max(started, cut_ended)
+        if started >= ended:
+            return pieces
+    pieces.append((started, ended))
+    return pieces
+
+
+def overlapping_child_activities(parent: Activity) -> list[Activity]:
+    """
+    The user's activities of child games (any depth) on the same platform that overlap
+    the parent activity. Hidden ones (like overlays) don't count, they aren't playtime.
+    """
+    children = parent.get_game().get_children()
+    if not children:
+        return []
+    candidates = Activity.select().where(
+        (Activity.user == parent.get_user())
+        & (Activity.platform == parent.get_platform())
+        & (Activity.game.in_(children))  # type: ignore
+        & (Activity.hidden == False)  # noqa: E712
+        & (Activity.timestamp > parent.get_started())
+    )
+    return [
+        cast(Activity, a)
+        for a in candidates
+        if cast(Activity, a).get_started() < parent.get_ended()
+    ]
+
+
+def trim_around_children(parent: Activity) -> Activity:
+    """
+    Playing a child game (eg a FiveM server) often shows the parent (GTA V) as played
+    too. The child keeps that time: it's removed from the parent activity, which can be
+    split in two, or deleted if the children cover all of it (its history is moved to
+    the child that overlapped it most).
+    Returns what's left of the parent (the first piece if split), or that child if it was deleted.
+    """
+    children = overlapping_child_activities(parent)
+    if not children:
+        return parent
+
+    pieces = subtract_intervals(
+        parent.get_started(),
+        parent.get_ended(),
+        [(c.get_started(), c.get_ended()) for c in children],
+    )
+    minimum = max(1, MINIMUM_SESSION_LENGTH)
+    pieces = [p for p in pieces if (p[1] - p[0]).total_seconds() >= minimum]
+    child_ids = ", ".join(str(c.get_id()) for c in children)
+    description = f"activity id {parent.get_id()} ('{parent.get_game().get_name()}', {parent.get_seconds()} seconds @ {parent.get_datetime().isoformat()})"
+
+    with db.atomic():
+        if not pieces:
+            keep = max(
+                children,
+                key=lambda c: min(c.get_ended(), parent.get_ended())
+                - max(c.get_started(), parent.get_started()),
+            )
+            keep.add_history(f"Removed parent game {description}, played as this game")
+            History.update(activity=keep).where(History.activity == parent).execute()  # type: ignore
+            parent.delete_instance()
+            keep.save()
+            logger.info(
+                "Removed %s, covered by child game activities %s",
+                description,
+                child_ids,
+            )
+            return keep
+
+        parent.add_history(f"Trimmed around child game activity ids {child_ids}")
+        for started, ended in pieces[1:]:
+            split = Activity.create(
+                user=parent.get_user(),
+                game=parent.get_game(),
+                platform=parent.get_platform(),
+                seconds=int((ended - started).total_seconds()),
+                timestamp=ended,
+                hidden=parent.get_hidden(),
+            )
+            split.add_history(
+                f"Split from {description}, around child game activity ids {child_ids}"
+            )
+            split.save()
+        started, ended = pieces[0]
+        if ended != parent.get_ended():
+            parent.set_datetime(ended)
+        seconds = int((ended - started).total_seconds())
+        if seconds != parent.get_seconds():
+            parent.set_seconds(seconds)
+        parent.save()
+        logger.info(
+            "Trimmed %s into %s pieces around child game activities %s",
+            description,
+            len(pieces),
+            child_ids,
+        )
+        return parent
+
+
+def trim_family_overlaps(activity: Activity) -> Activity:
+    """
+    Trims parent/child game overlaps involving this activity: it's trimmed around its
+    children's activities, and its parents' activities are trimmed around it.
+    Returns what's left of it, or the child activity it was merged into
+    """
+    if not activity.get_hidden():
+        ancestors = get_ancestors(activity.get_game())
+        if ancestors:
+            parents = Activity.select().where(
+                (Activity.user == activity.get_user())
+                & (Activity.platform == activity.get_platform())
+                & (Activity.game.in_(ancestors))  # type: ignore
+                & (Activity.timestamp > activity.get_started())
+            )
+            for parent in parents:
+                parent = cast(Activity, parent)
+                if parent.get_started() < activity.get_ended():
+                    trim_around_children(parent)
+    return trim_around_children(activity)
+
+
+def family_overlap_seconds(parent: Activity, children: list[Activity]) -> int:
+    """how much of the parent activity the children cover"""
+    left = subtract_intervals(
+        parent.get_started(),
+        parent.get_ended(),
+        [(c.get_started(), c.get_ended()) for c in children],
+    )
+    return parent.get_seconds() - int(sum((e - s).total_seconds() for s, e in left))
+
+
+def find_family_overlaps() -> list[tuple[Activity, list[Activity]]]:
+    """
+    Activities that overlap their child games' activities, like trim_around_children
+    finds them, with those child activities
+    """
+    games_with_children = Game.select().where(
+        Game.id.in_(Game.select(Game.parent).where(Game.parent.is_null(False)))  # type: ignore
+    )
+    descendants = {
+        g.get_id(): {c.get_id() for c in g.get_children()}
+        for g in cast(list[Game], list(games_with_children))
+    }
+
+    # (user, platform, game) -> activities
+    by_key: dict[tuple[int, int, int], list[Activity]] = {}
+    for activity in Activity.select():
+        activity = cast(Activity, activity)
+        key = (activity.user_id, activity.platform_id, activity.game_id)  # type: ignore
+        by_key.setdefault(key, []).append(activity)
+
+    result = []
+    for (user_id, platform_id, game_id), parents in by_key.items():
+        if game_id not in descendants:
+            continue
+        candidates = []
+        for child_game_id in descendants[game_id]:
+            candidates.extend(by_key.get((user_id, platform_id, child_game_id), []))
+        candidates = [c for c in candidates if not c.get_hidden()]
+        for parent in parents:
+            children = [
+                c
+                for c in candidates
+                if c.get_started() < parent.get_ended()
+                and c.get_ended() > parent.get_started()
+            ]
+            if children:
+                result.append((parent, children))
+    result.sort(key=lambda r: r[0].get_id())
+    return result
+
+
 def merge_into(
     keep: Activity,
     others: list[Activity],
@@ -86,6 +278,8 @@ def add_session(
     """
     Adds a new session to the database. If it overlaps existing activities, the longest
     of those is extended to cover all of them instead, and the others are merged into it.
+    Then parent/child game overlaps are trimmed (see trim_family_overlaps), so the
+    returned activity can be the child game's, if this session was all covered by one.
     Returns a tuple of (Activity, None) on success, or (None, Exception) on failure.
     """
     if seconds < MINIMUM_SESSION_LENGTH:
@@ -138,7 +332,7 @@ def add_session(
                 len(others),
                 keep.get_id(),
             )
-            return keep, None
+            return trim_family_overlaps(keep), None
 
         raw_activity = Activity.create(
             user=user,
@@ -163,7 +357,7 @@ def add_session(
             activity.get_datetime().isoformat(),
             activity.get_hidden(),
         )
-        return activity, None
+        return trim_family_overlaps(activity), None
     except Exception as e:
         logger.error("Failed to add session for user %s: %s", user.id, e)
         return None, e
