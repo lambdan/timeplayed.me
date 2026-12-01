@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-import { formatDuration, getRecapYear } from "../utils";
+import { formatDuration, getRecapYears } from "../utils";
 import { usePageTitle } from "../composables/usePageTitle";
 import {
   loadRecap,
@@ -29,9 +29,7 @@ const setTitle = usePageTitle();
 const year = parseInt(route.params.year as string);
 const userId = parseInt(route.params.id as string);
 
-// past years, and the current year once it's recap season
-const available =
-  (year >= 2025 && year < new Date().getFullYear()) || year === getRecapYear();
+const available = getRecapYears().includes(year);
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const progress = ref(0);

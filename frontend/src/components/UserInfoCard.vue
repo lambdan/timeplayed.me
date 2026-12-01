@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { getRecapYear } from "../utils";
 import DiscordAvatar from "./DiscordAvatar.vue";
 import type { UserWithStats } from "../api.models";
 import AdminEditLink from "./Misc/AdminEditLink.vue";
 import InfoStatTiles from "./Misc/InfoStatTiles.vue";
 import PlayingNowTiles from "./Users/PlayingNowTiles.vue";
+import UserRecaps from "./Users/UserRecaps.vue";
 
 defineProps<{ user: UserWithStats }>();
-
-const recapYear = getRecapYear();
 </script>
 
 <template>
@@ -25,12 +23,6 @@ const recapYear = getRecapYear();
         >
       </div>
       <AdminEditLink tab="users" :id="user.id" />
-      <a
-        v-if="recapYear"
-        :href="`/user/${user.id}/recap/${recapYear}`"
-        class="btn btn-success"
-        >Recap {{ recapYear }}</a
-      >
     </h1>
     <div class="card-body">
       <div class="row g-3">
@@ -47,6 +39,7 @@ const recapYear = getRecapYear();
           >
             <PlayingNowTiles :userId="user.id" />
           </InfoStatTiles>
+          <UserRecaps :userId="user.id" class="mt-2" />
         </div>
       </div>
     </div>

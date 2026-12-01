@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import { getRecapYears } from "../../utils";
+import { TimeplayedAPI } from "../../api.client";
+
+// links to the user's recaps, for the years they played in
+const props = defineProps<{ userId: number }>();
+
+// newest first
+const years = ref<number[]>([]);
+
+onMounted(async () => {
+  const candidates = getRecapYears();
+  // a session belongs to the year it ended in (UTC), same as the recap
+  const totals = await Promise.all(
+    candidates.map((year) =>
+      TimeplayedAPI.getTotals({
+        users: String(props.userId),
+        after: Date.UTC(year, 0, 1),
+        before: Date.UTC(year + 1, 0, 1),
+      }),
+    ),
+  );
+  years.value = candidates.filter((_, i) => totals[i].activity_count > 0);
+});
+</script>
+
+<template>
+  <div v-if="years.length > 0" class="small text-muted">
+    {{ years.length === 1 ? "Recap" : "Recaps" }}:
+    <template v-for="(year, i) in years" :key="year">
+      <a :href="`/user/${userId}/recap/${year}`">{{ year }}</a
+      ><template v-if="i < years.length - 1">, </template>
+    </template>
+  </div>
+</template>

@@ -6,8 +6,10 @@ import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import { getRecapYear } from "../utils";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
-const recapYear = ref(getRecapYear());
+const recapYear = getRecapYear();
+const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 // date range for the top lists next to the activity card, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
@@ -45,22 +47,25 @@ const topReady = ref(false);
           <i class="bi bi-discord"></i> Join the Discord server
         </a>
       </p>
-      <marquee
-        v-if="recapYear"
-        behavior="scroll"
-        direction="left"
-        scrollamount="16"
+      <!-- waits for the logged in user, so it doesn't flash the logged out text -->
+      <div
+        v-if="recapYear && !loadingAuthenticatedUser"
+        class="alert alert-success mb-0"
       >
-        <h2>
-          {{ recapYear }} recap available! Look for a green button in your
-          profile!
-        </h2>
-        <small
-          >Yes this is a <code>&lt;marquee&gt;</code> in
-          {{ new Date().getFullYear() }}. But you paid attention to it didn't
-          you.</small
-        >
-      </marquee>
+        <template v-if="authenticatedUser">
+          <i class="bi bi-calendar-check"></i> {{ recapYear }} recaps are out:
+          <a
+            :href="`/user/${authenticatedUser.id}/recap/${recapYear}`"
+            class="alert-link"
+            >see yours</a
+          >
+        </template>
+        <template v-else>
+          <i class="bi bi-calendar-check"></i> {{ recapYear }} recaps are out.
+          <a href="/login" class="alert-link">Log in</a> or visit your profile
+          to see yours
+        </template>
+      </div>
     </div>
 
     <!-- who's playing now and recent activity, and what's been played the most lately next to it -->
