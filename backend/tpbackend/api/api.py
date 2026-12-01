@@ -11,6 +11,7 @@ from tpbackend.charts.routes import router as charts_router
 from tpbackend.activity.routes import router as activity_router
 from tpbackend.admin.routes import router as admin_router
 from tpbackend.files.routes import router as files_router
+from tpbackend.recap.routes import router as recap_router
 from tpbackend.history_actor import HistoryActorMiddleware
 from .misc import misc_router
 from .sitemap import sitemap_router
@@ -36,6 +37,7 @@ def create_app():
     api_router.include_router(activity_router)
     api_router.include_router(game_router)
     api_router.include_router(platform_router)
+    api_router.include_router(recap_router)
     # only for our own frontend's charts, not part of the public API
     api_router.include_router(charts_router, prefix="/charts", include_in_schema=False)
     api_router.include_router(discord_router, prefix="/discord")

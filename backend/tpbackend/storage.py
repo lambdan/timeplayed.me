@@ -830,6 +830,19 @@ class GameCover(BaseModel):
         return cast(int | None, self.igdb_id)
 
 
+class Recap(BaseModel):
+    """a year whose recap is out, released by an admin"""
+
+    year = IntegerField(primary_key=True)
+    released = DateTimeField(default=lambda: now())
+
+    def get_year(self) -> int:
+        return cast(int, self.year)
+
+    def get_released(self) -> datetime:
+        return assertTimezone(self.released)
+
+
 class Activity(IdMixin, HistoryMixin, HiddenMixin):
     """
     Activity (V2)

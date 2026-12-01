@@ -41,6 +41,7 @@ TIMEPLAYED_TABLES = [
     "game_cover",
     "imagefile_data",
     "imagefile",
+    "recap",
 ]
 OBLIVIONIS_TABLES = ["activity", "game", '"user"']
 
