@@ -8,6 +8,7 @@ import type {
   LiveActivityPost,
   PlaytimeChart,
   PlaytimeChartQuery,
+  Recap,
   SettingsPut,
 } from "./api.models.ts";
 
@@ -519,6 +520,11 @@ export class TimeplayedAPI {
       throw error;
     }
     return data;
+  }
+
+  /** years whose recap is out, newest first */
+  static async getRecaps() {
+    return this.getUnlisted<Recap[]>("/recap");
   }
 
   static async getTotals(

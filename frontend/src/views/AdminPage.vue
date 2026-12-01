@@ -15,6 +15,7 @@ import AdminActivities from "../components/Admin/AdminActivities.vue";
 import AdminPlatforms from "../components/Admin/AdminPlatforms.vue";
 import AdminPlaying from "../components/Admin/AdminPlaying.vue";
 import AdminMaintenance from "../components/Admin/AdminMaintenance.vue";
+import AdminRecaps from "../components/Admin/AdminRecaps.vue";
 
 // covers first, it's what's used the most
 const TABS = [
@@ -24,6 +25,7 @@ const TABS = [
   { id: "activities", label: "Activities", icon: "bi-clock-history" },
   { id: "platforms", label: "Platforms", icon: "bi-display" },
   { id: "playing", label: "Playing now", icon: "bi-broadcast" },
+  { id: "recaps", label: "Recaps", icon: "bi-calendar-check" },
   { id: "maintenance", label: "Maintenance", icon: "bi-tools" },
 ];
 
@@ -79,6 +81,7 @@ onBeforeRouteLeave(() => confirmDiscard());
         <AdminActivities v-else-if="tab === 'activities'" />
         <AdminPlatforms v-else-if="tab === 'platforms'" />
         <AdminPlaying v-else-if="tab === 'playing'" />
+        <AdminRecaps v-else-if="tab === 'recaps'" />
         <AdminMaintenance v-else-if="tab === 'maintenance'" />
       </template>
     </div>

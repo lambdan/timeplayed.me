@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { getRecapYears } from "../../utils";
 import { TimeplayedAPI } from "../../api.client";
+import { useRecaps } from "../../composables/useRecaps";
 
 // links to the user's recaps, for the years they played in
 const props = defineProps<{ userId: number }>();
 
 // newest first
 const years = ref<number[]>([]);
+const { load } = useRecaps();
 
 onMounted(async () => {
-  const candidates = getRecapYears();
+  const candidates = (await load()).map((r) => r.year);
   // a session belongs to the year it ended in (UTC), same as the recap
   const totals = await Promise.all(
     candidates.map((year) =>

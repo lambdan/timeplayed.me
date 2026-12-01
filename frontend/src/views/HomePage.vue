@@ -5,10 +5,10 @@ import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
-import { getRecapYear } from "../utils";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
+import { useRecaps } from "../composables/useRecaps";
 
-const recapYear = getRecapYear();
+const { announced } = useRecaps();
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 // date range for the top lists next to the activity card, set by their picker
 const topAfter = ref<Date>();
@@ -49,21 +49,22 @@ const topReady = ref(false);
       </p>
       <!-- waits for the logged in user, so it doesn't flash the logged out text -->
       <div
-        v-if="recapYear && !loadingAuthenticatedUser"
+        v-if="announced && !loadingAuthenticatedUser"
         class="alert alert-success mb-0"
       >
         <template v-if="authenticatedUser">
-          <i class="bi bi-calendar-check"></i> {{ recapYear }} recaps are out:
+          <i class="bi bi-calendar-check"></i> {{ announced.year }} recaps are
+          out:
           <a
-            :href="`/user/${authenticatedUser.id}/recap/${recapYear}`"
+            :href="`/user/${authenticatedUser.id}/recap/${announced.year}`"
             class="alert-link"
             >see yours</a
           >
         </template>
         <template v-else>
-          <i class="bi bi-calendar-check"></i> {{ recapYear }} recaps are out.
-          <a href="/login" class="alert-link">Log in</a> or visit your profile
-          to see yours
+          <i class="bi bi-calendar-check"></i> {{ announced.year }} recaps are
+          out. <a href="/login" class="alert-link">Log in</a> or visit your
+          profile to see yours
         </template>
       </div>
     </div>

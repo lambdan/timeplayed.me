@@ -138,37 +138,6 @@ export function clamp(num: number, min: number, max: number): number {
   return Math.min(Math.max(num, min), max);
 }
 
-/** Returns a year if recap should be shown */
-export function getRecapYear(): number | null {
-  const now = new Date();
-  // december 15 or later, return current year
-  if (now.getMonth() === 11 && now.getDate() >= 15) {
-    return now.getFullYear();
-  }
-  // january 15 or earlier, return previous year
-  if (now.getMonth() === 0 && now.getDate() <= 15) {
-    return now.getFullYear() - 1;
-  }
-  // rest of the year, no recap
-  return null;
-}
-
-/** the first year with a recap */
-const FIRST_RECAP_YEAR = 2025;
-
-/** Years that have a recap right now, newest first: past years, and the current year once it's recap season */
-export function getRecapYears(): number[] {
-  const years = [];
-  for (let y = new Date().getFullYear() - 1; y >= FIRST_RECAP_YEAR; y--) {
-    years.push(y);
-  }
-  const season = getRecapYear();
-  if (season && !years.includes(season)) {
-    years.unshift(season);
-  }
-  return years;
-}
-
 /** Update <title> */
 export function updateDocumentTitle(title: string): void {
   document.title = `${title} - Timeplayed.me`;

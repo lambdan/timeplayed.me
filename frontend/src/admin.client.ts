@@ -6,6 +6,7 @@ import type {
   Game,
   IGDBSearchResult,
   Platform,
+  Recap,
 } from "./api.models.ts";
 import { useApiToken } from "./composables/useApiToken.ts";
 
@@ -317,6 +318,14 @@ export class AdminAPI {
   }
 
   /////////////// GAMES //////////////////
+
+  static releaseRecap(year: number) {
+    return request<Recap>("POST", `/recap/${year}`);
+  }
+
+  static unreleaseRecap(year: number) {
+    return request<string>("DELETE", `/recap/${year}`);
+  }
 
   static getGames(query: {
     search?: string;

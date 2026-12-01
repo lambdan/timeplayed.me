@@ -61,8 +61,22 @@ export function useAuthenticatedUser() {
     authenticatedUser.value = undefined;
   }
 
+  /** resolves once the logged in user (if any) is loaded */
+  async function waitForAuthenticatedUser() {
+    if (!loadingAuthenticatedUser.value) return;
+    await new Promise<void>((resolve) => {
+      const stop = watch(loadingAuthenticatedUser, (loading) => {
+        if (!loading) {
+          stop();
+          resolve();
+        }
+      });
+    });
+  }
+
   return {
     authenticatedUser,
+    waitForAuthenticatedUser,
     isAdmin,
     loadingAuthenticatedUser,
     refreshAuthenticatedUser,

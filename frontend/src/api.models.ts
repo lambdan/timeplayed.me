@@ -44,6 +44,13 @@ export type SettingsPut = {
   move_pc_activity?: boolean;
 };
 
+// the recap route isn't in the OpenAPI schema, see backend/tpbackend/recap/
+export type Recap = {
+  year: number;
+  /** when it was released (timestamp) */
+  released: number;
+};
+
 // the charts route isn't in the OpenAPI schema either, see backend/tpbackend/charts/
 export type PlaytimeChart = {
   labels: string[];

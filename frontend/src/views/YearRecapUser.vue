@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-import { formatDuration, getRecapYears } from "../utils";
+import { formatDuration } from "../utils";
 import { usePageTitle } from "../composables/usePageTitle";
 import {
   loadRecap,
@@ -23,13 +23,19 @@ import RecapReleaseYears from "../components/Recap/RecapReleaseYears.vue";
 import RecapActivityLengths from "../components/Recap/RecapActivityLengths.vue";
 import RecapPlatforms from "../components/Recap/RecapPlatforms.vue";
 import { useNsfw } from "../composables/useNsfw";
+import { useRecaps } from "../composables/useRecaps";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
 const route = useRoute();
 const setTitle = usePageTitle();
 const year = parseInt(route.params.year as string);
 const userId = parseInt(route.params.id as string);
 
-const available = getRecapYears().includes(year);
+// released recaps are for everyone, admins can see them before that
+const released = ref<boolean>();
+const available = ref<boolean>();
+const releasedRecaps = useRecaps();
+const { waitForAuthenticatedUser, isAdmin } = useAuthenticatedUser();
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const progress = ref(0);
@@ -55,8 +61,12 @@ const oldestGame = computed(() =>
 
 onMounted(async () => {
   setTitle(`${year} Recap`);
-  if (!available) return;
   try {
+    const recaps = await releasedRecaps.load();
+    released.value = recaps.some((r) => r.year === year);
+    await waitForAuthenticatedUser();
+    available.value = released.value || isAdmin.value;
+    if (!available.value) return;
     const [u, r] = await Promise.all([
       TimeplayedAPI.getUser(userId),
       loadRecap(userId, year, (p) => (progress.value = p)),
@@ -74,7 +84,9 @@ onMounted(async () => {
 <template>
   <!-- container-xl, the global css breaks .container on small screens -->
   <div class="container-xl px-0 mt-4 mb-5">
-    <p v-if="!available" class="text-center my-5">Recap not available</p>
+    <p v-if="available === false" class="text-center my-5">
+      Recap not available
+    </p>
     <p v-else-if="failed" class="text-center my-5">Couldn't load the recap</p>
     <LoadingBar v-else-if="!recap || !user" :percent="progress" />
 
@@ -86,6 +98,9 @@ onMounted(async () => {
           <h1 class="fw-bold mb-0">{{ year }} recap</h1>
         </div>
       </header>
+      <div v-if="!released" class="alert alert-warning mt-3 mb-0">
+        Not released yet, only admins can see it
+      </div>
 
       <p v-if="!totals.sessions" class="text-body-secondary my-5">
         No activity in {{ year }}
