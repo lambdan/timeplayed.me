@@ -98,6 +98,14 @@
         Edition will start a new session (resetting the playtime) when you quit
         out to the launcher.
       </li>
+      <li>
+        <strong>For PS4 and PS5:</strong> Discord sessions that are exactly 8
+        hours long (8:00:00) are discarded. There seems to be a bug,
+        particularly with activity from PS5, where it will report in 8 hours
+        flat, and it has happened too often and from different users that I
+        don't think it's a coincidence but a genuine bug with PlayStation's
+        Discord integration.
+      </li>
     </ul>
 
     <h5 id="rename-game" class="mt-4">
