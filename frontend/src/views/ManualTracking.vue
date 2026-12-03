@@ -7,15 +7,11 @@ import GamePicker from "../components/Games/GamePicker.vue";
 import IGDBResults from "../components/Games/IGDBResults.vue";
 import { useApiToken } from "../composables/useApiToken";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
-import type {
-  Game,
-  IGDBSearchResult,
-  LiveActivity,
-  Platform,
-} from "../api.models";
+import type { Game, IGDBSearchResult, Platform } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import GameName from "../components/Games/GameName.vue";
 import { useNsfw } from "../composables/useNsfw";
+import { useLiveActivity } from "../composables/useLiveActivity";
 
 // shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
 const MIN_SECONDS = 30;
@@ -82,7 +78,9 @@ const platform = computed(() =>
   platforms.value.find((p) => p.id === platformId.value),
 );
 const game = ref<Game>();
-const liveActivity = ref<LiveActivity | null>(null);
+// shared with the navbar, and checked now and then, so a session started or
+// stopped on another device shows up here too
+const { liveActivity, refreshLiveActivity } = useLiveActivity();
 
 // games by id, for the previous games list and the live activity
 const games = ref<Record<number, Game>>({});
@@ -275,6 +273,8 @@ async function stop() {
   } catch (err) {
     error.value = errorMessage(err, "Stopping failed");
     busy.value = false;
+    // it may have been stopped on another device
+    refreshLiveActivity();
   }
 }
 
@@ -306,12 +306,12 @@ async function load() {
   if (!token.value) return;
   loading.value = true;
   try {
-    const [live, allPlatforms] = await Promise.all([
-      TimeplayedAPI.getLiveActivity(token.value),
+    const [, allPlatforms] = await Promise.all([
+      refreshLiveActivity(),
       getAllPlatforms(),
     ]);
     platforms.value = allPlatforms;
-    liveActivity.value = live ?? null;
+    const live = liveActivity.value;
 
     // the running game, or the last used one
     const gameId = live?.game_id ?? Number(readStorage(LAST_GAME_KEY));
@@ -332,6 +332,20 @@ async function load() {
     loading.value = false;
   }
 }
+
+// a session started on another device: show its game and platform
+watch(
+  () => liveActivity.value?.id,
+  async () => {
+    const live = liveActivity.value;
+    if (loading.value || !live) return;
+    platformId.value = live.platform_id;
+    const g = await getGame(live.game_id);
+    if (g) {
+      selectGame(g);
+    }
+  },
+);
 
 watch(
   canTrack,

@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
+import { useLiveActivity } from "../composables/useLiveActivity";
 import DiscordAvatar from "./DiscordAvatar.vue";
 
 const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
+// highlighted while a manual tracking session is running, so it isn't forgotten
+const { liveActivity } = useLiveActivity();
 </script>
 
 <template>
   <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container">
       <a href="/" class="navbar-brand">timeplayed.me</a>
+      <!-- green while a manual tracking session is running, like the button in the menu -->
       <button
         class="navbar-toggler"
+        :class="{ 'bg-success border-success': liveActivity }"
         type="button"
         data-bs-toggle="collapse"
         data-bs-target="#navbarSupportedContent"
@@ -40,7 +45,9 @@ const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
             >
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="/manual-tracking"
+            <a
+              :class="liveActivity ? 'btn btn-success' : 'nav-link'"
+              href="/manual-tracking"
               ><i class="bi bi-stopwatch"></i> Manual Tracking</a
             >
           </li>
