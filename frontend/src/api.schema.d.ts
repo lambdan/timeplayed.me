@@ -937,7 +937,7 @@ export interface components {
         API_PostActivity: {
             /**
              * Seconds
-             * @description Length of the activity in seconds
+             * @description Length of the activity in seconds, at most 24 hours. It ends now
              */
             seconds: number;
             /**

@@ -15,6 +15,8 @@ import { useLiveActivity } from "../composables/useLiveActivity";
 
 // shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
 const MIN_SECONDS = 30;
+// the backend refuses longer ones
+const MAX_ADD_SECONDS = 24 * 60 * 60;
 
 // remembered between visits
 const LAST_GAME_KEY = "mt-last-game";
@@ -506,7 +508,9 @@ watch(
                   type="number"
                   inputmode="numeric"
                   min="0"
+                  max="24"
                   class="form-control"
+                  :class="{ 'is-invalid': addSeconds > MAX_ADD_SECONDS }"
                   aria-label="Hours"
                 />
                 <span class="input-group-text">h</span>
@@ -527,6 +531,12 @@ watch(
               </div>
             </div>
           </div>
+          <div
+            v-if="addSeconds > MAX_ADD_SECONDS"
+            class="form-text text-danger"
+          >
+            At most 24 hours
+          </div>
         </div>
 
         <div class="d-grid">
@@ -541,7 +551,13 @@ watch(
           <button
             v-else
             class="btn btn-primary btn-lg"
-            :disabled="busy || !game || !platform || addSeconds <= 0"
+            :disabled="
+              busy ||
+              !game ||
+              !platform ||
+              addSeconds <= 0 ||
+              addSeconds > MAX_ADD_SECONDS
+            "
             @click="add"
           >
             <i class="bi bi-plus-circle"></i> Add
