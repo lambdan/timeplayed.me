@@ -29,6 +29,19 @@ def get_discord_user(id: int | str) -> discord.User | None:
     return bot.get_user(int(id))
 
 
+def server_member(
+    id: int | str, guilds: list[discord.Guild] | None = None
+) -> discord.Member | None:
+    """the member of one of the bot's servers with this Discord ID, from the bot's cache"""
+    if guilds is None:
+        guilds = list(bot.guilds)
+    for guild in guilds:
+        member = guild.get_member(int(id))
+        if member:
+            return member
+    return None
+
+
 def default_avatar_url(id: int | str) -> str:
     return f"https://cdn.discordapp.com/embed/avatars/{int(id) % 5}.png"  # same as default avatar url...
 

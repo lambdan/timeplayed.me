@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import {
   AdminAPI,
   type AdminDiscordHistory,
+  type AdminDiscordMember,
   type AdminPermission,
   type AdminTokenInfo,
   type AdminUser,
@@ -56,6 +57,11 @@ const discordIdChanged = computed(
   () => discordId.value.trim() !== (selected.value?.discord_id ?? ""),
 );
 useUnsavedChanges("user", () => (discordIdChanged.value ? ["Discord ID"] : []));
+// Save shows who the new ID belongs to, Confirm saves it
+const confirmingDiscordId = ref(false);
+const discordMember = ref<AdminDiscordMember>();
+const discordMemberError = ref("");
+watch(discordId, () => (confirmingDiscordId.value = false));
 const discordHistory = ref<AdminDiscordHistory[]>([]);
 // only the newest page is fetched, a full page means there's more
 const discordHistoryCount = computed(() =>
@@ -92,6 +98,7 @@ async function fetchUsers(append = false) {
 async function loadSelected() {
   const id = parseInt(route.query.id as string);
   deleteArmed.value = false;
+  confirmingDiscordId.value = false;
   message.value = "";
   generatedToken.value = "";
   revokeArmed.value = undefined;
@@ -155,11 +162,29 @@ async function savePermissions() {
   }
 }
 
+async function checkDiscordId() {
+  if (!discordIdChanged.value) return;
+  error.value = "";
+  message.value = "";
+  discordMember.value = undefined;
+  discordMemberError.value = "";
+  const id = discordId.value.trim();
+  if (id) {
+    try {
+      discordMember.value = await AdminAPI.getDiscordMember(id);
+    } catch (e: any) {
+      discordMemberError.value = e.message;
+    }
+  }
+  confirmingDiscordId.value = true;
+}
+
 async function saveDiscordId() {
   if (!selected.value) return;
   try {
     error.value = "";
     message.value = "";
+    confirmingDiscordId.value = false;
     selected.value = await AdminAPI.setDiscordId(
       selected.value.id,
       discordId.value.trim() || null,
@@ -306,15 +331,76 @@ onMounted(async () => {
                   :class="{ 'border-warning': discordIdChanged }"
                   inputmode="numeric"
                   placeholder="None"
-                  @keydown.enter.prevent="saveDiscordId"
+                  @keydown.enter.prevent="checkDiscordId"
                 />
                 <button
                   class="btn btn-outline-primary"
-                  :disabled="!discordIdChanged"
-                  @click="saveDiscordId"
+                  :disabled="!discordIdChanged || confirmingDiscordId"
+                  @click="checkDiscordId"
                 >
                   Save
                 </button>
+              </div>
+              <div v-if="confirmingDiscordId" class="card card-body mt-2 p-2">
+                <div class="small mb-2">
+                  <template v-if="discordId.trim()">
+                    Change from
+                    <span class="font-monospace">{{
+                      selected.discord_id ?? "none"
+                    }}</span>
+                    to
+                    <span class="font-monospace">{{ discordId.trim() }}</span>
+                  </template>
+                  <template v-else>
+                    Remove Discord ID
+                    <span class="font-monospace">{{
+                      selected.discord_id
+                    }}</span>
+                  </template>
+                </div>
+                <div
+                  v-if="discordMember"
+                  class="d-flex align-items-center gap-2 mb-2"
+                >
+                  <img
+                    :src="discordMember.avatar_url"
+                    width="48"
+                    height="48"
+                    class="rounded-circle"
+                    alt=""
+                  />
+                  <div class="small">
+                    <div class="fw-bold">{{ discordMember.display_name }}</div>
+                    <div>@{{ discordMember.name }}</div>
+                    <div class="text-body-secondary">
+                      Account created {{ formatDate(discordMember.created) }}
+                    </div>
+                    <div
+                      v-if="discordMember.joined"
+                      class="text-body-secondary"
+                    >
+                      Joined server {{ formatDate(discordMember.joined) }}
+                    </div>
+                  </div>
+                </div>
+                <div v-if="discordMemberError" class="text-danger small mb-2">
+                  {{ discordMemberError }}
+                </div>
+                <div class="d-flex gap-2">
+                  <button
+                    class="btn btn-primary btn-sm"
+                    :disabled="!!discordMemberError"
+                    @click="saveDiscordId"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    class="btn btn-outline-secondary btn-sm"
+                    @click="confirmingDiscordId = false"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
               <div v-if="message" class="text-success small">
                 {{ message }}

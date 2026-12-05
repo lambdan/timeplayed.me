@@ -35,6 +35,15 @@ export type AdminDiscordHistory = {
   message: string;
 };
 
+export type AdminDiscordMember = {
+  discord_id: string;
+  name: string;
+  display_name: string;
+  avatar_url: string;
+  created: number;
+  joined: number | null;
+};
+
 export type AdminActivity = Activity & { hidden: boolean };
 export type AdminActivityDetails = AdminActivity & { history: AdminHistory[] };
 export type AdminActivityPatch = Partial<{
@@ -233,6 +242,10 @@ export class AdminAPI {
     return request<AdminUserDetails>("PUT", `/user/${id}/discord_id`, {
       body: { discord_id },
     });
+  }
+
+  static getDiscordMember(discord_id: string) {
+    return request<AdminDiscordMember>("GET", `/discord_member/${discord_id}`);
   }
 
   static generateToken(id: number) {

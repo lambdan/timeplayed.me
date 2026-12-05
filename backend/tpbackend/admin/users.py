@@ -1,10 +1,13 @@
 import logging
 from typing import cast
 
+import discord
+
 from fastapi import APIRouter
 
 from tpbackend.admin.models import (
     Admin_DiscordHistory,
+    Admin_DiscordMember,
     Admin_Permission,
     Admin_PostUser,
     Admin_SetDiscordId,
@@ -17,6 +20,8 @@ from tpbackend.admin.models import (
 from tpbackend.api.auth import AdminUser, CurrentToken
 from tpbackend.api.params import limit, offset, query_search
 from tpbackend.api.responses import bad_request, not_found
+from tpbackend.discord.bot import bot, server_member
+from tpbackend.globals import DISCORD_ENABLED
 from tpbackend.permissions import (
     ALL_PERMISSIONS,
     DESCRIPTIONS,
@@ -26,7 +31,7 @@ from tpbackend.permissions import (
 from tpbackend.storage import DiscordHistory, Token, User, User_or_none
 from tpbackend.user.query import UserQuery
 from tpbackend.user.tokens import generate_token
-from tpbackend.utils2 import clamp, dt_to_ts
+from tpbackend.utils2 import clamp, dt_to_ts, dt_to_ts_or_none
 
 logger = logging.getLogger("admin-users")
 router = APIRouter()
@@ -98,14 +103,45 @@ def set_permissions(
     return Admin_UserDetails.from_user(user)
 
 
+def __check_discord_id_format(discord_id: str):
+    # isdigit alone also accepts eg "²"
+    if not (discord_id.isascii() and discord_id.isdigit()):
+        return bad_request("Discord ID must be a number")
+
+
+def __get_server_member(discord_id: str) -> discord.Member:
+    if not bot.is_ready():
+        return bad_request("Discord isn't connected yet, try again in a bit")
+    member = server_member(discord_id)
+    if not member:
+        return not_found("No one in the Discord server has that ID")
+    return member
+
+
+@router.get("/discord_member/{discord_id}", response_model=Admin_DiscordMember)
+def get_discord_member(discord_id: str) -> Admin_DiscordMember:
+    """who has this Discord ID, to check it before setting it on a user"""
+    __check_discord_id_format(discord_id)
+    if not DISCORD_ENABLED:
+        return bad_request("Discord is disabled")
+    member = __get_server_member(discord_id)
+    return Admin_DiscordMember(
+        discord_id=str(member.id),
+        name=member.name,
+        display_name=member.display_name,
+        avatar_url=str(member.display_avatar.url),
+        created=dt_to_ts(member.created_at),
+        joined=dt_to_ts_or_none(member.joined_at),
+    )
+
+
 @router.put("/user/{user_id}/discord_id", response_model=Admin_UserDetails)
 def set_discord_id(user_id: int, data: Admin_SetDiscordId) -> Admin_UserDetails:
     """eg when someone lost their old Discord account"""
     user = __get_user(user_id)
     discord_id = (data.discord_id or "").strip() or None
-    # isdigit alone also accepts eg "²"
-    if discord_id is not None and not (discord_id.isascii() and discord_id.isdigit()):
-        return bad_request("Discord ID must be a number")
+    if discord_id is not None:
+        __check_discord_id_format(discord_id)
     if discord_id == user.get_discord_id():
         return Admin_UserDetails.from_user(user)
     if discord_id is not None:
@@ -114,6 +150,9 @@ def set_discord_id(user_id: int, data: Admin_SetDiscordId) -> Admin_UserDetails:
             return bad_request(
                 f"User {other.get_id()} '{other.get_name()}' already has that Discord ID"
             )
+        # without Discord (e2e, dev without a token) there's nothing to check against
+        if DISCORD_ENABLED:
+            __get_server_member(discord_id)
     user.set_discord_id(discord_id)
     user.save()
     return Admin_UserDetails.from_user(user)

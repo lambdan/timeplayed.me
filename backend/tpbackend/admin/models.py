@@ -236,6 +236,17 @@ class Admin_SetDiscordId(BaseModel):
     discord_id: str | None
 
 
+class Admin_DiscordMember(BaseModel):
+    """someone in the Discord server, to check a Discord ID before setting it"""
+
+    discord_id: str
+    name: str
+    display_name: str
+    avatar_url: str
+    created: int = Field(description="When the Discord account was created")
+    joined: int | None = Field(description="When they joined the server")
+
+
 class Admin_PatchActivity(BaseModel):
     """only fields that are sent are changed"""
 

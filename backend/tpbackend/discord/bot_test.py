@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from discord.errors import Forbidden
 
-from tpbackend.discord.bot import channel_command, point_to_dms
+from tpbackend.discord.bot import channel_command, server_member, point_to_dms
 
 
 def forbidden() -> Forbidden:
@@ -59,3 +59,18 @@ class TestPointToDms:
         asyncio.run(point_to_dms(msg))
         msg.channel.send.assert_not_called()
         msg.reply.assert_not_called()
+
+
+def guild(*member_ids: int) -> MagicMock:
+    g = MagicMock()
+    g.get_member = lambda id: MagicMock() if id in member_ids else None
+    return g
+
+
+class TestServerMember:
+    def test_member(self):
+        assert server_member("555", [guild(111), guild(555)]) is not None
+
+    def test_not_a_member(self):
+        assert server_member(555, [guild(111)]) is None
+        assert server_member(555, []) is None

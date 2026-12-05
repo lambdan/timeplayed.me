@@ -221,6 +221,21 @@ class TestAdminUsers:
         assert r.status_code == 200, r.text
         assert r.json()["history"] == []
 
+    def test_discord_member_without_discord(self, admin):
+        # e2e runs without Discord, so there's no server to look in
+        _, client = admin
+        r = client.get("/admin/discord_member/555")
+        assert r.status_code == 400, r.text
+        assert r.json()["detail"] == "Discord is disabled"
+
+    def test_discord_member_invalid_id(self, admin):
+        _, client = admin
+        assert client.get("/admin/discord_member/abc").status_code == 400
+
+    def test_discord_member_needs_admin(self, make_user):
+        _, client = make_user(name="bob")
+        assert client.get("/admin/discord_member/555").status_code in (401, 403)
+
     @pytest.mark.parametrize("discord_id", ["abc", "12 34", "²"])
     def test_set_invalid_discord_id(self, admin, make_user, discord_id):
         _, client = admin
