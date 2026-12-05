@@ -51,6 +51,30 @@ def get_overlapping_activities(
     return overlapping
 
 
+def get_overlapping_games(
+    user: User,
+    started: datetime.datetime,
+    ended: datetime.datetime,
+    exclude: Game,
+) -> set[int]:
+    """
+    IDs of the other games the user has activity for between started and ended.
+    Hidden activity (overlays) is left out
+    """
+    candidates = Activity.select().where(
+        (Activity.user == user)
+        & (Activity.game != exclude)
+        & (Activity.hidden == False)  # noqa: E712
+        & (Activity.timestamp > started)
+    )
+    games = set()
+    for activity in candidates:
+        activity = cast(Activity, activity)
+        if activity.get_started() < ended:
+            games.add(activity.get_game().get_id())
+    return games
+
+
 def get_ancestors(game: Game) -> list[Game]:
     """parent, grandparent and so on"""
     ancestors = []

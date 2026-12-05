@@ -16,9 +16,9 @@ from tpbackend.api.responses import (
     service_unavailable,
 )
 from tpbackend.game.select import GameSelect
-from tpbackend.globals import MINIMUM_SESSION_LENGTH
+from tpbackend.globals import MAXIMUM_ADDED_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
 from tpbackend.igdb.controller import get_or_create_game
-from tpbackend.operations import add_session
+from tpbackend.operations import add_session, get_overlapping_games
 from tpbackend.storage import (
     Activity,
     LiveActivity,
@@ -27,6 +27,7 @@ from tpbackend.storage import (
     User,
 )
 from tpbackend.utils2 import now, ts_to_dt
+import datetime
 import logging
 from typing import cast
 
@@ -38,6 +39,8 @@ def add_through_api(user: User, data: API_PostActivity) -> API_Activity:
         return bad_request(
             f"Activity not long enough (minimum is {MINIMUM_SESSION_LENGTH} seconds)"
         )
+    if data.seconds > MAXIMUM_ADDED_SESSION_LENGTH:
+        return bad_request("Activity too long (maximum is 24 hours)")
 
     game = None
     if data.game_id:
@@ -62,11 +65,18 @@ def add_through_api(user: User, data: API_PostActivity) -> API_Activity:
     if not platform:
         return not_found("Platform not found")
 
+    # at most two games at once
+    ended = now()
+    started = ended - datetime.timedelta(seconds=data.seconds)
+    if len(get_overlapping_games(user, started, ended, exclude=game)) >= 2:
+        return bad_request("Activity overlaps two other games")
+
     added = add_session(
         user=user,
         game=game,
         seconds=data.seconds,
         platform=platform,
+        timestamp=ended,
     )
     if added[0]:
         activity = added[0]

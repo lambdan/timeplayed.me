@@ -83,6 +83,96 @@ class TestAddActivity:
         )
         assert r.status_code == 422
 
+    def test_at_most_24_hours(self, make_user, make_game, platform_id):
+        _, client = make_user()
+        game = make_game()
+        day = 24 * 60 * 60
+        r = client.post(
+            "/activity",
+            json={
+                "platform_id": platform_id,
+                "game_id": game.get_id(),
+                "seconds": day + 1,
+            },
+        )
+        assert r.status_code == 400
+        assert Activity.select().count() == 0
+        r = client.post(
+            "/activity",
+            json={"platform_id": platform_id, "game_id": game.get_id(), "seconds": day},
+        )
+        assert r.status_code == 200, r.text
+
+    def test_at_most_two_games_at_once(self, make_user, make_game, platform_id):
+        user, client = make_user()
+        playing = [make_game("A"), make_game("B")]
+        platform = Platform.get_by_id(platform_id)
+        for game in playing:
+            _, err = add_session(
+                user=user,
+                game=game,
+                seconds=3600,
+                platform=platform,
+                timestamp=utils2.now() - datetime.timedelta(minutes=30),
+            )
+            assert err is None
+
+        third = make_game("C")
+        r = client.post(
+            "/activity",
+            json={
+                "platform_id": platform_id,
+                "game_id": third.get_id(),
+                "seconds": 3600,
+            },
+        )
+        assert r.status_code == 400
+        # one of the two games itself is fine too
+        r = client.post(
+            "/activity",
+            json={
+                "platform_id": platform_id,
+                "game_id": playing[0].get_id(),
+                "seconds": 3600,
+            },
+        )
+        assert r.status_code == 200, r.text
+        # B ended 30 minutes ago, so a shorter session only overlaps A
+        r = client.post(
+            "/activity",
+            json={
+                "platform_id": platform_id,
+                "game_id": third.get_id(),
+                "seconds": 600,
+            },
+        )
+        assert r.status_code == 200, r.text
+
+    def test_hidden_games_dont_count_as_overlapping(
+        self, make_user, make_game, platform_id
+    ):
+        user, client = make_user()
+        platform = Platform.get_by_id(platform_id)
+        for game in [make_game("A"), make_game("Overlay", hidden=True)]:
+            _, err = add_session(
+                user=user,
+                game=game,
+                seconds=3600,
+                platform=platform,
+                timestamp=utils2.now(),
+            )
+            assert err is None
+
+        r = client.post(
+            "/activity",
+            json={
+                "platform_id": platform_id,
+                "game_id": make_game("C").get_id(),
+                "seconds": 600,
+            },
+        )
+        assert r.status_code == 200, r.text
+
     def test_overlapping_activity_is_merged(self, make_user, make_game, platform_id):
         _, client = make_user()
         game = make_game()
