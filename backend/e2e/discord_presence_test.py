@@ -234,22 +234,9 @@ class TestDiscordPresence:
             "skipped, user doesn't have the discord_tracking permission"
         )
 
-    def test_playstation_8_hours_is_dropped(self):
-        play([Playing("Game", "ps5", T0)], 1, 8 * 60 - 1)
-        update([], T0 + minutes(8 * 60))
-
-        assert Activity.select().count() == 0
-        user = User.get(User.discord_id == "1234")
-        assert any(
-            "Dropped Discord presence activity" in h
-            and "first seen: 2026-11-22T12:01:00Z, Discord start: 2026-11-22T12:00:00Z, ended: 2026-11-22T20:00:00Z (stopped playing)"
-            in h
-            for h in user.get_history()
-        )
-
     def test_duration_is_rounded_like_oblivionis(self):
-        # a hair under 8 hours is still the capped 8 hours
+        # a hair under 8 hours is 8 hours
         play([Playing("Game", "ps5", T0)], 1, 8 * 60 - 1)
         update([], T0 + minutes(8 * 60) - datetime.timedelta(milliseconds=400))
 
-        assert Activity.select().count() == 0
+        assert [a.get_seconds() for a in activities()] == [8 * 60 * 60]

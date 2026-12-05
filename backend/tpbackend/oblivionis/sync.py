@@ -13,13 +13,6 @@ from tpbackend.storage import User, Platform, Game
 
 logger = logging.getLogger("oblivionis-sync")
 
-# PlayStation sessions of exactly 8 hours happen too often, across many users, to be real.
-# Probably a bug somewhere outside our control, so they are dropped. Each drop is written
-# to the user's history, so they can be looked into later. One guess is the console being
-# put in rest mode mid-game, and Sony reporting the time since the game started, capped at 8h
-PLAYSTATION_PLATFORMS = ["ps4", "ps5"]
-PLAYSTATION_CAPPED_SECONDS = 8 * 60 * 60
-
 
 class PassedActivity(TypedDict):
     game_name: str
@@ -69,7 +62,7 @@ def parseActivity(
     """
     Adds a session that ended `ended` (now if None) from Discord activity: from Oblivionis,
     or from the bot's own presence tracking (`source` says which, for logs and history).
-    `details` is added to the activity's history (or the user's, if it's dropped).
+    `details` is added to the activity's history.
     Returns whether it's done with (False when it failed and should be tried again), and
     what happened to it
     """
@@ -115,17 +108,6 @@ def parseActivity(
                 user.id,
             )
             return True, "skipped, user doesn't have the discord_tracking permission"
-
-        if (
-            activity["platform"] in PLAYSTATION_PLATFORMS
-            and activity["duration"] == PLAYSTATION_CAPPED_SECONDS
-        ):
-            logger.warning("Skipping PlayStation session of exactly 8 hours...")
-            user.add_history(
-                f"Dropped {source} activity of exactly 8 hours (game: '{activity['game_name']}', platform: '{activity['platform']}'{details})"
-            )
-            user.save()
-            return True, "dropped, PlayStation session of exactly 8 hours"
 
         incoming_game = activity["game_name"]
         game = get_game_by_name_or_alias_or_create(game_name(incoming_game), source)
