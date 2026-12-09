@@ -13,6 +13,7 @@ class Permission(StrEnum):
     HIDE_PLAYING = "hide_playing"
     MANUAL_ACTIVITY = "manual_activity"
     PRIVATE = "private"
+    QUARANTINED = "quarantined"
     SHOW_NSFW = "show_nsfw"
 
 
@@ -26,6 +27,7 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.HIDE_PLAYING: "Left out of now playing",
     Permission.MANUAL_ACTIVITY: "Can add activity and change its game or platform (manual tracking page, activity page, API)",
     Permission.PRIVATE: "Left out of everything public, only the user sees their own user page",
+    Permission.QUARANTINED: "Left out of everything public like private, apart from the user's own private setting (bogus stats etc)",
     Permission.SHOW_NSFW: "Sees NSFW game titles and covers on the site (otherwise censored)",
 }
 

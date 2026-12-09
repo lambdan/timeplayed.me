@@ -509,9 +509,15 @@ class User(IdMixin, HistoryMixin, SearchMixin):
             Permission.FORCE_ANONYMOUS
         )
 
+    def is_private(self) -> bool:
+        """left out of everything public, by the user or an admin"""
+        return self.has_permission(Permission.PRIVATE) or self.has_permission(
+            Permission.QUARANTINED
+        )
+
     def is_private_to(self, viewer: "User | None") -> bool:
         """private users only show as themselves to themselves, as 'Private' to everyone else"""
-        if not self.has_permission(Permission.PRIVATE):
+        if not self.is_private():
             return False
         return viewer is None or viewer.get_id() != self.get_id()
 

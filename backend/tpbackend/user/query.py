@@ -16,7 +16,9 @@ def private_condition(viewer: User | None = None):
     the private users, but the viewer. Private users' activity is only on their own
     user page, so pass the viewer only for routes that are about one user
     """
-    private = User.permissions.contains(str(Permission.PRIVATE))  # type: ignore
+    private = User.permissions.contains_any(  # type: ignore
+        str(Permission.PRIVATE), str(Permission.QUARANTINED)
+    )
     if viewer:
         private = private & (User.id != viewer.get_id())
     return private

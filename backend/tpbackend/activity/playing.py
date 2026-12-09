@@ -37,7 +37,7 @@ def playing_now(
             return
         if user_id is not None and user.get_id() != user_id:
             return
-        if user_id is None and user.has_permission(Permission.PRIVATE):
+        if user_id is None and user.is_private():
             return
         key = (user.get_id(), game.get_id(), platform.get_id())
         started_ts = dt_to_ts(started)

@@ -320,7 +320,8 @@ def update_settings(
     if data.color_secondary is not None:
         user.set_color_secondary(color_secondary)
 
-    # force_anonymous is up to admins, so it stays when the user turns anonymous off
+    # force_anonymous and quarantined are up to admins, so they stay when the user
+    # turns anonymous or private off
     for permission, value in [
         (Permission.SHOW_NSFW, data.show_nsfw),
         (Permission.ANONYMOUS, data.anonymous),

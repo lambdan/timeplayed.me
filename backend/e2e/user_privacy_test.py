@@ -146,6 +146,13 @@ class TestSettings:
         assert r.json()["name"] == f"User {user.get_id()}"
         assert Permission.FORCE_ANONYMOUS in r.json()["permissions"]
 
+    def test_quarantined_stays(self, make_user):
+        user, client = make_user(permissions=with_permission(Permission.QUARANTINED))
+        r = client.put("/settings", json={"private": False})
+        assert r.status_code == 200, r.text
+        assert Permission.QUARANTINED in r.json()["permissions"]
+        assert User.get_by_id(user.get_id()).is_private()
+
 
 class TestHidePlaying:
     def test_left_out(self, api, make_user, make_game, make_platform):
@@ -170,8 +177,8 @@ class TestHidePlaying:
 class TestPrivate:
     """private users are left out of everything, but their own user page"""
 
-    @pytest.fixture
-    def world(self, make_user, make_game, make_platform):
+    @pytest.fixture(params=[Permission.PRIVATE, Permission.QUARANTINED])
+    def world(self, request, make_user, make_game, make_platform):
         """a public and a private user who played the same game"""
         game = make_game()
         platform = make_platform()
@@ -179,7 +186,7 @@ class TestPrivate:
         private, client = make_user(
             name="secret",
             display_name="Secret",
-            permissions=with_permission(Permission.PRIVATE),
+            permissions=with_permission(request.param),
         )
         public_activity = play(public, game, platform, seconds=600, hours_ago=3)
         private_activity = play(private, game, platform, seconds=1000, hours_ago=1)

@@ -50,6 +50,9 @@ watch(
 const forcedAnonymous = computed(
   () => !!authenticatedUser.value?.permissions.includes("force_anonymous"),
 );
+const quarantined = computed(
+  () => !!authenticatedUser.value?.permissions.includes("quarantined"),
+);
 
 const canMovePcActivity = computed(
   () =>
@@ -220,6 +223,11 @@ onMounted(async () => {
 
       <div class="mb-3">
         <h3>Privacy</h3>
+        <div v-if="quarantined" class="alert alert-warning">
+          You have been quarantined by an admin, likely due to unrealistic
+          stats. Only you can see your stats. Contact an admin if you believe
+          this is a mistake.
+        </div>
         <p>
           Note that these settings only apply to the website (and API). How you
           appear in Discord is unaffected.
