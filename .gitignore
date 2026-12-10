@@ -137,6 +137,7 @@ backend/docker-compose.yml
 
 # database backups
 /storage_v2_*.sql
+*.sql.gz
 
 PLAN*.md
 *.swp
