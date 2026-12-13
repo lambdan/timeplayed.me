@@ -15,9 +15,15 @@ import AdminCoverInput from "./AdminCoverInput.vue";
 import GamePicker from "../Games/GamePicker.vue";
 
 const PAGE_SIZE = 100;
+const EMPTY_QUEUE = {
+  cover: "No games without a cover",
+  not_on_igdb: "No games marked as not on IGDB",
+  approval: "No pending games",
+};
 
-// "cover": games without cover art, "not_on_igdb": games marked as not on igdb (id 0)
-const mode = ref<"cover" | "not_on_igdb">("cover");
+// "cover": games without cover art, "not_on_igdb": games marked as not on igdb (id 0),
+// "approval": games added from Discord that an admin hasn't approved yet
+const mode = ref<"cover" | "not_on_igdb" | "approval">("cover");
 const queue = ref<AdminGame[]>([]);
 const hasMore = ref(false);
 const index = ref(0);
@@ -172,6 +178,29 @@ function coverFromUrl(url: string) {
   resolve((id) => AdminAPI.coverFromUrl(id, url), "cover set");
 }
 
+/** shown publicly once approved. In the other queues the game may still need a cover */
+async function approve(nsfw: boolean) {
+  const what = nsfw ? "approved as NSFW" : "approved";
+  const patch = nsfw ? { approved: true, nsfw: true } : { approved: true };
+  if (mode.value === "approval") {
+    resolve((id) => AdminAPI.patchGame(id, patch), what);
+    return;
+  }
+  const g = game.value;
+  if (!g || busy.value) return;
+  try {
+    busy.value = true;
+    error.value = "";
+    Object.assign(g, await AdminAPI.patchGame(g.id, patch));
+    clearCachedGame(g.id);
+    message.value = `${g.name}: ${what}`;
+  } catch (e: any) {
+    error.value = e.message;
+  } finally {
+    busy.value = false;
+  }
+}
+
 function skip() {
   message.value = "";
   index.value = (index.value + 1) % queue.value.length;
@@ -206,6 +235,13 @@ onMounted(loadQueue);
       >
         Not on IGDB
       </button>
+      <button
+        class="btn btn-outline-secondary"
+        :class="{ active: mode === 'approval' }"
+        @click="mode = 'approval'"
+      >
+        Pending
+      </button>
     </div>
 
     <div v-if="error" class="alert alert-danger">
@@ -217,11 +253,7 @@ onMounted(loadQueue);
     <div v-if="message" class="alert alert-success py-2">{{ message }}</div>
 
     <div v-if="!game" class="text-body-secondary">
-      {{
-        mode === "cover"
-          ? "No games without a cover"
-          : "No games marked as not on IGDB"
-      }}
+      {{ EMPTY_QUEUE[mode] }}
     </div>
 
     <div v-else class="card">
@@ -243,6 +275,9 @@ onMounted(loadQueue);
             · last played {{ iso8601Date(game.last_activity) }}</template
           >
           <span v-if="game.hidden" class="badge text-bg-warning">hidden</span>
+          <span v-if="!game.approved" class="badge text-bg-secondary"
+            >pending</span
+          >
         </div>
         <div v-if="game.aliases.length" class="small mb-2">
           Aliases: {{ game.aliases.join(", ") }}
@@ -259,6 +294,22 @@ onMounted(loadQueue);
 
         <div class="d-flex flex-wrap gap-2 mb-3">
           <button class="btn btn-outline-secondary" @click="skip">Skip</button>
+          <template v-if="!game.approved">
+            <button
+              class="btn btn-success"
+              :disabled="busy"
+              @click="approve(false)"
+            >
+              Approve
+            </button>
+            <button
+              class="btn btn-outline-danger"
+              :disabled="busy"
+              @click="approve(true)"
+            >
+              Approve as NSFW
+            </button>
+          </template>
           <button
             v-if="mode === 'cover'"
             class="btn btn-outline-warning"

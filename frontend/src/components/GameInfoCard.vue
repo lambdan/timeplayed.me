@@ -42,6 +42,9 @@ onMounted(async () => {
       <AdminEditLink tab="games" :id="game.id" />
     </h1>
     <div class="card-body">
+      <div v-if="!game.approved" class="alert alert-secondary">
+        This game is pending approval by an admin
+      </div>
       <div class="row g-3">
         <div class="col-12 col-sm-auto text-center">
           <GameCover

@@ -15,12 +15,7 @@ import type {
 
 type SingleGame =
   paths["/game/{game_id}"]["get"]["responses"]["200"]["content"]["application/json"];
-import {
-  COVER_MAX_AGE,
-  coverChanged,
-  getCached,
-  setCached,
-} from "./utils.cache.ts";
+import { getCached, setCached } from "./utils.cache.ts";
 import { useApiToken } from "./composables/useApiToken.ts";
 
 /** private users see themselves on the site, so the token goes with every request */
@@ -291,11 +286,11 @@ export class TimeplayedAPI {
     });
   }
 
-  /** where the cover is from. The image itself is at gameCoverUrl */
+  /** where the cover is from, and the URLs of its versions */
   static async getGameCover(game_id: number): Promise<GameCover> {
     // starts with gameCover_{id}_ so clearCachedGame clears it
     const key = `gameCover_${game_id}_info`;
-    const cached = getCached<GameCover>(key, COVER_MAX_AGE);
+    const cached = getCached<GameCover>(key);
     if (cached) {
       return cached;
     }
@@ -310,17 +305,6 @@ export class TimeplayedAPI {
       setCached(key, data);
       return data;
     });
-  }
-
-  /** the cover image, for an img src. 404 if the game has none */
-  static gameCoverUrl(
-    game_id: number,
-    version: keyof GameCover["versions"],
-  ): string {
-    const url = `/api/game/${game_id}/cover/${version}`;
-    // the browser keeps it a while, a new version after an admin changed the cover
-    const changed = coverChanged(game_id);
-    return changed ? `${url}?v=${changed}` : url;
   }
 
   static async searchIGDB(token: string, q: string) {

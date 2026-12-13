@@ -436,7 +436,7 @@ export interface paths {
         };
         /**
          * Get Game Cover
-         * @description What's available of a game's cover art (uploaded by an admin, or from IGDB): its versions, and where it's from. NSFW covers are given to everyone, the site decides whether to show them
+         * @description What's available of a game's cover art (uploaded by an admin, or from IGDB): its versions, and where it's from. None for games an admin hasn't approved yet. NSFW covers are given to everyone, the site decides whether to show them
          */
         get: operations["get_game_cover_game__game_id__cover_get"];
         put?: never;
@@ -772,6 +772,11 @@ export interface components {
              * @description This game or a parent is NSFW
              */
             nsfw: boolean;
+            /**
+             * Approved
+             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game> and aliases are empty
+             */
+            approved: boolean;
             /** Aliases */
             aliases: string[];
             /** Release Year */
@@ -839,6 +844,11 @@ export interface components {
              * @description This game or a parent is NSFW
              */
             nsfw: boolean;
+            /**
+             * Approved
+             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game> and aliases are empty
+             */
+            approved: boolean;
             /** Aliases */
             aliases: string[];
             /** Release Year */

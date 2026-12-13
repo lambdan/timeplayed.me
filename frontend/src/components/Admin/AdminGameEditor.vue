@@ -36,6 +36,7 @@ const form = ref({
   release_year: "",
   cover_disabled: false,
   nsfw: false,
+  approved: false,
   steam_id: "",
   parent_id: null as number | null,
   hidden: false,
@@ -68,6 +69,7 @@ function setGame(g: AdminGameDetails) {
     release_year: g.release_year?.toString() ?? "",
     cover_disabled: g.cover_disabled,
     nsfw: g.own_nsfw,
+    approved: g.approved,
     steam_id: g.steam_id?.toString() ?? "",
     parent_id: g.parent_id ?? null,
     hidden: g.hidden,
@@ -112,6 +114,8 @@ const patch = computed(() => {
   if (form.value.cover_disabled !== g.cover_disabled)
     changed.cover_disabled = form.value.cover_disabled;
   if (form.value.nsfw !== g.own_nsfw) changed.nsfw = form.value.nsfw;
+  if (form.value.approved !== g.approved)
+    changed.approved = form.value.approved;
   const steamId = toNumberOrNull(form.value.steam_id);
   if (steamId !== g.steam_id) changed.steam_id = steamId;
   if (form.value.parent_id !== g.parent_id)
@@ -129,6 +133,7 @@ const FIELD_LABELS: Record<keyof AdminGamePatch, string> = {
   release_year: "release year",
   cover_disabled: "cover disabled",
   nsfw: "NSFW",
+  approved: "approved",
   steam_id: "Steam ID",
   parent_id: "parent",
   hidden: "hidden",
@@ -518,6 +523,18 @@ onMounted(async () => {
                         class="text-body-secondary"
                         >(parent)</span
                       >
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input
+                      id="game-approved"
+                      v-model="form.approved"
+                      class="form-check-input"
+                      :class="{ 'border-warning': 'approved' in patch }"
+                      type="checkbox"
+                    />
+                    <label class="form-check-label" for="game-approved">
+                      Approved
                     </label>
                   </div>
                 </div>

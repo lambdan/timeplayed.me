@@ -74,6 +74,7 @@ export type AdminGamePatch = Partial<{
   name: string;
   cover_disabled: boolean;
   nsfw: boolean;
+  approved: boolean;
   release_year: number | null;
   parent_id: number | null;
   steam_id: number | null;
@@ -82,7 +83,12 @@ export type AdminGamePatch = Partial<{
   color_secondary: string | null;
 }>;
 export type AdminGameMissing =
-  "igdb" | "cover" | "release_year" | "activity" | "not_on_igdb"; // igdb id 0
+  | "igdb"
+  | "cover"
+  | "release_year"
+  | "activity"
+  | "not_on_igdb" // igdb id 0
+  | "approval";
 
 export type AdminPlatform = Platform & {
   activity_count: number;
