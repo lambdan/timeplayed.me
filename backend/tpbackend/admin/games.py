@@ -40,7 +40,10 @@ logger = logging.getLogger("admin-games")
 router = APIRouter()
 
 # not_on_igdb: igdb id 0 and no cover, looked for on igdb but not there (yet)
-Missing = Literal["igdb", "cover", "release_year", "activity", "not_on_igdb"]
+# approval: not looked at by an admin yet
+Missing = Literal[
+    "igdb", "cover", "release_year", "activity", "not_on_igdb", "approval"
+]
 
 
 def __get_game(game_id: int) -> Game:
@@ -60,6 +63,8 @@ def __is_missing(game: Game, missing: Missing) -> bool:
         return game.igdb_id == 0 and not game.has_cover_art()
     if missing == "release_year":
         return game.get_release_year() is None
+    if missing == "approval":
+        return not game.get_approved()
     return activity_count(game=game) == 0
 
 
@@ -103,7 +108,8 @@ def add_game(data: Admin_PostGame) -> Admin_GameDetails:
         return bad_request(
             f"Game with that name and no release year already exists (id: {existing.get_id()})"
         )
-    game = cast(Game, Game.create(name=name))
+    # added by an admin, so already looked at
+    game = cast(Game, Game.create(name=name, approved=True))
     game.add_history("Game added")
     game.save()
     return Admin_GameDetails.from_game(game)
@@ -143,6 +149,11 @@ def patch_game(game_id: int, data: Admin_PatchGame) -> Admin_GameDetails:
         if data.nsfw is None:
             return bad_request("nsfw cannot be null")
         game.set_nsfw(data.nsfw)
+
+    if "approved" in sent:
+        if data.approved is None:
+            return bad_request("approved cannot be null")
+        game.set_approved(data.approved)
 
     for field in ("color_primary", "color_secondary"):
         if field in sent:

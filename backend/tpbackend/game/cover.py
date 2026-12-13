@@ -117,6 +117,13 @@ def igdb_cover(game: Game, igdb_id: int, row: GameCover | None) -> FoundCover | 
     return FoundCover("IGDB", versions, credits=f"IGDB cover image ID: {image_id}")
 
 
+def find_public_cover(game: Game) -> FoundCover:
+    """the cover everyone sees. An unapproved game's cover could be anything, like its name"""
+    if not game.get_approved():
+        return FoundCover("None")
+    return find_cover(game)
+
+
 def find_cover(game: Game) -> FoundCover:
     """
     the uploaded cover, else IGDB's, else the parent's cover.

@@ -148,6 +148,7 @@ def make_user():
 @pytest.fixture
 def make_game():
     def _make(name: str = "Test Game", **kwargs) -> Game:
+        kwargs.setdefault("approved", True)
         return cast(Game, Game.create(name=name, **kwargs))
 
     return _make

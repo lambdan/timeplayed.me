@@ -43,6 +43,11 @@ class TestHead:
         r = api.get(f"/head/game/{make_game().get_id()}")
         assert "noindex" not in r.text
 
+    def test_pending_game_has_no_head(self, api, make_game):
+        game = make_game("Some Juicy Title", approved=False)
+        r = api.get(f"/head/game/{game.get_id()}")
+        assert "Some Juicy Title" not in r.text
+
     def test_nsfw_game_noindex(self, api, make_game):
         parent = make_game("Some Juicy Title", nsfw=True)
         child = make_game("Child", parent=parent)

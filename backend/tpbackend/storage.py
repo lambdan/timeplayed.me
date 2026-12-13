@@ -615,6 +615,9 @@ class User(IdMixin, HistoryMixin, SearchMixin):
         return f"{self.get_id()} {self.get_name()} {self.get_display_name()} {self.get_discord_id() or ''}".strip().lower()
 
 
+PENDING_GAME_NAME = "<pending game>"
+
+
 class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
     """
     Game (V2)
@@ -627,6 +630,8 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
     steam_id = IntegerField(null=True, default=None)
     cover_disabled = BooleanField(default=False)
     nsfw = BooleanField(default=False)
+    # looked at by an admin. Games added by Discord sync aren't, the site shows them as pending until then
+    approved = BooleanField(default=False)
     aliases = ArrayField(TextField, default=lambda: [])  # type: ignore
     release_year = IntegerField(null=True, default=None)
     parent = ForeignKeyField("self", null=True, default=None, backref="children")
@@ -750,6 +755,26 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
         self.nsfw = cast(BooleanField, nsfw)
         if old_nsfw != nsfw:
             self.add_history(f"NSFW changed from {old_nsfw} to {nsfw}")
+
+    def get_approved(self) -> bool:
+        return cast(bool, self.approved)
+
+    def get_public_name(self) -> str:
+        """what everyone but admins sees, an unapproved game's name could be anything"""
+        if not self.get_approved():
+            return PENDING_GAME_NAME
+        return self.get_name()
+
+    def get_public_aliases(self) -> list[str]:
+        if not self.get_approved():
+            return []
+        return self.get_aliases()
+
+    def set_approved(self, approved: bool):
+        old_approved = self.get_approved()
+        self.approved = cast(BooleanField, approved)
+        if old_approved != approved:
+            self.add_history(f"Approved changed from {old_approved} to {approved}")
 
     def get_color_primary(self) -> str | None:
         return cast(str | None, self.color_primary)

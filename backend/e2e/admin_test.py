@@ -382,6 +382,7 @@ class TestAdminGames:
         r = client.post("/admin/game", json={"name": "New Game"})
         assert r.status_code == 200, r.text
         assert Game.get_by_id(r.json()["id"]).get_name() == "New Game"
+        assert r.json()["approved"] is True
 
     def test_add_duplicate(self, admin, make_game):
         _, client = admin
@@ -626,6 +627,34 @@ class TestAdminGames:
         r = client.get("/admin/games?missing=igdb")
         assert r.status_code == 200, r.text
         assert [g["id"] for g in r.json()] == [missing.get_id()]
+
+    def test_approve(self, admin, api, make_game):
+        _, client = admin
+        game = make_game("Some Juicy Title", aliases=["Juicy"], approved=False)
+        make_game("Approved")
+        r = client.get("/admin/games?missing=approval")
+        assert [g["id"] for g in r.json()] == [game.get_id()]
+        # its name could be anything, only admins see it
+        assert r.json()[0]["name"] == "Some Juicy Title"
+        assert r.json()[0]["aliases"] == ["Juicy"]
+        public = api.get(f"/game/{game.get_id()}").json()
+        assert public["approved"] is False
+        assert public["name"] == "<pending game>"
+        assert public["aliases"] == []
+
+        r = client.patch(f"/admin/game/{game.get_id()}", json={"approved": True})
+        assert r.status_code == 200, r.text
+        assert any(
+            h["message"] == "Approved changed from False to True"
+            for h in r.json()["history"]
+        )
+        public = api.get(f"/game/{game.get_id()}").json()
+        assert public["approved"] is True
+        assert public["name"] == "Some Juicy Title"
+        assert client.get("/admin/games?missing=approval").json() == []
+
+        r = client.patch(f"/admin/game/{game.get_id()}", json={"approved": None})
+        assert r.status_code == 400
 
 
 class TestAdminPlatforms:

@@ -17,7 +17,7 @@ from tpbackend.game.models import (
     API_GameCover,
     CoverVersion,
 )
-from tpbackend.game.cover import find_cover
+from tpbackend.game.cover import find_public_cover
 from tpbackend.files.images import public_url
 from tpbackend.game.select import GameSelect
 from tpbackend.api.responses import bad_request, not_found, service_unavailable
@@ -253,14 +253,14 @@ def get_single_game(game_id=path_id("game")) -> API_Game:
     tags=["games"],
     response_model=API_GameCover,
     description="What's available of a game's cover art (uploaded by an admin, or from IGDB): "
-    "its versions, and where it's from. "
+    "its versions, and where it's from. None for games an admin hasn't approved yet. "
     "NSFW covers are given to everyone, the site decides whether to show them",
 )
 def get_game_cover(game_id=path_id("game")) -> API_GameCover:
     game = GameSelect.by_id(int(game_id))
     if not game:
         return not_found("Game not found")
-    cover = find_cover(game)
+    cover = find_public_cover(game)
     return API_GameCover(
         source=cover.source,
         credits=cover.credits,
@@ -287,7 +287,7 @@ def get_game_cover_image(
     game = GameSelect.by_id(int(game_id))
     if not game:
         return not_found("Game not found")
-    image = find_cover(game).versions.get(version)
+    image = find_public_cover(game).versions.get(version)
     if not image:
         return not_found("Game has no cover")
     # short, so a new cover shows up soon. The file itself is cached for good

@@ -82,8 +82,9 @@ def game_head(game_id: int) -> str:
     # same as the game page, which includes the children
     query = GameStatsQuery.apply_ids(GameStatsQuery.base_with_children(), [game_id])
     game = query.get_or_none()
-    # base() leaves out hidden games, get_hidden() also checks the parents
-    if game is None or game.get_hidden():
+    # base() leaves out hidden games, get_hidden() also checks the parents.
+    # an unapproved game's name could be anything, keep it out of link previews
+    if game is None or game.get_hidden() or not game.get_approved():
         return ""
 
     name = game.name

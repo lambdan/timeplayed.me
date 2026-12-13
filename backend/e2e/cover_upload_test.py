@@ -145,6 +145,20 @@ class TestCoverUpload:
         r = api.get(f"/game/{game.get_id()}/cover/display", allow_redirects=False)
         assert r.status_code == 302
 
+    def test_hidden_until_approved(self, admin, api, make_game):
+        # like its name, a pending game's cover could be anything
+        _, client = admin
+        game = make_game(approved=False)
+        upload(client, game, png_bytes())
+        r = api.get(f"/game/{game.get_id()}/cover")
+        assert r.json()["source"] == "None"
+        assert r.json()["versions"] == {}
+        r = api.get(f"/game/{game.get_id()}/cover/display", allow_redirects=False)
+        assert r.status_code == 404
+
+        client.patch(f"/admin/game/{game.get_id()}", json={"approved": True})
+        assert api.get(f"/game/{game.get_id()}/cover").json()["source"] == "Uploaded"
+
     def test_kept_when_merging(self, admin, make_game):
         _, client = admin
         source = make_game("Source")

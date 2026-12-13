@@ -35,6 +35,8 @@ class TestOblivionisSync:
         assert user.get_name() == "discordguy"
         # " with Medal" suffix is stripped
         game = Game.get(Game.name == "Some Game")
+        # an admin hasn't looked at it, the site shows it as pending
+        assert game.get_approved() is False
         activity = Activity.get(Activity.user == user)
         assert activity.get_game() == game
         assert activity.get_seconds() == 120

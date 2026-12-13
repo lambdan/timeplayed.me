@@ -18,6 +18,10 @@ class API_Game(BaseModel):
     steam_id: int | None
     cover_disabled: bool
     nsfw: bool = Field(description="This game or a parent is NSFW")
+    approved: bool = Field(
+        description="Looked at by an admin. Games added from Discord aren't until then, "
+        "name is <pending game> and aliases are empty"
+    )
     aliases: list[str]
     release_year: int | None
     created: int
@@ -35,13 +39,14 @@ class API_Game(BaseModel):
         color_primary, color_secondary = game.get_colors()
         return cls(
             id=game.id,
-            name=game.name,
+            name=game.get_public_name(),
             igdb_id=game.igdb_id,
             igdb_url=game.get_igdb_url(),
             steam_id=game.steam_id,
             cover_disabled=game.get_cover_disabled(),
             nsfw=game.get_nsfw(),
-            aliases=game.aliases,
+            approved=game.get_approved(),
+            aliases=game.get_public_aliases(),
             release_year=game.release_year,
             created=dt_to_ts(game.created),
             updated=dt_to_ts(game.updated),
@@ -60,13 +65,14 @@ class API_GameWithStats(API_Game):
         color_primary, color_secondary = game.get_colors()
         return cls(
             id=game.id,
-            name=game.name,
+            name=game.get_public_name(),
             igdb_id=game.igdb_id,
             igdb_url=game.get_igdb_url(),
             steam_id=game.steam_id,
             cover_disabled=game.get_cover_disabled(),
             nsfw=game.get_nsfw(),
-            aliases=game.aliases,
+            approved=game.get_approved(),
+            aliases=game.get_public_aliases(),
             release_year=game.release_year,
             created=dt_to_ts(game.created),
             updated=dt_to_ts(game.updated),

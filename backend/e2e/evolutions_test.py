@@ -128,6 +128,16 @@ class TestEvolutions:
             (None,),
             (None,),
         ]
+        # 24.sql, games already on the site are approved, new ones aren't
+        assert scratch.execute_sql("SELECT approved FROM game").fetchall() == [
+            (True,),
+            (True,),
+            (True,),
+        ]
+        scratch.execute_sql("INSERT INTO game (id) VALUES (4)")
+        assert scratch.execute_sql(
+            "SELECT approved FROM game WHERE id = 4"
+        ).fetchone() == (False,)
         newest = max(evolutions.numbered(evolutions.EVOLUTIONS_DIR))
         assert (
             scratch.execute_sql("SELECT max(id) FROM evolutions").fetchone()[0]

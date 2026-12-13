@@ -166,7 +166,12 @@ class Admin_Game(API_Game):
     @classmethod
     def from_game(cls, game: Game):
         return cls(
-            **API_Game.from_game(game).model_dump(),
+            **{
+                **API_Game.from_game(game).model_dump(),
+                # admins approve them, so they see what they are
+                "name": game.get_name(),
+                "aliases": game.get_aliases(),
+            },
             uploaded_cover=uploaded_cover_id(game),
             own_color_primary=game.get_color_primary(),
             own_color_secondary=game.get_color_secondary(),
@@ -300,6 +305,7 @@ class Admin_PatchGame(BaseModel):
     name: str | None = None
     cover_disabled: bool | None = None
     nsfw: bool | None = None
+    approved: bool | None = None
     release_year: int | None = None
     parent_id: int | None = None
     steam_id: int | None = None
