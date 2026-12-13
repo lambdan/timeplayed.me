@@ -10,7 +10,7 @@ import {
   type AdminUser,
   type AdminUserDetails,
 } from "../../admin.client";
-import { formatDate } from "../../utils";
+import { formatDate, timeAgo } from "../../utils";
 import AdminHistory from "./AdminHistory.vue";
 import AdminSectionTabs from "./AdminSectionTabs.vue";
 import AdminUnsaved from "./AdminUnsaved.vue";
@@ -606,6 +606,7 @@ onMounted(async () => {
             <th class="d-none d-md-table-cell">Discord ID</th>
             <th class="d-none d-sm-table-cell">Permissions</th>
             <th class="text-end">Activities</th>
+            <th class="text-end">Last active</th>
           </tr>
         </thead>
         <tbody>
@@ -632,6 +633,12 @@ onMounted(async () => {
               >
             </td>
             <td class="text-end">{{ u.activity_count }}</td>
+            <td
+              class="text-end text-nowrap"
+              :title="formatDate(u.last_active ?? undefined)"
+            >
+              {{ u.last_active ? timeAgo(u.last_active, true) : "-" }}
+            </td>
           </tr>
         </tbody>
       </table>

@@ -60,7 +60,7 @@ def get_users(
 ) -> list[Admin_User]:
     query = UserQuery.base()
     query = UserQuery.search(query, search=search)
-    query = UserQuery.apply_sort(query, "id", "asc")
+    query = query.order_by(User.last_active.desc(nulls="LAST"), User.id)  # type: ignore
     query = query.offset(max(0, int(offset))).limit(clamp(int(limit), 1, 100))
     return [Admin_User.from_user(u) for u in query]
 

@@ -18,7 +18,10 @@ export type AdminPermission = {
 };
 // current: the token this browser is logged in with
 export type AdminTokenInfo = { id: number; created: number; current: boolean };
-export type AdminUser = AuthenticatedUser & { activity_count: number };
+export type AdminUser = AuthenticatedUser & {
+  activity_count: number;
+  last_active: number | null;
+};
 export type AdminHistory = {
   timestamp: number;
   // who made the change, null if nobody did (eg Oblivionis sync)

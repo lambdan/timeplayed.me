@@ -77,6 +77,7 @@ def by_last_activity(query, model, activity_field):
 
 class Admin_User(API_AuthenticatedUser):
     activity_count: int
+    last_active: int | None
 
     @classmethod
     def from_user(cls, user: User):
@@ -89,6 +90,7 @@ class Admin_User(API_AuthenticatedUser):
                 "discord_id": user.get_discord_id(),
             },
             activity_count=activity_count(user=user),
+            last_active=dt_to_ts_or_none(user.get_last_active()),
         )
 
 

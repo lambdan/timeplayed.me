@@ -56,6 +56,28 @@ class TestAdminUsers:
         assert [u["name"] for u in r.json()] == ["admin", "bob"]
         assert r.json()[0]["permissions"] == ["commands", "admin"]
 
+    def test_list_sorted_by_last_active(self, admin, make_user):
+        _, client = admin
+        never, _ = make_user(name="never")
+        old, _ = make_user(name="old")
+        recent, _ = make_user(name="recent")
+        now = datetime.datetime.now(UTC)
+        for user, last_active in [
+            (old, now - datetime.timedelta(days=30)),
+            (recent, now - datetime.timedelta(hours=1)),
+        ]:
+            User.update(last_active=last_active).where(
+                User.id == user.get_id()
+            ).execute()
+        r = client.get("/admin/users")
+        assert r.status_code == 200, r.text
+        # the admin is active from this request
+        assert [u["name"] for u in r.json()] == ["admin", "recent", "old", "never"]
+        assert r.json()[-1]["last_active"] is None
+        assert r.json()[1]["last_active"] == int(
+            (now - datetime.timedelta(hours=1)).timestamp() * 1000
+        )
+
     def test_permissions_have_descriptions(self, admin):
         _, client = admin
         r = client.get("/admin/permissions")
