@@ -12,7 +12,7 @@ import AdminSectionTabs from "./AdminSectionTabs.vue";
 import AdminUnsaved from "./AdminUnsaved.vue";
 import IGDBResults from "../Games/IGDBResults.vue";
 import AdminCoverInput from "./AdminCoverInput.vue";
-import AdminCoverColorPicker from "./AdminCoverColorPicker.vue";
+import GameCover from "../Games/GameCover.vue";
 import GamePicker from "../Games/GamePicker.vue";
 import { useUnsavedChanges } from "../../composables/useUnsavedChanges";
 import { unsavedFieldLabels } from "../../utils.admin";
@@ -42,8 +42,6 @@ const form = ref({
   color_primary: "",
   color_secondary: "",
 });
-// the color field that clicking the cover sets
-const pickingColor = ref<"color_primary" | "color_secondary">("color_primary");
 
 const igdbId = ref("");
 const newAlias = ref("");
@@ -389,19 +387,11 @@ onMounted(async () => {
           <h6>Details</h6>
           <div class="row g-3 mb-2">
             <div class="col-12 col-sm-auto">
-              <AdminCoverColorPicker
+              <GameCover
                 :key="game.id"
                 :gameId="game.id"
-                :target="
-                  pickingColor === 'color_primary' ? 'background' : 'text'
-                "
-                @pick="(color) => (form[pickingColor] = color)"
-                @auto="
-                  (colors) => {
-                    form.color_primary = colors.primary;
-                    form.color_secondary = colors.secondary;
-                  }
-                "
+                :clickable="false"
+                :maxHeight="240"
               />
             </div>
             <div class="col">
@@ -461,15 +451,6 @@ onMounted(async () => {
                     />
                     <button
                       class="btn btn-outline-secondary"
-                      :class="{ active: pickingColor === 'color_primary' }"
-                      title="Clicking the cover sets this"
-                      aria-label="Clicking the cover sets this"
-                      @click="pickingColor = 'color_primary'"
-                    >
-                      <i class="bi bi-eyedropper"></i>
-                    </button>
-                    <button
-                      class="btn btn-outline-secondary"
                       @click="form.color_primary = ''"
                     >
                       Clear
@@ -487,15 +468,6 @@ onMounted(async () => {
                       :class="{ 'border-warning': 'color_secondary' in patch }"
                       type="color"
                     />
-                    <button
-                      class="btn btn-outline-secondary"
-                      :class="{ active: pickingColor === 'color_secondary' }"
-                      title="Clicking the cover sets this"
-                      aria-label="Clicking the cover sets this"
-                      @click="pickingColor = 'color_secondary'"
-                    >
-                      <i class="bi bi-eyedropper"></i>
-                    </button>
                     <button
                       class="btn btn-outline-secondary"
                       @click="form.color_secondary = ''"
