@@ -248,6 +248,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activity/live/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Own Discord Playing
+         * @description What your Discord presence is tracking right now, newest first, named as Discord says.
+         *     Shown even when you hide what you play or are private, unlike /playing
+         */
+        get: operations["get_own_discord_playing_activity_live_discord_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activity/live/stop": {
         parameters: {
             query?: never;
@@ -713,6 +734,21 @@ export interface components {
             width: number;
             /** Height */
             height: number;
+        };
+        /**
+         * API_DiscordPlaying
+         * @description A game your Discord presence is tracking right now, named as Discord says
+         */
+        API_DiscordPlaying: {
+            /** Game Name */
+            game_name: string;
+            /** Platform */
+            platform: string;
+            /**
+             * Started
+             * @description Timestamp of when they started in milliseconds since epoch
+             */
+            started: number;
         };
         /** API_Game */
         API_Game: {
@@ -1734,6 +1770,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_own_discord_playing_activity_live_discord_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["API_DiscordPlaying"][];
                 };
             };
         };

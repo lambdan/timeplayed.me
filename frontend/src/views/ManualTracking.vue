@@ -7,7 +7,12 @@ import GamePicker from "../components/Games/GamePicker.vue";
 import IGDBResults from "../components/Games/IGDBResults.vue";
 import { useApiToken } from "../composables/useApiToken";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
-import type { Game, IGDBSearchResult, Platform } from "../api.models";
+import type {
+  DiscordPlaying,
+  Game,
+  IGDBSearchResult,
+  Platform,
+} from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import GameName from "../components/Games/GameName.vue";
 import { useNsfw } from "../composables/useNsfw";
@@ -304,6 +309,27 @@ function abortClicked() {
   }
 }
 
+// already tracked through Discord, so they don't track the same thing twice
+const discordPlaying = ref<DiscordPlaying[]>([]);
+async function refreshDiscordPlaying() {
+  if (!token.value) return;
+  try {
+    discordPlaying.value = await TimeplayedAPI.getOwnDiscordPlaying(
+      token.value,
+    );
+  } catch {
+    // only a hint, the next check tries again
+  }
+}
+// they likely come back from starting the game
+function onVisible() {
+  if (document.visibilityState === "visible" && canTrack.value) {
+    refreshDiscordPlaying();
+  }
+}
+document.addEventListener("visibilitychange", onVisible);
+onUnmounted(() => document.removeEventListener("visibilitychange", onVisible));
+
 async function load() {
   if (!token.value) return;
   loading.value = true;
@@ -311,6 +337,7 @@ async function load() {
     const [, allPlatforms] = await Promise.all([
       refreshLiveActivity(),
       getAllPlatforms(),
+      refreshDiscordPlaying(),
     ]);
     platforms.value = allPlatforms;
     const live = liveActivity.value;
@@ -365,6 +392,21 @@ watch(
     <h1 class="card-header">Manual tracking</h1>
     <div class="card-body">
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
+      <div
+        v-if="canTrack && !loading && discordPlaying.length"
+        class="alert alert-warning"
+      >
+        <p
+          v-for="p in discordPlaying"
+          :key="`${p.game_name}-${p.platform}`"
+          class="mb-1"
+        >
+          <i class="bi bi-discord"></i> Discord reports you are currently
+          playing <b>{{ p.game_name }}</b> on <b>{{ p.platform }}</b
+          >.
+        </p>
+        <p class="mb-0">You don't need to track that here.</p>
+      </div>
 
       <div v-if="loadingAuthenticatedUser" class="text-center">
         <div class="spinner-border" role="status"></div>

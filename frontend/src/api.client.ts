@@ -6,6 +6,7 @@ import type {
   GameCover,
   LiveActivity,
   LiveActivityPost,
+  DiscordPlaying,
   PlaytimeChart,
   PlaytimeChartQuery,
   Recap,
@@ -614,6 +615,18 @@ export class TimeplayedAPI {
       throw error;
     }
 
+    return data;
+  }
+
+  /** what the user's own Discord presence is tracking right now */
+  static async getOwnDiscordPlaying(token: string): Promise<DiscordPlaying[]> {
+    const { data, error } = await this.client.GET("/activity/live/discord", {
+      headers: this.getAuthHeaders(token),
+    });
+    if (error) {
+      console.error("Error fetching Discord playing:", error);
+      throw error;
+    }
     return data;
   }
 
