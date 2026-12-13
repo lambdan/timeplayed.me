@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import GameCover from "./GameCover.vue";
 
-// GameCover cropped to a 2:3 box, so covers line up regardless of source
+// GameCover in a 3:4 box (the shape of IGDB covers), so covers line up regardless of source
 withDefaults(
   defineProps<{ gameId: number; clickable?: boolean; thumbnail?: boolean }>(),
   { clickable: true },
@@ -11,7 +11,7 @@ withDefaults(
 <template>
   <div
     class="rounded overflow-hidden bg-body-secondary"
-    style="aspect-ratio: 2 / 3"
+    style="aspect-ratio: 3 / 4"
   >
     <GameCover
       :gameId="gameId"
