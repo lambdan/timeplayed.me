@@ -124,6 +124,12 @@ class TestEvolutions:
         assert [p[0] for p in permissions] == [["commands"], ["commands"], []]
         # 21.sql, 2025's recap was out before releasing them existed
         assert scratch.execute_sql("SELECT year FROM recap").fetchall() == [(2025,)]
+        # 22.sql, existing users haven't been seen yet
+        assert scratch.execute_sql('SELECT last_active FROM "user"').fetchall() == [
+            (None,),
+            (None,),
+            (None,),
+        ]
         newest = max(evolutions.numbered(evolutions.EVOLUTIONS_DIR))
         assert (
             scratch.execute_sql("SELECT max(id) FROM evolutions").fetchone()[0]

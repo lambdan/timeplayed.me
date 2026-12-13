@@ -23,6 +23,7 @@ def authenticate(credentials: HTTPAuthorizationCredentials = Depends(security)) 
     if user:
         # changes made in this request are theirs
         set_history_actor(user)
+        user.mark_active()
         return user
     return unauthorized()
 
@@ -38,7 +39,10 @@ def authenticate_optional(
     """for routes that work without logging in, but show more to some users"""
     if not credentials:
         return None
-    return lookup_user(credentials.credentials)
+    user = lookup_user(credentials.credentials)
+    if user:
+        user.mark_active()
+    return user
 
 
 OptionalUser = Annotated[User | None, Depends(authenticate_optional)]

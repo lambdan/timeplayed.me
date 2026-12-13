@@ -355,6 +355,9 @@ class Platform(IdMixin, HistoryMixin, SearchMixin):
         return f"{self.get_id()} {self.get_abbreviation()} {self.get_name() or ''}".strip().lower()
 
 
+LAST_ACTIVE_PRECISION = timedelta(minutes=5)
+
+
 class User(IdMixin, HistoryMixin, SearchMixin):
     """
     User (V2)
@@ -368,6 +371,9 @@ class User(IdMixin, HistoryMixin, SearchMixin):
     # for the user's tiles, like a game's: background and text, hex without #
     color_primary = CharField(null=True, default=None)
     color_secondary = CharField(null=True, default=None)
+    # when they last used the API, messaged the bot or their Discord presence changed,
+    # see mark_active
+    last_active = DateTimeField(null=True, default=None)
 
     @classmethod
     def from_discord(cls, discord_id: str | int, name: str) -> tuple["User", bool]:
@@ -382,6 +388,36 @@ class User(IdMixin, HistoryMixin, SearchMixin):
 
     def get_discord_id(self) -> str | None:
         return cast(str | None, self.discord_id)
+
+    def get_last_active(self) -> datetime | None:
+        if self.last_active is None:
+            return None
+        return assertTimezone(self.last_active)
+
+    def mark_active(self):
+        """
+        They did something themselves. Written at most every few minutes, not on every
+        request, and without touching `updated`
+        """
+        current = now()
+        last_active = self.get_last_active()
+        if last_active and current - last_active < LAST_ACTIVE_PRECISION:
+            return
+        User.update(last_active=current).where(User.id == self.get_id()).execute()  # type: ignore
+        # so a later save() in the same request doesn't write the old value back
+        self.last_active = current
+
+    @classmethod
+    def mark_active_by_discord_id(cls, discord_id: str):
+        """like mark_active, for when there's only their Discord ID"""
+        current = now()
+        cls.update(last_active=current).where(
+            (cls.discord_id == discord_id)
+            & (
+                cls.last_active.is_null()  # type: ignore
+                | (cls.last_active < current - LAST_ACTIVE_PRECISION)
+            )
+        ).execute()
 
     def set_discord_id(self, discord_id: str | None):
         old_discord_id = self.get_discord_id()

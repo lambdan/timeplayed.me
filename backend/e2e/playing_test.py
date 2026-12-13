@@ -65,6 +65,34 @@ class TestPlaying:
         )
         assert api.get("/playing").json() == []
 
+    def test_manual_inactive_is_left_out(self, api, make_user, make_game, ps5):
+        # started long ago, and they haven't been seen since: likely closed the tab
+        user, _ = make_user(permissions=DEFAULT_PERMISSIONS)
+        LiveActivity.create(
+            user=user, game=make_game(), platform=ps5, started=minutes_ago(9 * 60)
+        )
+        assert api.get("/playing").json() == []
+
+    def test_manual_inactive_is_kept(self, make_user, make_game, ps5):
+        user, client = make_user(permissions=DEFAULT_PERMISSIONS)
+        LiveActivity.create(
+            user=user, game=make_game(), platform=ps5, started=minutes_ago(9 * 60)
+        )
+        # so they can still stop or abort it, which also makes them active again
+        assert client.get("/activity/live").status_code == 200
+        [playing] = client.get("/playing").json()
+        assert playing["user_id"] == user.get_id()
+
+    def test_manual_long_but_active_is_there(self, api, make_user, make_game, ps5):
+        user, _ = make_user(
+            permissions=DEFAULT_PERMISSIONS, last_active=minutes_ago(7 * 60)
+        )
+        LiveActivity.create(
+            user=user, game=make_game(), platform=ps5, started=minutes_ago(20 * 60)
+        )
+        [playing] = api.get("/playing").json()
+        assert playing["user_id"] == user.get_id()
+
     def test_discord(self, api, make_user, make_game, ps5):
         user, _ = make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
         game = make_game("Some Game")

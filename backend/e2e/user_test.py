@@ -44,3 +44,31 @@ class TestUsers:
         r = api.get("/users")
         assert r.status_code == 200, r.text
         assert [u["id"] for u in r.json()] == ids
+
+
+class TestLastActive:
+    def test_set_by_requests(self, make_user):
+        user, client = make_user()
+        assert user.get_last_active() is None
+        assert client.get("/who_am_i").status_code == 200
+        first = User.get_by_id(user.get_id()).get_last_active()
+        assert first is not None
+        # written at most every few minutes
+        assert client.get("/who_am_i").status_code == 200
+        assert User.get_by_id(user.get_id()).get_last_active() == first
+
+    def test_not_set_without_logging_in(self, api, make_user):
+        user, _ = make_user()
+        assert api.get("/playing").status_code == 200
+        assert User.get_by_id(user.get_id()).get_last_active() is None
+
+    def test_by_discord_id(self, make_user):
+        user, _ = make_user(discord_id="777")
+        other, _ = make_user(name="other", discord_id="778")
+        User.mark_active_by_discord_id("777")
+        first = User.get_by_id(user.get_id()).get_last_active()
+        assert first is not None
+        assert User.get_by_id(other.get_id()).get_last_active() is None
+        # written at most every few minutes
+        User.mark_active_by_discord_id("777")
+        assert User.get_by_id(user.get_id()).get_last_active() == first

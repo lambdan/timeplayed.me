@@ -17,7 +17,7 @@ from tpbackend import utils2
 from tpbackend.utils2 import js_iso
 from tpbackend.discord.bot import bot
 from tpbackend.oblivionis import sync
-from tpbackend.storage import DiscordHistory, DiscordPresence
+from tpbackend.storage import DiscordHistory, DiscordPresence, User
 
 logger = logging.getLogger("discord-presence")
 
@@ -271,6 +271,10 @@ async def on_presence_update(before: discord.Member, after: discord.Member):
             )
     except Exception as e:
         logger.error("Storing activities of %s failed: %s", after.name, e)
+    try:
+        User.mark_active_by_discord_id(str(after.id))
+    except Exception as e:
+        logger.error("Marking %s active failed: %s", after.name, e)
     try:
         update(
             str(after.id),

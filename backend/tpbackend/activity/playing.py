@@ -15,6 +15,18 @@ from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordPresence, Game, LiveActivity, Platform, User
 from tpbackend.utils2 import dt_to_ts
 
+# a manual session is left out when neither it started nor the user did anything within
+# this long: likely abandoned (tab closed), but kept so they can still stop or abort it
+MANUAL_INACTIVE_AFTER = datetime.timedelta(hours=8)
+
+
+def is_inactive(live: LiveActivity, now: datetime.datetime) -> bool:
+    last_sign = live.get_started_datetime()
+    last_active = live.get_user().get_last_active()
+    if last_active and last_active > last_sign:
+        last_sign = last_active
+    return now - last_sign > MANUAL_INACTIVE_AFTER
+
 
 def playing_now(
     now: datetime.datetime, user_id: int | None = None
@@ -54,7 +66,9 @@ def playing_now(
 
     for live in LiveActivity.select():
         user = live.get_user()
-        if user.has_permission(Permission.MANUAL_ACTIVITY):
+        if user.has_permission(Permission.MANUAL_ACTIVITY) and not is_inactive(
+            live, now
+        ):
             add(
                 user,
                 live.get_game(),

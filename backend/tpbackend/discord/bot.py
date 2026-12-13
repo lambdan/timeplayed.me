@@ -66,6 +66,7 @@ def user_from_message(message: discord.Message) -> User:
         user.save()
     user.sync_name(message.author.name)
     user.sync_display_name(message.author.display_name)
+    user.mark_active()
     return user
 
 
