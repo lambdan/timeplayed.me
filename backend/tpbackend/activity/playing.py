@@ -7,7 +7,7 @@ when the session is stored: permissions, and Discord games mapped like the sync 
 import datetime
 from typing import Literal
 
-from tpbackend.activity.models import API_Playing
+from tpbackend.activity.models import API_DiscordPlaying, API_Playing
 from tpbackend.discord.presence import STALE_AFTER
 from tpbackend.game.select import GameSelect
 from tpbackend.oblivionis import sync
@@ -107,3 +107,36 @@ def playing_now(
         add(user, game, platform, started, "discord")
 
     return sorted(playing.values(), key=lambda p: p.started, reverse=True)
+
+
+def own_discord_playing(user: User, now: datetime.datetime) -> list[API_DiscordPlaying]:
+    """
+    What the user's Discord presence is tracking right now, newest first, named as Discord
+    says (the game may not be in the database yet). Unlike playing_now, also when they hide
+    what they play or are private: it's only shown to them
+    """
+    discord_id = user.get_discord_id()
+    if not discord_id or not user.has_permission(Permission.DISCORD_TRACKING):
+        return []
+    playing = []
+    for presence in DiscordPresence.select().where(
+        DiscordPresence.discord_user_id == discord_id
+    ):
+        if now - presence.get_last_seen() > STALE_AFTER:
+            continue
+        game = GameSelect.by_name_or_alias(sync.game_name(presence.get_game_name()))
+        # overlays, not what they're playing
+        if game and game.get_hidden():
+            continue
+        started = presence.get_started()
+        discord_started = presence.get_discord_started()
+        if discord_started and discord_started < started:
+            started = discord_started
+        playing.append(
+            API_DiscordPlaying(
+                game_name=presence.get_game_name(),
+                platform=presence.get_platform(),
+                started=dt_to_ts(started),
+            )
+        )
+    return sorted(playing, key=lambda p: p.started, reverse=True)

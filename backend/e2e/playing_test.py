@@ -184,6 +184,64 @@ class TestPlaying:
         assert [p["user_id"] for p in r.json()] == [bob.get_id()]
 
 
+class TestOwnDiscordPlaying:
+    def test_requires_login(self, api):
+        assert api.get("/activity/live/discord").status_code == 401
+
+    def test_nothing(self, make_user):
+        _, client = make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
+        r = client.get("/activity/live/discord")
+        assert r.status_code == 200, r.text
+        assert r.json() == []
+
+    def test_playing(self, make_user):
+        _, client = make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
+        discord_started = minutes_ago(40)
+        # not in the database yet
+        presence("555", "Some Game", "ps5", discord_started=discord_started)
+        # someone else
+        make_user(name="other", discord_id="666", permissions=DEFAULT_PERMISSIONS)
+        presence("666", "Other Game", "ps5")
+
+        assert client.get("/activity/live/discord").json() == [
+            {
+                "game_name": "Some Game",
+                "platform": "ps5",
+                "started": ts(discord_started),
+            }
+        ]
+
+    @pytest.mark.parametrize(
+        "permission", [Permission.HIDE_PLAYING, Permission.PRIVATE]
+    )
+    def test_hidden_from_others_but_not_themselves(
+        self, api, make_user, make_game, ps5, permission
+    ):
+        _, client = make_user(
+            discord_id="555", permissions=DEFAULT_PERMISSIONS + [permission]
+        )
+        make_game("Some Game")
+        presence("555", "Some Game", "ps5")
+
+        assert api.get("/playing").json() == []
+        [playing] = client.get("/activity/live/discord").json()
+        assert playing["game_name"] == "Some Game"
+
+    def test_skipped(self, make_user, make_game, ps5):
+        _, client = make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
+        make_game("Known")
+        make_game("Hidden", hidden=True)
+        presence("555", "Hidden", "ps5")
+        presence("555", "Known", "ps5", last_seen=minutes_ago(10))
+        assert client.get("/activity/live/discord").json() == []
+
+    def test_without_discord_tracking(self, make_user, make_game, ps5):
+        _, client = make_user(discord_id="555", permissions=[])
+        make_game("Known")
+        presence("555", "Known", "ps5")
+        assert client.get("/activity/live/discord").json() == []
+
+
 class TestAdminLive:
     def test_list(self, make_user, make_game, ps5):
         _, admin = make_user(name="admin", permissions=["admin"])

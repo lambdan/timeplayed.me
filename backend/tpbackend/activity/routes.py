@@ -22,6 +22,7 @@ from tpbackend.storage import Activity, User
 from tpbackend.user.utils import check_user_filter
 from tpbackend.activity.models import (
     API_Activity,
+    API_DiscordPlaying,
     API_LiveActivity,
     API_Playing,
     API_PostActivity,
@@ -30,7 +31,7 @@ from tpbackend.activity.models import (
     Total,
 )
 from tpbackend.activity.query import ActivityQuery
-from tpbackend.activity.playing import playing_now
+from tpbackend.activity.playing import own_discord_playing, playing_now
 from tpbackend.utils2 import parse_csv, clamp, validateTS, dt_to_ts, now
 from tpbackend.api.params import AscDescOrder, path_csv, query_csv, offset, limit
 from tpbackend.api.responses import bad_request, not_found
@@ -144,6 +145,19 @@ def get_playing(viewer: OptionalUser, user=query_id("user")) -> list[API_Playing
 )
 def get_live_activity(user: ManualActivityUser) -> API_LiveActivity:
     return get_live_activity_through_api(user=user)
+
+
+@router.get(
+    "/activity/live/discord",
+    tags=["activities", "live", "authenticated"],
+    response_model=list[API_DiscordPlaying],
+)
+def get_own_discord_playing(user: AuthenticatedUser) -> list[API_DiscordPlaying]:
+    """
+    What your Discord presence is tracking right now, newest first, named as Discord says.
+    Shown even when you hide what you play or are private, unlike /playing
+    """
+    return own_discord_playing(user, now())
 
 
 @router.post(

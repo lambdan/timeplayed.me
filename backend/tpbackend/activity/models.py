@@ -81,6 +81,18 @@ class API_Playing(BaseModel):
     )
 
 
+class API_DiscordPlaying(BaseModel):
+    """
+    A game your Discord presence is tracking right now, named as Discord says
+    """
+
+    game_name: str
+    platform: str
+    started: int = Field(
+        description="Timestamp of when they started in milliseconds since epoch"
+    )
+
+
 class Total(BaseTotals):
     user_count: int
     platform_count: int
