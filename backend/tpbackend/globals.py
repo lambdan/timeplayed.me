@@ -34,6 +34,14 @@ IGDB_ENABLED = bool(IGDB_CLIENT_ID and IGDB_CLIENT_SECRET)
 OBLIVIONIS_DB = os.environ.get("OBLIVIONIS_DB", "")
 OBLIVIONIS_ENABLED = bool(OBLIVIONIS_DB)
 
+# where new files go (required). The bucket has to be publicly readable, browsers load
+# files straight from it
+S3_ENDPOINT = os.environ.get("S3_ENDPOINT", "").rstrip("/")
+S3_REGION = os.environ.get("S3_REGION", "")
+S3_BUCKET = os.environ.get("S3_BUCKET", "")
+S3_ACCESS_KEY = os.environ.get("S3_ACCESS_KEY", "")
+S3_SECRET_KEY = os.environ.get("S3_SECRET_KEY", "")
+
 # CRITICAL, INFO , DEBUG, WARNING, ERROR
 
 if LOGLEVEL_ENV == "CRITICAL":

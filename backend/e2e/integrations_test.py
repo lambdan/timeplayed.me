@@ -95,7 +95,7 @@ class TestIGDBCovers:
         cover = api.get(f"/game/{game.get_id()}/cover").json()
         assert cover["source"] == "IGDB"
         r = api.get(f"/game/{game.get_id()}/cover/display", allow_redirects=False)
-        assert r.headers["location"].startswith("/api/files/")
+        assert r.headers["location"] == cover["versions"]["display"]["url"]
 
     def test_igdb_id_changed(self, api, make_game, upload_cover):
         holder = make_game("Holder")

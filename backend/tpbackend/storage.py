@@ -192,20 +192,52 @@ class HiddenMixin(BaseModel):
 ####################
 
 
-class File(BaseModel):
+class S3Bucket(BaseModel):
     """
-    A file we keep. The bytes are in their own table (ImageFileData for images, see
-    tpbackend/files/storage.py), so queries on the files don't load them. Only subclasses get a table
+    an S3 bucket we keep files in. New files go to the one in the S3_* settings, older ones
+    stay where they are. see tpbackend/files/storage.py
     """
 
+    id = AutoField()
+    endpoint = TextField()
+    region = TextField()
+    name = TextField()
+
+    class Meta:
+        table_name = "s3_bucket"
+
+    def get_id(self) -> int:
+        return cast(int, self.id)
+
+    def get_endpoint(self) -> str:
+        return cast(str, self.endpoint)
+
+    def get_region(self) -> str:
+        return cast(str, self.region)
+
+    def get_name(self) -> str:
+        return cast(str, self.name)
+
+
+class S3File(BaseModel):
+    """an object in one of our buckets, and what's in it"""
+
     id = UUIDField(primary_key=True, default=uuid.uuid4)
+    bucket = ForeignKeyField(S3Bucket, column_name="bucket_id")
+    key = TextField()
     content_type = CharField()
     size = IntegerField()
     sha256 = CharField()
     created = DateTimeField(default=lambda: now())
 
-    def get_id(self) -> str:
-        return str(self.id)
+    class Meta:
+        table_name = "s3_file"
+
+    def get_bucket_id(self) -> int:
+        return cast(int, self.bucket_id)  # type: ignore[attr-defined]
+
+    def get_key(self) -> str:
+        return cast(str, self.key)
 
     def get_content_type(self) -> str:
         return cast(str, self.content_type)
@@ -215,6 +247,29 @@ class File(BaseModel):
 
     def get_sha256(self) -> str:
         return cast(str, self.sha256)
+
+
+class File(BaseModel):
+    """
+    A file we keep. The bytes, and what they are (type, size, checksum), are an S3File.
+    Only subclasses get a table
+    """
+
+    id = UUIDField(primary_key=True, default=uuid.uuid4)
+    created = DateTimeField(default=lambda: now())
+    s3_file = ForeignKeyField(S3File, column_name="s3_file_id")
+
+    def get_s3_file(self) -> S3File:
+        return cast(S3File, self.s3_file)
+
+    def get_id(self) -> str:
+        return str(self.id)
+
+    def get_content_type(self) -> str:
+        return self.get_s3_file().get_content_type()
+
+    def get_size(self) -> int:
+        return self.get_s3_file().get_size()
 
 
 class ImageFile(File):
@@ -249,18 +304,6 @@ class ImageFile(File):
 
     def get_version(self) -> str | None:
         return cast(str | None, self.version)
-
-
-class ImageFileData(BaseModel):
-    """the bytes of an image, removed with it"""
-
-    file = ForeignKeyField(
-        ImageFile, primary_key=True, on_delete="CASCADE", column_name="id"
-    )
-    data = BlobField()
-
-    class Meta:
-        table_name = "imagefile_data"
 
 
 class Platform(IdMixin, HistoryMixin, SearchMixin):

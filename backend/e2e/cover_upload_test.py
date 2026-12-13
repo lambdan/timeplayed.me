@@ -1,10 +1,11 @@
+import hashlib
 import io
 
 import pytest
 from PIL import Image
 
-from conftest import png_bytes
-from tpbackend.storage import Game
+from conftest import from_bucket, png_bytes
+from tpbackend.storage import Game, ImageFile, S3Bucket
 
 
 @pytest.fixture
@@ -48,9 +49,31 @@ class TestCoverUpload:
             assert r.status_code == 302, r.text
             location = r.headers["location"]
             assert location == listed["url"]
-            r = api.get(location.removeprefix("/api"))
+            # straight from the bucket
+            r = from_bucket(location)
             assert r.status_code == 200
             assert Image.open(io.BytesIO(r.content)).size == size
+            assert r.headers["content-type"] == listed["content_type"]
+            assert "immutable" in r.headers["cache-control"]
+
+    def test_where_it_is_kept(self, admin, api, make_game):
+        _, client = admin
+        game = make_game()
+        data = png_bytes(size=(1200, 1800))
+        image_id = upload(client, game, data).json()["uploaded_cover"]
+        versions = api.get(f"/game/{game.get_id()}/cover").json()["versions"]
+        original = ImageFile.get_by_id(image_id).get_s3_file()
+        assert S3Bucket.get_by_id(original.get_bucket_id()).get_name() == "timeplayed"
+        assert original.get_key() == f"covers/{image_id}/original.png"
+        assert original.get_content_type() == "image/png"
+        assert original.get_size() == len(data)
+        assert original.get_sha256() == hashlib.sha256(data).hexdigest()
+        assert (
+            versions["original"]["url"]
+            == f"http://s3:8333/timeplayed/covers/{image_id}/original.png"
+        )
+        thumbnail = ImageFile.get(ImageFile.version == "thumbnail").get_s3_file()
+        assert thumbnail.get_key() == f"covers/{image_id}/thumbnail.webp"
 
     @pytest.mark.parametrize(
         "size, same_as_original",

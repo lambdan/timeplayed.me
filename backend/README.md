@@ -16,11 +16,16 @@ Originally forked from [Hamuko/oblivionis](https://github.com/Hamuko/oblivionis)
 | IGDB_CLIENT_SECRET |            |                                                                                                                        |
 | OBLIVIONIS_DB      |            | DB that oblivionis is using. Oblivionis sync is enabled if set                                                         |
 | TIMEPLAYED_URL     |            | Base URL of the site (e.g. https://timeplayed.me). Used for links in bot commands, canonical links and the sitemap. If empty (or `http://localhost`), links use http://localhost and there is no sitemap or canonical links. |
+| S3_ENDPOINT        |            | Required. S3 API new files go to, e.g. https://nbg1.your-objectstorage.com. Browsers load files from it too           |
+| S3_REGION          |            | Required. e.g. nbg1                                                                                                    |
+| S3_BUCKET          |            | Required. Must be publicly readable, browsers load images straight from it                                             |
+| S3_ACCESS_KEY      |            | Required                                                                                                               |
+| S3_SECRET_KEY      |            | Required                                                                                                               |
 
 # Tests
 
 - `make test`: unit tests in `tpbackend/` (`*_test.py`), no dependencies.
-- `make e2e`: e2e tests in `e2e/`. Spins up a fresh postgres and the backend (without Discord and IGDB) in docker, runs the tests against the API, then tears everything down. Use `make e2e-up`, `pytest e2e` and `make e2e-down` to iterate without restarting every time.
+- `make e2e`: e2e tests in `e2e/`. Spins up a fresh postgres, S3 (SeaweedFS) and the backend (without Discord and IGDB) in docker, runs the tests against the API, then tears everything down. Use `make e2e-up`, `pytest e2e` and `make e2e-down` to iterate without restarting every time.
 
 # Evolutions
 

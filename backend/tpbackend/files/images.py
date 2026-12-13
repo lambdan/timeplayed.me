@@ -1,12 +1,11 @@
 """
 Images we keep (like covers), downloaded from elsewhere or uploaded, so they're served
-from here. The bytes go to the file storage, the rest to ImageFile.
+from our own bucket. The bytes go to the file storage, the rest to ImageFile.
 
 The original is kept as it is, and smaller versions are made from it, each
 its own ImageFile pointing to the original
 """
 
-import hashlib
 import io
 import logging
 import time
@@ -17,7 +16,7 @@ from PIL import Image
 
 from tpbackend.files.storage import storage
 from tpbackend.keyed_lock import KeyedLock
-from tpbackend.storage import ImageFile, db
+from tpbackend.storage import ImageFile, S3File, db
 
 logger = logging.getLogger("images")
 
@@ -45,6 +44,15 @@ VERSIONS = {v.name: v for v in [DISPLAY, THUMBNAIL, PREVIEW]}
 WEBP_QUALITY = 85
 # shown by browsers as they are, so a small enough one is its own version
 SERVED_AS_IS = ["image/jpeg", "image/png", "image/webp"]
+# images are only covers so far
+KEY_PREFIX = "covers/"
+ORIGINAL = "original"
+EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+}
 
 # a page asks for many covers at once, often the same one several times. Only one
 # request downloads an image or makes its versions, the others wait and use those
@@ -77,8 +85,6 @@ class ImageInfo:
             self.width, self.height = image.size
         if self.content_type not in CONTENT_TYPES:
             raise ValueError(f"Unsupported image type: {self.content_type}")
-        self.size = len(data)
-        self.sha256 = hashlib.sha256(data).hexdigest()
 
 
 def make_version(data: bytes, version: Version) -> bytes:
@@ -98,7 +104,18 @@ def make_version(data: bytes, version: Version) -> bytes:
 
 
 def public_url(image: ImageFile) -> str:
-    return f"/api/files/{image.get_id()}"
+    return storage.public_url(image.get_s3_file())
+
+
+def key(image: ImageFile, content_type: str) -> str:
+    """an image and its versions are kept together: <original id>/<version>.<extension>"""
+    # the id of the original without loading it
+    original_id = image.original_id  # type: ignore[attr-defined]
+    if original_id:
+        name = f"{original_id}/{image.get_version()}"
+    else:
+        name = f"{image.get_id()}/{ORIGINAL}"
+    return f"{KEY_PREFIX}{name}.{EXTENSIONS[content_type]}"
 
 
 def new_image(data: bytes, **fields) -> ImageFile:
@@ -108,16 +125,17 @@ def new_image(data: bytes, **fields) -> ImageFile:
     """
     info = ImageInfo(data)
     image = ImageFile(
-        content_type=info.content_type,
-        size=info.size,
-        sha256=info.sha256,
         width=info.width,
         height=info.height,
         **fields,
     )
+    # the rows go first, so an image that's there already fails before it's uploaded
     with db.atomic():
+        image.s3_file = storage.new_file(
+            key(image, info.content_type), data, info.content_type
+        )
         image.save(force_insert=True)
-        storage.save(image.get_id(), data)
+        storage.upload(image.get_s3_file(), data)
     return image
 
 
@@ -159,24 +177,24 @@ def __download_image(url: str) -> ImageFile | None:
         image.get_size(),
         url,
     )
+    # while we have the bytes, so they aren't downloaded from the bucket again
+    get_versions(image, data)
     return image
 
 
 def stored_versions(image: ImageFile) -> dict[str, ImageFile]:
     """the versions that are made already, by name"""
-    versions = ImageFile.select().where(ImageFile.original == image.get_id())
+    # with their S3File, it's needed for their URLs
+    versions = (
+        ImageFile.select(ImageFile, S3File)
+        .join(S3File)
+        .where(ImageFile.original == image.get_id())
+    )
     return {v.get_version(): v for v in versions}
 
 
-def get_version(image: ImageFile, version: Version) -> ImageFile | None:
-    """the version, made first if needed. None if the original's bytes are missing"""
-    stored = stored_versions(image).get(version.name)
-    if stored:
-        return stored
-    data = storage.load(image.get_id())
-    if data is None:
-        logger.error("%s has no bytes, can't make its %s", image.get_id(), version.name)
-        return None
+def store_version(image: ImageFile, version: Version, data: bytes) -> ImageFile | None:
+    """makes the version from the original's bytes and stores it"""
     started = time.monotonic()
     try:
         made = new_image(
@@ -212,8 +230,11 @@ def is_own_version(image: ImageFile, version: Version) -> bool:
     )
 
 
-def get_versions(image: ImageFile) -> dict[str, ImageFile]:
-    """all versions of the image by name, the missing ones are made first"""
+def get_versions(image: ImageFile, data: bytes | None = None) -> dict[str, ImageFile]:
+    """
+    all versions of the image by name, the missing ones are made first.
+    data is the image's bytes if we have them, else they're downloaded (once)
+    """
     versions = {}
     to_make = []
     for version in VERSIONS.values():
@@ -226,8 +247,17 @@ def get_versions(image: ImageFile) -> dict[str, ImageFile]:
     if all(version.name in stored for version in to_make):
         return versions | {version.name: stored[version.name] for version in to_make}
     with making_versions.hold(image.get_id()):
-        for version in to_make:
-            made = get_version(image, version)
+        # some may have been made while we waited
+        stored = stored_versions(image)
+        missing = [version for version in to_make if version.name not in stored]
+        versions |= {v.name: stored[v.name] for v in to_make if v.name in stored}
+        if data is None:
+            data = storage.download(image.get_s3_file())
+        if data is None:
+            logger.error("%s has no bytes, can't make its versions", image.get_id())
+            return versions
+        for version in missing:
+            made = store_version(image, version, data)
             if made:
                 versions[version.name] = made
         return versions
@@ -246,5 +276,5 @@ def store_upload(data: bytes) -> ImageFile:
         image.get_height(),
         image.get_size(),
     )
-    get_versions(image)
+    get_versions(image, data)
     return image

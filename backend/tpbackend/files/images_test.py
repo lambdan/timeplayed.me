@@ -1,4 +1,3 @@
-import hashlib
 import io
 
 import pytest
@@ -11,9 +10,15 @@ from tpbackend.files.images import (
     THUMBNAIL,
     ImageInfo,
     get_versions,
+    key,
     make_version,
 )
-from tpbackend.storage import ImageFile
+from tpbackend.storage import ImageFile, S3File
+
+
+def stored(content_type: str, **fields) -> ImageFile:
+    """an image as it'd be stored, without the database"""
+    return ImageFile(s3_file=S3File(content_type=content_type), **fields)
 
 
 def image_bytes(size: tuple[int, int], format="PNG", color=(200, 50, 50)) -> bytes:
@@ -32,8 +37,6 @@ class TestImageInfo:
         info = ImageInfo(data)
         assert info.content_type == "image/png"
         assert (info.width, info.height) == (60, 90)
-        assert info.size == len(data)
-        assert info.sha256 == hashlib.sha256(data).hexdigest()
 
     def test_jpeg(self):
         assert ImageInfo(image_bytes((60, 90), "JPEG")).content_type == "image/jpeg"
@@ -82,38 +85,91 @@ class TestMakeVersion:
 
 class TestGetVersions:
     @pytest.fixture
-    def made(self, monkeypatch) -> list[str]:
+    def downloads(self, monkeypatch) -> list[S3File]:
+        """the files whose bytes are downloaded"""
+        downloaded: list[S3File] = []
+
+        def download(s3_file):
+            downloaded.append(s3_file)
+            return b"original"
+
+        monkeypatch.setattr(images.storage, "download", download)
+        return downloaded
+
+    @pytest.fixture
+    def made(self, monkeypatch, downloads) -> list[str]:
         """the versions that get made, none are stored yet"""
         names: list[str] = []
 
-        def get_version(image, version):
+        def store_version(image, version, data):
             names.append(version.name)
             return ImageFile(width=1, height=1, version=version.name)
 
         monkeypatch.setattr(images, "stored_versions", lambda image: {})
-        monkeypatch.setattr(images, "get_version", get_version)
+        monkeypatch.setattr(images, "store_version", store_version)
         return names
 
+    def test_original_downloaded_once(self, made, downloads):
+        image = stored("image/jpeg", width=1200, height=1800)
+        get_versions(image)
+        assert len(made) == 3
+        assert downloads == [image.get_s3_file()]
+
+    def test_not_downloaded_when_given(self, made, downloads):
+        image = stored("image/jpeg", width=1200, height=1800)
+        get_versions(image, b"original")
+        assert len(made) == 3
+        assert downloads == []
+
+    def test_not_downloaded_when_nothing_to_make(self, made, downloads):
+        image = stored("image/png", width=8, height=12)
+        get_versions(image)
+        assert downloads == []
+
     def test_large_image(self, made):
-        image = ImageFile(content_type="image/jpeg", width=1200, height=1800)
+        image = stored("image/jpeg", width=1200, height=1800)
         versions = get_versions(image)
         assert made == ["display", "thumbnail", "preview"]
         assert all(versions[name] is not image for name in made)
 
     def test_small_enough_to_be_the_display_version(self, made):
         # like IGDB's covers, 264x352
-        image = ImageFile(content_type="image/jpeg", width=264, height=352)
+        image = stored("image/jpeg", width=264, height=352)
         versions = get_versions(image)
         assert versions["display"] is image
         assert made == ["thumbnail", "preview"]
 
     def test_tiny_image_is_every_version(self, made):
-        image = ImageFile(content_type="image/png", width=8, height=12)
+        image = stored("image/png", width=8, height=12)
         versions = get_versions(image)
         assert all(version is image for version in versions.values())
         assert made == []
 
     def test_gif_is_always_made(self, made):
-        image = ImageFile(content_type="image/gif", width=264, height=352)
+        image = stored("image/gif", width=264, height=352)
         get_versions(image)
         assert made == ["display", "thumbnail", "preview"]
+
+
+class TestKey:
+    @pytest.mark.parametrize(
+        "content_type, extension",
+        [
+            ("image/jpeg", "jpg"),
+            ("image/png", "png"),
+            ("image/webp", "webp"),
+            ("image/gif", "gif"),
+        ],
+    )
+    def test_original(self, content_type, extension):
+        image = ImageFile()
+        assert (
+            key(image, content_type) == f"covers/{image.get_id()}/original.{extension}"
+        )
+
+    def test_version_is_kept_with_its_original(self):
+        original = ImageFile()
+        version = ImageFile(original=original.get_id(), version="thumbnail")
+        assert (
+            key(version, "image/webp") == f"covers/{original.get_id()}/thumbnail.webp"
+        )

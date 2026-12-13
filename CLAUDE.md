@@ -62,6 +62,7 @@ Timeplayed is a service that tracks playtime. It originally only tracked through
     - `tpbackend/discord/`: the bot. `tpbackend/oblivionis/`: syncs activity from the Oblivionis database
     - `evolutions/<n>.sql`: database migrations, applied in order at startup. To change the schema add the next number; never edit one that has been released (run in prod). Ones that aren't released yet can be edited or squashed, then restore a backup into the dev environment (see Commands) so they're applied again from the released state
     - `e2e/`: e2e tests against the API in docker
+    - Images (covers) are kept in S3 (`tpbackend/files/storage.py`, the `S3_*` env variables are required, they say where new files go). Each object is an `s3_file` row (key, content type, size, checksum) in an `s3_bucket` (endpoint, region, name), `File` subclasses like `ImageFile` point to it, so never assume the current bucket for stored files. Browsers load them straight from the public bucket, at `<endpoint>/<bucket name>/<key>`. e2e runs SeaweedFS as the bucket
 - `frontend/`: Vue 3 + TypeScript + Bootstrap 5 (+ Bootstrap Icons), built with Vite
     - `src/views/`: one component per page, routes in `src/router/index.ts`
     - `src/components/`: shared components, grouped by area (Games, Users, Admin, Recap...)

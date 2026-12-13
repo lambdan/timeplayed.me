@@ -1,4 +1,4 @@
-# Throwaway environment for e2e tests: fresh postgres + backend.
+# Throwaway environment for e2e tests: fresh postgres, S3 (SeaweedFS) + backend.
 # Discord and IGDB are disabled by not giving them any credentials.
 # Use `make e2e` from backend/ rather than running this directly.
 name: timeplayed-e2e
@@ -25,6 +25,22 @@ services:
       timeout: 3s
       retries: 30
 
+  # images are loaded straight from the bucket, by the tests too (see from_bucket in conftest.py)
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    command: server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data
+    volumes:
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+    tmpfs:
+      - /data
+    ports:
+      - "${E2E_S3_PORT:-58333}:8333"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8333/healthz"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
   backend:
     build: ..
     environment:
@@ -35,10 +51,17 @@ services:
       TIMEPLAYED_DB: storage_v2
       CACHE_ENABLED: "false"
       TIMEPLAYED_URL: http://timeplayed.test
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: us-east-1
+      S3_BUCKET: timeplayed
+      S3_ACCESS_KEY: e2e
+      S3_SECRET_KEY: e2e-secret
     ports:
       - "${E2E_API_PORT:-58000}:8000"
     depends_on:
       postgres:
+        condition: service_healthy
+      s3:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8000/api/ping"]

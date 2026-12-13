@@ -10,6 +10,7 @@ from tpbackend.globals import (
 )
 from tpbackend.storage import db, clean_loop
 from tpbackend import evolutions
+from tpbackend.files import storage as file_storage
 import tpbackend.api.api as api
 import logging
 
@@ -45,6 +46,9 @@ async def async_main():
 
 def main():
     log_integrations()
+    missing = file_storage.missing_settings()
+    if missing:
+        raise SystemExit(f"Images are kept in S3, set {', '.join(missing)}")
     evolutions.apply(db.database, **db.connect_params)
     if OBLIVIONIS_ENABLED:
         oblivionis_storage.connect_db()

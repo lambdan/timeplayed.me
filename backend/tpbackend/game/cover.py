@@ -1,6 +1,6 @@
 """
 A game's cover: uploaded by an admin, or IGDB's. Kept as an ImageFile and served from
-/api/files as its smaller versions (see tpbackend/files/images.py). GameCover says which
+the bucket as its smaller versions (see tpbackend/files/images.py). GameCover says which
 image it is, so IGDB is only asked the first time
 """
 

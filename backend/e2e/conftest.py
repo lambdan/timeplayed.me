@@ -17,6 +17,7 @@ os.environ.setdefault("CACHE_ENABLED", "false")
 import io
 from typing import cast
 
+import boto3
 import pytest
 import requests
 from PIL import Image
@@ -27,6 +28,10 @@ from tpbackend.user.tokens import generate_token
 
 DB_PORT = int(os.environ.get("E2E_DB_PORT", "55432"))
 API_URL = os.environ.get("E2E_API_URL", "http://localhost:58000/api")
+S3_URL = os.environ.get("E2E_S3_URL", "http://localhost:58333")
+S3_BUCKET = "timeplayed"
+# what the backend calls the bucket's host, inside docker
+S3_URL_IN_DOCKER = "http://s3:8333"
 
 TIMEPLAYED_TABLES = [
     "history",
@@ -39,11 +44,33 @@ TIMEPLAYED_TABLES = [
     '"user"',
     "platform",
     "game_cover",
-    "imagefile_data",
     "imagefile",
+    "s3_file",
     "recap",
 ]
+# s3_bucket is kept: the backend remembers buckets by id
 OBLIVIONIS_TABLES = ["activity", "game", '"user"']
+
+
+@pytest.fixture(scope="session", autouse=True)
+def s3_bucket():
+    """the bucket the backend keeps images in, publicly readable like the real one"""
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=S3_URL,
+        region_name="us-east-1",
+        aws_access_key_id="e2e",
+        aws_secret_access_key="e2e-secret",
+    )
+    existing = [b["Name"] for b in s3.list_buckets().get("Buckets", [])]
+    if S3_BUCKET not in existing:
+        s3.create_bucket(Bucket=S3_BUCKET)
+
+
+def from_bucket(url: str) -> requests.Response:
+    """loads a file like a browser would, the backend's URLs use the host inside docker"""
+    assert url.startswith(S3_URL_IN_DOCKER), url
+    return requests.get(S3_URL + url.removeprefix(S3_URL_IN_DOCKER))
 
 
 @pytest.fixture(scope="session")
