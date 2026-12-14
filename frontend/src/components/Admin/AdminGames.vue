@@ -154,7 +154,9 @@ onMounted(() => fetchGames());
             <td>{{ g.id }}</td>
             <td>
               {{ g.name }}
-              <span v-if="g.hidden" class="badge text-bg-warning">hidden</span>
+              <span v-if="g.hidden" class="badge text-bg-warning"
+                >not a game</span
+              >
             </td>
             <td>{{ g.release_year ?? "-" }}</td>
             <td class="d-none d-md-table-cell">{{ g.igdb_id ?? "-" }}</td>

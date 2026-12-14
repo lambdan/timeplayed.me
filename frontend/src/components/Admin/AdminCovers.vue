@@ -274,7 +274,9 @@ onMounted(loadQueue);
           <template v-if="game.last_activity">
             · last played {{ iso8601Date(game.last_activity) }}</template
           >
-          <span v-if="game.hidden" class="badge text-bg-warning">hidden</span>
+          <span v-if="game.hidden" class="badge text-bg-warning"
+            >not a game</span
+          >
           <span v-if="!game.approved" class="badge text-bg-secondary"
             >pending</span
           >

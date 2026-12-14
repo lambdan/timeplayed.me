@@ -493,7 +493,7 @@ onMounted(async () => {
                       type="checkbox"
                     />
                     <label class="form-check-label" for="game-hidden"
-                      >Hidden</label
+                      >Not a game</label
                     >
                   </div>
                   <div class="form-check">
