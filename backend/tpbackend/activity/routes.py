@@ -30,6 +30,7 @@ from tpbackend.activity.models import (
     API_PatchActivity,
     Total,
 )
+from tpbackend.common.query import in_range, seconds_in_range
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.activity.playing import own_discord_playing, playing_now
 from tpbackend.utils2 import parse_csv, clamp, validateTS, dt_to_ts, now
@@ -297,10 +298,7 @@ def get_total(
         query = ActivityQuery.games(query, parse_csv(games))
     if platforms:
         query = ActivityQuery.platforms(query, parse_csv(platforms))
-    if before:
-        query = ActivityQuery.before(query, before)
-    if after:
-        query = ActivityQuery.after(query, after)
+    query = in_range(query, after, before)
     first = None
     last = None
     # logger.info(f"Total Query: {query.sql()}")
@@ -313,7 +311,7 @@ def get_total(
         if lastq:
             last = dt_to_ts(lastq)
     return Total(
-        seconds=query.select(fn.SUM(Activity.seconds)).scalar() or 0,
+        seconds=query.select(fn.SUM(seconds_in_range(after, before))).scalar() or 0,
         activity_count=count,
         game_count=query.select(fn.COUNT(fn.DISTINCT(Activity.game))).scalar() or 0,
         platform_count=query.select(fn.COUNT(fn.DISTINCT(Activity.platform))).scalar()

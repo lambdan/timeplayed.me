@@ -3,10 +3,11 @@ from typing import Literal
 
 from peewee import (
     JOIN,
+    SQL,
     fn,
     Case,
 )
-from tpbackend.common.query import sort_by
+from tpbackend.common.query import in_range, seconds_in_range, sort_by
 from tpbackend.user.query import not_private_activity
 from tpbackend.storage import Activity, Platform
 
@@ -80,9 +81,20 @@ class PlatformStatsQuery:
 
     SORTS = {
         **AGGREGATES,
+        "playtime": SQL('"total_seconds"'),
         "name": Platform.name,
         "id": Platform.id,
     }
+
+    @staticmethod
+    def aggregates(after: int | None = None, before: int | None = None):
+        """the stats, with only the playtime between after and before (ms)"""
+        seconds = seconds_in_range(after, before)
+        total = fn.SUM(Case(None, [(Activity.hidden == False, seconds)], 0))
+        return {
+            **PlatformStatsQuery.AGGREGATES,
+            "playtime": total.alias("total_seconds"),
+        }
 
     @staticmethod
     def activity_join(platform_id, private: bool):
@@ -96,9 +108,12 @@ class PlatformStatsQuery:
         return on
 
     @staticmethod
-    def base(private=False):
-        return (
-            Platform.select(Platform, *PlatformStatsQuery.AGGREGATES.values())
+    def base(private=False, after: int | None = None, before: int | None = None):
+        """after/before (ms): only the activity played between them, and only that part of it"""
+        query = (
+            Platform.select(
+                Platform, *PlatformStatsQuery.aggregates(after, before).values()
+            )
             .join(
                 Activity,
                 JOIN.LEFT_OUTER,
@@ -106,6 +121,7 @@ class PlatformStatsQuery:
             )
             .group_by(Platform.id)
         )
+        return in_range(query, after, before)
 
     @staticmethod
     def family():
@@ -133,13 +149,17 @@ class PlatformStatsQuery:
         )
 
     @staticmethod
-    def base_with_children(private=False):
+    def base_with_children(
+        private=False, after: int | None = None, before: int | None = None
+    ):
         """
         Like base(), but the stats of every platform include all its children (any depth)
         """
         family = PlatformStatsQuery.family()
-        return (
-            Platform.select(Platform, *PlatformStatsQuery.AGGREGATES.values())
+        query = (
+            Platform.select(
+                Platform, *PlatformStatsQuery.aggregates(after, before).values()
+            )
             .join(family, JOIN.LEFT_OUTER, on=(family.c.root_id == Platform.id))
             .join(
                 Activity,
@@ -149,6 +169,7 @@ class PlatformStatsQuery:
             .group_by(Platform.id)
             .with_cte(family)
         )
+        return in_range(query, after, before)
 
     @staticmethod
     def top_level(query):

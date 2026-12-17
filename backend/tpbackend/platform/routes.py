@@ -4,7 +4,7 @@ from tpbackend.user.utils import check_user_filter
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.platform.models import API_PlatformWithStats, API_Platform
 from tpbackend.platform.query import PlatformStatsQuery, PlatformQuery
-from tpbackend.utils2 import clamp, parseTS, parse_csv
+from tpbackend.utils2 import clamp, parse_csv, validateTS
 from tpbackend.api.responses import bad_request, not_found
 import logging
 from fastapi import APIRouter, Path
@@ -42,16 +42,17 @@ def __get_platforms_stats(
     limit: int | None = None,
     search="",
 ) -> list[API_PlatformWithStats]:
-    bf = parseTS(before)
-    af = parseTS(after)
+    before, after = validateTS(before), validateTS(after)
 
     # 404 for private users, but to themselves. Then their activity is what's asked for
     check_user_filter(user_id, viewer)
     private = bool(user_id)
     if include_child_platforms:
-        query = PlatformStatsQuery.base_with_children(private=private)
+        query = PlatformStatsQuery.base_with_children(
+            private=private, after=after, before=before
+        )
     else:
-        query = PlatformStatsQuery.base(private=private)
+        query = PlatformStatsQuery.base(private=private, after=after, before=before)
 
     if only_top_level:
         query = PlatformStatsQuery.top_level(query)
@@ -59,12 +60,6 @@ def __get_platforms_stats(
         if len(pids) > 100:
             return bad_request("Cannot request more than 100 platforms at once")
         query = PlatformStatsQuery.apply_ids(query, pids)
-
-    if bf:
-        query = ActivityQuery.before(query, bf)
-
-    if af:
-        query = ActivityQuery.after(query, af)
 
     if user_id:
         query = ActivityQuery.user(query, user_id)

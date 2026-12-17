@@ -9,7 +9,7 @@ from tpbackend.igdb.controller import enabled as igdb_enabled
 from tpbackend.igdb.controller import search_game as igdb_search_game
 from tpbackend.igdb.models import IGDB_SearchResult
 from tpbackend.api.auth import ManualActivityUser, OptionalUser
-from tpbackend.utils2 import clamp, parseTS, parse_csv
+from tpbackend.utils2 import clamp, parse_csv, validateTS
 from tpbackend.game.query import GameQuery
 from tpbackend.game.models import (
     API_CoverImage,
@@ -57,16 +57,17 @@ def __get_games_stats(
     include_children=False,
     only_top_level=False,
 ) -> list[API_GameWithStats]:
-    bf = parseTS(before)
-    af = parseTS(after)
+    before, after = validateTS(before), validateTS(after)
 
     # 404 for private users, but to themselves. Then their activity is what's asked for
     check_user_filter(user_id, viewer)
     private = bool(user_id)
     if include_children:
-        query = GameStatsQuery.base_with_children(private=private)
+        query = GameStatsQuery.base_with_children(
+            private=private, after=after, before=before
+        )
     else:
-        query = GameStatsQuery.base(private=private)
+        query = GameStatsQuery.base(private=private, after=after, before=before)
 
     if only_top_level:
         query = GameStatsQuery.top_level(query)
@@ -75,12 +76,6 @@ def __get_games_stats(
         if len(gids) > 100:
             return bad_request("Cannot request more than 100 games at once")
         query = GameStatsQuery.apply_ids(query, gids)
-
-    if bf:
-        query = ActivityQuery.before(query, bf)
-
-    if af:
-        query = ActivityQuery.after(query, af)
 
     if user_id:
         query = ActivityQuery.user(query, user_id)

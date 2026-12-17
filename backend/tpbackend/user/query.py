@@ -3,10 +3,11 @@ from typing import Literal
 
 from peewee import (
     JOIN,
+    SQL,
     fn,
     Case,
 )
-from tpbackend.common.query import sort_by
+from tpbackend.common.query import in_range, seconds_in_range, sort_by
 from tpbackend.permissions import Permission
 from tpbackend.storage import User, Activity
 
@@ -131,17 +132,27 @@ class UserStatsQuery:
 
     SORTS = {
         **AGGREGATES,
+        "playtime": SQL('"total_seconds"'),
         "name": SHOWN_NAME,
         "id": User.id,
     }
 
     @staticmethod
-    def base():
-        return (
-            User.select(User, *UserStatsQuery.AGGREGATES.values())
+    def aggregates(after: int | None = None, before: int | None = None):
+        """the stats, with only the playtime between after and before (ms)"""
+        seconds = seconds_in_range(after, before)
+        total = fn.SUM(Case(None, [(Activity.hidden == False, seconds)], 0))
+        return {**UserStatsQuery.AGGREGATES, "playtime": total.alias("total_seconds")}
+
+    @staticmethod
+    def base(after: int | None = None, before: int | None = None):
+        """after/before (ms): only the activity played between them, and only that part of it"""
+        query = (
+            User.select(User, *UserStatsQuery.aggregates(after, before).values())
             .join(Activity, JOIN.LEFT_OUTER)
             .group_by(User.id)
         )
+        return in_range(query, after, before)
 
     @staticmethod
     def apply_ids(

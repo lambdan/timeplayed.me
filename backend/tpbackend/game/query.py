@@ -3,10 +3,11 @@ from typing import Literal
 
 from peewee import (
     JOIN,
+    SQL,
     fn,
     Case,
 )
-from tpbackend.common.query import sort_by
+from tpbackend.common.query import in_range, seconds_in_range, sort_by
 from tpbackend.user.query import not_private_activity
 from tpbackend.storage import Activity, Game
 
@@ -91,9 +92,17 @@ class GameStatsQuery:
 
     SORTS = {
         **AGGREGATES,
+        "playtime": SQL('"total_seconds"'),
         "name": Game.name,
         "id": Game.id,
     }
+
+    @staticmethod
+    def aggregates(after: int | None = None, before: int | None = None):
+        """the stats, with only the playtime between after and before (ms)"""
+        seconds = seconds_in_range(after, before)
+        total = fn.SUM(Case(None, [(Activity.hidden == False, seconds)], 0))
+        return {**GameStatsQuery.AGGREGATES, "playtime": total.alias("total_seconds")}
 
     @staticmethod
     def activity_join(game_id, private: bool):
@@ -107,9 +116,15 @@ class GameStatsQuery:
         return on
 
     @staticmethod
-    def base(include_hidden=False, private=False):
+    def base(
+        include_hidden=False,
+        private=False,
+        after: int | None = None,
+        before: int | None = None,
+    ):
+        """after/before (ms): only the activity played between them, and only that part of it"""
         query = (
-            Game.select(Game, *GameStatsQuery.AGGREGATES.values())
+            Game.select(Game, *GameStatsQuery.aggregates(after, before).values())
             .join(
                 Activity,
                 JOIN.LEFT_OUTER,
@@ -119,7 +134,7 @@ class GameStatsQuery:
         )
         if not include_hidden:
             query = query.where(Game.hidden == False)  # noqa: E712
-        return query
+        return in_range(query, after, before)
 
     @staticmethod
     def family():
@@ -145,13 +160,18 @@ class GameStatsQuery:
         return family.select_from(family.c.game_id).where(family.c.root_id == game_id)
 
     @staticmethod
-    def base_with_children(include_hidden=False, private=False):
+    def base_with_children(
+        include_hidden=False,
+        private=False,
+        after: int | None = None,
+        before: int | None = None,
+    ):
         """
         Like base(), but the stats of every game include all its children (any depth)
         """
         family = GameStatsQuery.family()
         query = (
-            Game.select(Game, *GameStatsQuery.AGGREGATES.values())
+            Game.select(Game, *GameStatsQuery.aggregates(after, before).values())
             .join(family, JOIN.LEFT_OUTER, on=(family.c.root_id == Game.id))
             .join(
                 Activity,
@@ -163,7 +183,7 @@ class GameStatsQuery:
         )
         if not include_hidden:
             query = query.where(Game.hidden == False)  # noqa: E712
-        return query
+        return in_range(query, after, before)
 
     @staticmethod
     def top_level(query):

@@ -1,5 +1,5 @@
 from tpbackend.activity.query import ActivityQuery
-from tpbackend.utils2 import clamp, parseTS, parse_csv
+from tpbackend.utils2 import clamp, parse_csv, validateTS
 from tpbackend.user.query import UserStatsQuery, UserQuery
 from tpbackend.user.models import (
     API_AuthenticatedUser,
@@ -49,10 +49,9 @@ def __get_users_stats(
     limit=None,
     search="",
 ) -> list[API_UserWithStats]:
-    bf = parseTS(before)
-    af = parseTS(after)
+    before, after = validateTS(before), validateTS(after)
 
-    query = UserStatsQuery.base()
+    query = UserStatsQuery.base(after=after, before=before)
     if uids and len(uids) > 0:
         if len(uids) > 100:
             return bad_request("Cannot request more than 100 users at once")
@@ -61,12 +60,6 @@ def __get_users_stats(
         query = UserQuery.not_private(query, viewer)
     else:
         query = UserQuery.not_private(query)
-
-    if bf:
-        query = ActivityQuery.before(query, bf)
-
-    if af:
-        query = ActivityQuery.after(query, af)
 
     if game_id:
         query = ActivityQuery.game(query, game_id, include_children)
