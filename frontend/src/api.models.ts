@@ -65,4 +65,6 @@ export type PlaytimeChartQuery = {
   include_child_platforms?: boolean;
   before?: number;
   after?: number;
+  /** the time zone the days are in, the viewer's by default */
+  tz?: string;
 };

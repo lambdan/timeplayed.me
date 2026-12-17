@@ -551,7 +551,11 @@ export class TimeplayedAPI {
   static async getChartsPlaytimeByDay(
     query: PlaytimeChartQuery,
   ): Promise<PlaytimeChart> {
-    return this.getUnlisted<PlaytimeChart>("/charts/playtime/by_day", query);
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return this.getUnlisted<PlaytimeChart>("/charts/playtime/by_day", {
+      tz,
+      ...query,
+    });
   }
 
   /////////////// DISCORD /////////////////

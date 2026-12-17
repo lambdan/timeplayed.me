@@ -20,8 +20,8 @@ const props = withDefaults(
 /* 
 0: relative,
 1: relative detailed, 
-2: absolute UTC, 
-3: absolute local, 
+2: absolute, 2026-12-17 20:15 local time,
+3: absolute, in the browser's locale format,
 4: timestamp
 */
 const MAX = 4;
@@ -78,7 +78,7 @@ onMounted(() => {
     mode.value = DEFAULT_ABSOLUTE;
   }
   textToDisplay.value = text();
-  hoverText.value = props.date ? new Date(props.date).toUTCString() : "-";
+  hoverText.value = props.date ? iso8601Date(props.date, true) : "-";
 
   timer = setInterval(() => {
     if (showAbsolute.value) return;

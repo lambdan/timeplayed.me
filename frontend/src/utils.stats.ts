@@ -1,6 +1,8 @@
+import { iso8601Date } from "./utils";
+
 /**
- * Numbers for the stats page. Days are "YYYY-MM-DD" as the api gives them (UTC),
- * months are "YYYY-MM".
+ * Numbers for the stats page. Days are "YYYY-MM-DD" as the api gives them (in the
+ * viewer's time zone), months are "YYYY-MM".
  */
 
 export interface DaySeconds {
@@ -27,8 +29,8 @@ export function monthsSince(first: string, now = new Date()): string[] {
   const months: string[] = [];
   let year = +first.slice(0, 4);
   let month = +first.slice(5, 7);
-  const lastYear = now.getUTCFullYear();
-  const lastMonth = now.getUTCMonth() + 1;
+  const lastYear = now.getFullYear();
+  const lastMonth = now.getMonth() + 1;
   while (year < lastYear || (year === lastYear && month <= lastMonth)) {
     months.push(`${year}-${String(month).padStart(2, "0")}`);
     month += 1;
@@ -52,11 +54,7 @@ export function monthLabel(month: string): string {
 
 /** days from the first one until today, both included */
 export function daysSince(first: string, now = new Date()): number {
-  const today = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-  );
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((today - Date.parse(`${first}T00:00:00Z`)) / 86400000) + 1;
 }
 
@@ -73,7 +71,7 @@ export function secondsPerMonth(days: DaySeconds[]): Map<string, number> {
 export function countPerMonth(timestamps: number[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const ts of timestamps) {
-    const month = new Date(ts).toISOString().slice(0, 7);
+    const month = iso8601Date(ts).slice(0, 7);
     out.set(month, (out.get(month) ?? 0) + 1);
   }
   return out;

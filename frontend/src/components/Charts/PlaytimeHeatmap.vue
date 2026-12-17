@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import { formatDuration } from "../../utils";
+import { formatDuration, iso8601Date } from "../../utils";
 import { HEAT_COLORS, HEAT_LEGEND, heatLevel } from "../../utils.heat";
 import { toDays, type DaySeconds } from "../../utils.stats";
 import type { Activity, Game, Platform, User } from "../../api.models";
@@ -29,12 +29,21 @@ const filter = computed(() => ({
 const WEEKS = 53;
 const DAY_MS = 86400000;
 
-/** "2026-12-17", in UTC like the playtime by day chart */
+// the grid's dates are midnight UTC, only used as calendar days. the days
+// themselves (from the by day chart) are in the viewer's time zone
 function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-const today = new Date(isoDay(new Date()));
+/** local midnight of a "2026-12-17" day, and of the day after it */
+function dayBounds(day: string): [number, number] {
+  const start = new Date(`${day}T00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return [start.getTime(), end.getTime()];
+}
+
+const today = new Date(iso8601Date(new Date()));
 // monday of the first week, so the last column is this week
 const mondayOffset = (today.getUTCDay() + 6) % 7;
 const start = new Date(
@@ -107,8 +116,7 @@ async function select(day: string) {
   }
   selected.value = day;
   dayActivities.value = undefined;
-  const dayStart = new Date(day).getTime();
-  const dayEnd = dayStart + DAY_MS;
+  const [dayStart, dayEnd] = dayBounds(day);
   // after/before filter on when an activity ended, so also get the ones that ended the day after
   const activities = await TimeplayedAPI.getActivities({
     ...filter.value,
@@ -122,9 +130,9 @@ async function select(day: string) {
 }
 
 function secondsOnDay(a: Activity, day: string): number {
-  const dayStart = new Date(day).getTime();
+  const [dayStart, dayEnd] = dayBounds(day);
   const start = Math.max(a.started, dayStart);
-  const end = Math.min(a.ended, dayStart + DAY_MS);
+  const end = Math.min(a.ended, dayEnd);
   return Math.round((end - start) / 1000);
 }
 
@@ -135,7 +143,7 @@ function time(ts: number): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-  if (isoDay(d) === selected.value) return t;
+  if (iso8601Date(d) === selected.value) return t;
   return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} ${t}`;
 }
 

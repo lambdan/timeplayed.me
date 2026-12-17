@@ -122,16 +122,13 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** "2026-12-17", or "2026-12-17 20:15" with the time, in the viewer's time zone */
 export function iso8601Date(date: Date | number, includeTime = false): string {
-  if (typeof date === "number") {
-    date = new Date(date);
-  }
-  let output = date.toISOString().slice(0, 10);
-  if (!includeTime) {
-    return output;
-  }
-  output += " " + date.toISOString().slice(11, 19) + " UTC";
-  return output;
+  const d = new Date(date);
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (!includeTime) return day;
+  return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function clamp(num: number, min: number, max: number): number {

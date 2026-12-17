@@ -2,7 +2,7 @@
  * Year recap, everything is computed here from the users activities.
  *
  * Conventions (same as the 2025 recap, so numbers don't change):
- * - A session belongs to the year it *ended* in (UTC), same filter as the activities endpoint
+ * - A session belongs to the year it *ended* in (local time), same filter as the activities endpoint
  * - Months/weekdays/days are based on when the session ended, in the viewers timezone
  * - Hour of day is the exception, sessions are split over the hours they actually covered
  */
@@ -113,15 +113,15 @@ export async function loadRecap(
   year: number,
   onProgress: (percent: number) => void,
 ): Promise<Recap> {
-  const after = Date.UTC(year, 0, 1);
-  const before = Date.UTC(year + 1, 0, 1);
+  const after = new Date(year, 0, 1).getTime();
+  const before = new Date(year + 1, 0, 1).getTime();
   const users = String(userId);
 
   const [totals, previous, everyone] = await Promise.all([
     TimeplayedAPI.getTotals({ users, after, before }),
     TimeplayedAPI.getTotals({
       users,
-      after: Date.UTC(year - 1, 0, 1),
+      after: new Date(year - 1, 0, 1).getTime(),
       before: after,
     }),
     TimeplayedAPI.getUsersStats({ after, before, limit: 100 }),

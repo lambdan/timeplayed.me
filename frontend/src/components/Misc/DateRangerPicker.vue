@@ -8,6 +8,7 @@ import {
   startOfWeek,
   startOfYear,
 } from "../../utils.date";
+import { iso8601Date } from "../../utils";
 
 const props = defineProps<{
   before?: Date;
@@ -107,10 +108,10 @@ function saveRelativeMillis(val: number): void {
 
 function loadAbsoluteDates(): { before: Date; after: Date } {
   const defaultAfter = new Date();
-  defaultAfter.setUTCDate(defaultAfter.getUTCDate() - 7);
-  defaultAfter.setUTCHours(0, 0, 0, 0);
+  defaultAfter.setDate(defaultAfter.getDate() - 7);
+  defaultAfter.setHours(0, 0, 0, 0);
   const defaultBefore = new Date();
-  defaultBefore.setUTCHours(23, 59, 59, 999);
+  defaultBefore.setHours(23, 59, 59, 999);
 
   let after = defaultAfter;
   let before = defaultBefore;
@@ -141,7 +142,7 @@ function isValidDate(d: unknown): d is Date {
   try {
     const date = d instanceof Date ? d : new Date(d as string | number);
     if (isNaN(date.getTime())) return false;
-    const year = date.getUTCFullYear();
+    const year = date.getFullYear();
     return year >= 2000 && year <= 2100;
   } catch {
     return false;
@@ -200,7 +201,7 @@ function resolveDateRange(presetValue: number): {
 
     case PRESET_VALUES.LAST_WEEK: {
       const lastWeek = new Date(now);
-      lastWeek.setUTCDate(lastWeek.getUTCDate() - 7);
+      lastWeek.setDate(lastWeek.getDate() - 7);
       return { before: endOfWeek(lastWeek), after: startOfWeek(lastWeek) };
     }
 
@@ -209,7 +210,7 @@ function resolveDateRange(presetValue: number): {
 
     case PRESET_VALUES.LAST_MONTH: {
       const lastMonth = new Date(now);
-      lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
+      lastMonth.setMonth(lastMonth.getMonth() - 1);
       return { before: endOfMonth(lastMonth), after: startOfMonth(lastMonth) };
     }
 
@@ -218,14 +219,14 @@ function resolveDateRange(presetValue: number): {
 
     case PRESET_VALUES.LAST_YEAR: {
       const lastYear = new Date(now);
-      lastYear.setUTCFullYear(lastYear.getUTCFullYear() - 1);
+      lastYear.setFullYear(lastYear.getFullYear() - 1);
       return { before: endOfYear(lastYear), after: startOfYear(lastYear) };
     }
 
     default: {
       // Positive millisecond duration: rolling window ending now
       const after = new Date(Date.now() - presetValue);
-      after.setUTCHours(0, 0, 0, 0);
+      after.setHours(0, 0, 0, 0);
       return { before: undefined, after };
     }
   }
@@ -248,7 +249,7 @@ function applyRelativePreset(value: number): void {
 // --- Absolute mode ---
 
 function toISODate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  return iso8601Date(date);
 }
 
 const beforeDisplayValue = computed(() =>
@@ -272,7 +273,8 @@ function onAbsoluteDateChange(which: "before" | "after", event: Event): void {
     afterInputRaw.value = val;
   }
 
-  const parsed = new Date(val);
+  // without a time it would be midnight UTC, not local
+  const parsed = new Date(`${val}T00:00`);
   if (!isValidDate(parsed)) {
     if (which === "before") beforeInputValid.value = false;
     else afterInputValid.value = false;
@@ -281,11 +283,11 @@ function onAbsoluteDateChange(which: "before" | "after", event: Event): void {
 
   const adjusted = new Date(parsed);
   if (which === "before") {
-    adjusted.setUTCHours(23, 59, 59, 999);
+    adjusted.setHours(23, 59, 59, 999);
     absoluteBefore.value = adjusted;
     beforeInputValid.value = true;
   } else {
-    adjusted.setUTCHours(0, 0, 0, 0);
+    adjusted.setHours(0, 0, 0, 0);
     absoluteAfter.value = adjusted;
     afterInputValid.value = true;
   }

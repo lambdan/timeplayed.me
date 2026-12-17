@@ -12,13 +12,13 @@ const { load } = useRecaps();
 
 onMounted(async () => {
   const candidates = (await load()).map((r) => r.year);
-  // a session belongs to the year it ended in (UTC), same as the recap
+  // a session belongs to the year it ended in (local time), same as the recap
   const totals = await Promise.all(
     candidates.map((year) =>
       TimeplayedAPI.getTotals({
         users: String(props.userId),
-        after: Date.UTC(year, 0, 1),
-        before: Date.UTC(year + 1, 0, 1),
+        after: new Date(year, 0, 1).getTime(),
+        before: new Date(year + 1, 0, 1).getTime(),
       }),
     ),
   );
