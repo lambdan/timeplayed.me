@@ -2,18 +2,29 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { formatDuration } from "../../utils";
 import { HEAT_COLORS, HEAT_LEGEND, heatLevel } from "../../utils.heat";
-import type { DaySeconds } from "../../utils.stats";
-import type { ActivitiesQuery, Activity } from "../../api.models";
+import { toDays, type DaySeconds } from "../../utils.stats";
+import type { Activity, Game, Platform, User } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 import ActivityRow from "../ActivityRow.vue";
 
 // playtime per day for the last 12 months, one column per week, like the recap calendar
 const props = defineProps<{
-  days: DaySeconds[];
-  loading: boolean;
-  /** the user, game or platform of the page, to load a clicked day's activities */
-  filter: NonNullable<ActivitiesQuery>;
+  game?: Game;
+  /** with game: also its child games */
+  includeChildren?: boolean;
+  user?: User;
+  platform?: Platform;
+  /** with platform: also its child platforms */
+  includeChildPlatforms?: boolean;
 }>();
+
+const filter = computed(() => ({
+  game: props.game?.id,
+  include_children: props.includeChildren,
+  user: props.user?.id,
+  platform: props.platform?.id,
+  include_child_platforms: props.includeChildPlatforms,
+}));
 
 const WEEKS = 53;
 const DAY_MS = 86400000;
@@ -49,8 +60,29 @@ const monthLabels = Array.from({ length: WEEKS }, (_, week) => {
   };
 }).filter((m) => m !== undefined);
 
+const days = ref<DaySeconds[]>([]);
+const loading = ref(true);
+
+let latest = 0;
+watch(
+  filter,
+  async () => {
+    const request = ++latest;
+    loading.value = true;
+    // the by day chart filters on when an activity ended, so start a day early
+    const byDay = await TimeplayedAPI.getChartsPlaytimeByDay({
+      ...filter.value,
+      after: start.getTime() - DAY_MS,
+    });
+    if (request !== latest) return; // changed again meanwhile
+    days.value = toDays(byDay);
+    loading.value = false;
+  },
+  { immediate: true },
+);
+
 const seconds = computed(
-  () => new Map(props.days.map((d) => [d.day, d.seconds])),
+  () => new Map(days.value.map((d) => [d.day, d.seconds])),
 );
 
 const total = computed(() =>
@@ -79,7 +111,7 @@ async function select(day: string) {
   const dayEnd = dayStart + DAY_MS;
   // after/before filter on when an activity ended, so also get the ones that ended the day after
   const activities = await TimeplayedAPI.getActivities({
-    ...props.filter,
+    ...filter.value,
     after: dayStart,
     before: dayEnd + DAY_MS,
     order: "asc",
@@ -110,7 +142,7 @@ function time(ts: number): string {
 // on small screens the grid scrolls, start at today
 const scroller = ref<HTMLElement>();
 watch(
-  () => props.loading,
+  loading,
   async () => {
     await nextTick();
     if (scroller.value) scroller.value.scrollLeft = scroller.value.scrollWidth;
@@ -131,7 +163,6 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
 
 <template>
   <div class="card">
-    <h2 class="card-header h4">Last 12 months</h2>
     <div class="card-body">
       <div v-if="loading" class="text-center">
         <div class="spinner-border spinner-border-sm" role="status"></div>
@@ -182,8 +213,8 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
             </template>
             <template v-else>
               <b class="text-body">{{ formatDuration(total) }}</b> on
-              <b class="text-body">{{ daysPlayed }}</b> days · click a day to
-              see its activities
+              <b class="text-body">{{ daysPlayed }}</b> days in the last 12
+              months · click a day to see its activities
             </template>
           </div>
           <span class="text-body-secondary me-1">Less</span>

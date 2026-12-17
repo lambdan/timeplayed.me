@@ -9,6 +9,7 @@ import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
+import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
@@ -79,6 +80,10 @@ onMounted(async () => {
             :totalSeconds="(familyStats ?? game.stats).seconds"
           />
         </div>
+      </div>
+
+      <div class="col-12">
+        <PlaytimeHeatmap :game="game" :includeChildren="withChildren" />
       </div>
 
       <div v-if="game.children_ids.length > 0" class="col-12">

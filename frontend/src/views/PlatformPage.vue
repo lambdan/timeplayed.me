@@ -14,6 +14,7 @@ import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
+import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import ChildPlatformsCard from "../components/Platforms/ChildPlatformsCard.vue";
 import { usePageTitle } from "../composables/usePageTitle";
 
@@ -107,6 +108,13 @@ onMounted(async () => {
             :totalSeconds="stats.seconds"
           />
         </div>
+      </div>
+
+      <div class="col-12">
+        <PlaytimeHeatmap
+          :platform="platform"
+          :includeChildPlatforms="withChildren"
+        />
       </div>
 
       <div v-if="withChildren" class="col-12">
