@@ -97,3 +97,24 @@ def test_sort_by_playtime_in_range(api, played, make_game):
     )
     assert r.status_code == 200, r.text
     assert [g["stats"]["seconds"] for g in r.json()] == [4 * HOUR, 2 * HOUR]
+
+
+def test_by_day_in_a_time_zone(api, played):
+    """Mar 1 22:00 UTC is 23:00 in Stockholm, Mar 2 23:00 UTC is Mar 3 00:00 there"""
+    r = api.get(
+        "/charts/playtime/by_day",
+        params={"user": played["user"], "tz": "Europe/Stockholm"},
+    )
+    assert r.status_code == 200, r.text
+    days = dict(zip(r.json()["labels"], r.json()["datasets"][0]["data"]))
+    assert days == {
+        "2026-03-01": 1 * HOUR,
+        "2026-03-02": 2 * HOUR + 2 * HOUR,
+        "2026-03-03": 3 * HOUR,
+        "2026-03-05": 1 * HOUR,
+    }
+
+
+def test_by_day_unknown_time_zone(api, played):
+    r = api.get("/charts/playtime/by_day", params={"tz": "Mars/Olympus"})
+    assert r.status_code == 400
