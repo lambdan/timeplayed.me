@@ -13,6 +13,7 @@ import {
   type DaySeconds,
 } from "../../utils.stats";
 import StatsChart from "./StatsChart.vue";
+import PlaytimeHeatmap from "./PlaytimeHeatmap.vue";
 
 // total playtime over time, with playtime per month and per weekday under it, for a game, user or platform page
 const props = defineProps<{
@@ -25,6 +26,14 @@ const props = defineProps<{
   includeChildPlatforms?: boolean;
 }>();
 
+const filter = computed(() => ({
+  game: props.game?.id,
+  include_children: props.includeChildren,
+  user: props.user?.id,
+  platform: props.platform?.id,
+  include_child_platforms: props.includeChildPlatforms,
+}));
+
 const days = ref<DaySeconds[]>([]);
 const loading = ref(true);
 
@@ -34,13 +43,7 @@ watch(
   async () => {
     const request = ++latest;
     loading.value = true;
-    const byDay = await TimeplayedAPI.getChartsPlaytimeByDay({
-      game: props.game?.id,
-      include_children: props.includeChildren,
-      user: props.user?.id,
-      platform: props.platform?.id,
-      include_child_platforms: props.includeChildPlatforms,
-    });
+    const byDay = await TimeplayedAPI.getChartsPlaytimeByDay(filter.value);
     if (request !== latest) return; // toggled again meanwhile
     days.value = toDays(byDay);
     loading.value = false;
@@ -69,6 +72,9 @@ const total = computed(() =>
         unit="hours"
         :aspectRatio="4"
       />
+    </div>
+    <div class="col-12">
+      <PlaytimeHeatmap :days="days" :loading="loading" :filter="filter" />
     </div>
     <div class="col-lg-6">
       <StatsChart
