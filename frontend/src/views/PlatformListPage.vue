@@ -1,18 +1,7 @@
 <script setup lang="ts">
-import { useRoute } from "vue-router";
-
-import PlatformListCard from "../components/Platforms/PlatformListCard.vue";
-
-const route = useRoute();
+import StatsList from "../components/Lists/StatsList.vue";
 </script>
 
 <template>
-  <div class="justify-content-center mx-auto p-0">
-    <PlatformListCard
-      :showExpand="false"
-      :order="'desc'"
-      :sort="'playtime'"
-      :showSortButtons="false"
-    ></PlatformListCard>
-  </div>
+  <StatsList kind="platforms" />
 </template>

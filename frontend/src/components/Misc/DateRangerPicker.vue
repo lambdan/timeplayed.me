@@ -17,6 +17,8 @@ const props = defineProps<{
   toggleable?: boolean;
   /** remember the choice separately from other pickers on the same page */
   storageKey?: string;
+  /** start with this preset (like from the url), instead of the remembered one */
+  preset?: number;
 }>();
 
 const emit = defineEmits<{
@@ -52,6 +54,8 @@ interface EmitData {
   after: Date | undefined;
   allTime: boolean;
   relativeMode: boolean;
+  /** the picked preset, in relative mode */
+  preset?: number;
 }
 
 // --- Preset options ---
@@ -243,6 +247,7 @@ function applyRelativePreset(value: number): void {
     after,
     relativeMode: true,
     allTime: before === undefined && after === undefined,
+    preset: value,
   });
 }
 
@@ -347,11 +352,7 @@ function toggleMode(): void {
 // --- Init ---
 
 onMounted(() => {
-  if (loadMode() === "absolute") {
-    switchToAbsolute();
-    return;
-  }
-
+  // a range that was asked for (like from the url) wins over the remembered one
   if (props.before && props.after) {
     relativeMode.value = false;
     absoluteBefore.value = props.before;
@@ -366,6 +367,17 @@ onMounted(() => {
       relativeMode: false,
       allTime: false,
     });
+    return;
+  }
+
+  if (props.preset !== undefined) {
+    relativeMode.value = true;
+    applyRelativePreset(props.preset);
+    return;
+  }
+
+  if (loadMode() === "absolute") {
+    switchToAbsolute();
     return;
   }
 

@@ -1,13 +1,7 @@
 <script setup lang="ts">
-import { useRoute } from "vue-router";
-
-import UserListCard from "../components/Users/UserListCard.vue";
-
-const route = useRoute();
+import StatsList from "../components/Lists/StatsList.vue";
 </script>
 
 <template>
-  <div class="justify-content-center mx-auto p-0">
-    <UserListCard :showExpand="false" :sort="'playtime'"></UserListCard>
-  </div>
+  <StatsList kind="users" />
 </template>

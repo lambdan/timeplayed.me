@@ -1,18 +1,7 @@
 <script setup lang="ts">
-import { useRoute } from "vue-router";
-
-import GameListCard from "../components/Games/GameListCard.vue";
-
-const route = useRoute();
+import StatsList from "../components/Lists/StatsList.vue";
 </script>
 
 <template>
-  <div class="justify-content-center mx-auto p-0">
-    <GameListCard
-      :showExpand="false"
-      :order="'desc'"
-      :sort="'recency'"
-      :showDateRange="true"
-    ></GameListCard>
-  </div>
+  <StatsList kind="games" />
 </template>
