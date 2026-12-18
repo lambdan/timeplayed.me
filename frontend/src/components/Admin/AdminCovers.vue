@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import {
   AdminAPI,
   type AdminGame,
+  type AdminGamePatch,
   type IGDBSearchResult,
 } from "../../admin.client";
 import { TimeplayedAPI } from "../../api.client";
@@ -178,10 +179,11 @@ function coverFromUrl(url: string) {
   resolve((id) => AdminAPI.coverFromUrl(id, url), "cover set");
 }
 
-/** shown publicly once approved. In the other queues the game may still need a cover */
-async function approve(nsfw: boolean) {
-  const what = nsfw ? "approved as NSFW" : "approved";
-  const patch = nsfw ? { approved: true, nsfw: true } : { approved: true };
+/**
+ * accept shows it publicly, deny hides it as not a game. Both leave the pending queue,
+ * in the other queues the game may still need a cover
+ */
+async function review(patch: AdminGamePatch, what: string) {
   if (mode.value === "approval") {
     resolve((id) => AdminAPI.patchGame(id, patch), what);
     return;
@@ -296,20 +298,29 @@ onMounted(loadQueue);
 
         <div class="d-flex flex-wrap gap-2 mb-3">
           <button class="btn btn-outline-secondary" @click="skip">Skip</button>
-          <template v-if="!game.approved">
+          <template v-if="!game.approved && !game.hidden">
             <button
               class="btn btn-success"
               :disabled="busy"
-              @click="approve(false)"
+              @click="review({ approved: true }, 'accepted')"
             >
-              Approve
+              Accept
             </button>
             <button
               class="btn btn-outline-danger"
               :disabled="busy"
-              @click="approve(true)"
+              @click="
+                review({ approved: true, nsfw: true }, 'accepted as NSFW')
+              "
             >
-              Approve as NSFW
+              Accept NSFW
+            </button>
+            <button
+              class="btn btn-outline-warning"
+              :disabled="busy"
+              @click="review({ hidden: true }, 'denied, not a game')"
+            >
+              Deny
             </button>
           </template>
           <button

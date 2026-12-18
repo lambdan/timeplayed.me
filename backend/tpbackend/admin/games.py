@@ -64,7 +64,8 @@ def __is_missing(game: Game, missing: Missing) -> bool:
     if missing == "release_year":
         return game.get_release_year() is None
     if missing == "approval":
-        return not game.get_approved()
+        # denied games are hidden, they're done
+        return not game.get_approved() and not game.get_hidden()
     return activity_count(game=game) == 0
 
 
@@ -226,6 +227,8 @@ def set_igdb_id(game_id: int, data: Admin_SetIGDB) -> Admin_GameDetails:
         if year != game.get_release_year():
             game.set_release_year(year)
     game.set_igdb_id(igdb_id, igdb_game.url)
+    # it's on IGDB, so it's a game
+    game.set_approved(True)
     game.save()
     return Admin_GameDetails.from_game(game)
 

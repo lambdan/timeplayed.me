@@ -632,6 +632,7 @@ class TestAdminGames:
         _, client = admin
         game = make_game("Some Juicy Title", aliases=["Juicy"], approved=False)
         make_game("Approved")
+        make_game("Denied", approved=False, hidden=True)
         r = client.get("/admin/games?missing=approval")
         assert [g["id"] for g in r.json()] == [game.get_id()]
         # its name could be anything, only admins see it
