@@ -9,6 +9,7 @@ both see the same session, the overlap check merges them
 import asyncio
 import datetime
 import logging
+import unicodedata
 from dataclasses import dataclass
 
 import discord
@@ -42,6 +43,24 @@ class Playing:
     started: datetime.datetime | None
 
 
+# shown as nothing, but not whitespace to Python: Hangul fillers and the Braille blank
+INVISIBLE_LETTERS = {"\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"}
+
+
+def is_blank(name: str) -> bool:
+    """
+    Some statuses have an empty name, or one made of invisible characters (spaces,
+    zero-width and format characters, fillers) to look empty
+    """
+    for c in name:
+        if c in INVISIBLE_LETTERS or c.isspace():
+            continue
+        if unicodedata.category(c) in ("Cc", "Cf", "Mn"):
+            continue
+        return False
+    return True
+
+
 def playing_from_activities(activities) -> list[Playing]:
     """
     The games in a member's activities, mapped like Oblivionis does. They can play several
@@ -61,8 +80,7 @@ def playing_from_activities(activities) -> list[Playing]:
         if platform == "desktop":
             # Some games say "desktop", lets just lump it together with "pc"
             platform = "pc"
-        if not game_name.strip():
-            # some custom statuses have an empty or blank name
+        if is_blank(game_name):
             continue
         if any(p.game_name == game_name and p.platform == platform for p in playing):
             continue

@@ -57,8 +57,20 @@ def test_steam_deck_puts_the_game_in_details():
 
 
 def test_blank_name_is_skipped():
-    activities = [activity(""), activity("  "), activity("Steam Deck", details=None)]
+    activities = [
+        activity(""),
+        activity("  "),
+        activity("\u2800\u2800"),
+        activity("\u3164"),
+        activity("\u200b\u200d"),
+        activity("Steam Deck", details=None),
+    ]
     assert playing_from_activities(activities) == []
+
+
+def test_odd_names_are_kept():
+    for name in ("ᛝ", "原神", "ᡕᠵデᡁ᠊╾━", "✧"):
+        assert playing_from_activities([activity(name)])[0].game_name == name
 
 
 def test_no_start():
