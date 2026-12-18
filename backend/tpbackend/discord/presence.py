@@ -9,13 +9,12 @@ both see the same session, the overlap check merges them
 import asyncio
 import datetime
 import logging
-import unicodedata
 from dataclasses import dataclass
 
 import discord
 
 from tpbackend import utils2
-from tpbackend.utils2 import js_iso
+from tpbackend.utils2 import is_blank, js_iso
 from tpbackend.discord.bot import bot
 from tpbackend.oblivionis import sync
 from tpbackend.storage import DiscordHistory, DiscordPresence, User
@@ -41,24 +40,6 @@ class Playing:
     platform: str
     # when Discord says they started, None if it didn't say
     started: datetime.datetime | None
-
-
-# shown as nothing, but not whitespace to Python: Hangul fillers and the Braille blank
-INVISIBLE_LETTERS = {"\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"}
-
-
-def is_blank(name: str) -> bool:
-    """
-    Some statuses have an empty name, or one made of invisible characters (spaces,
-    zero-width and format characters, fillers) to look empty
-    """
-    for c in name:
-        if c in INVISIBLE_LETTERS or c.isspace():
-            continue
-        if unicodedata.category(c) in ("Cc", "Cf", "Mn"):
-            continue
-        return False
-    return True
 
 
 def playing_from_activities(activities) -> list[Playing]:

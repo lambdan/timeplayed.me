@@ -23,7 +23,7 @@ from playhouse.postgres_ext import PostgresqlExtDatabase, ArrayField
 from tpbackend.history_actor import get_history_actor
 from tpbackend.permissions import DEFAULT_PERMISSIONS, Permission
 
-from tpbackend.utils2 import dt_to_ts, js_iso, now_iso, assertTimezone, now
+from tpbackend.utils2 import dt_to_ts, is_blank, js_iso, now_iso, assertTimezone, now
 
 logger = logging.getLogger("storage_v2")
 
@@ -509,7 +509,11 @@ class User(IdMixin, HistoryMixin, SearchMixin):
 
     def sync_display_name(self, new_display_name: str):
         new_display_name = new_display_name.strip()
-        if not new_display_name:
+        if is_blank(new_display_name):
+            # shown as nothing on the site, so the username is shown instead
+            if self.display_name is not None:
+                self.set_display_name(None)
+                self.save()
             return
         if new_display_name != self.get_display_name():
             self.set_display_name(new_display_name)

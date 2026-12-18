@@ -1,6 +1,7 @@
 import datetime
 import logging
 import re
+import unicodedata
 from typing import cast
 
 logger = logging.getLogger("utils2")
@@ -334,3 +335,21 @@ def parse_csv(input: int | str) -> list[int]:
         except Exception:
             continue
     return ret(res)
+
+
+# shown as nothing, but not whitespace to Python: Hangul fillers and the Braille blank
+INVISIBLE_LETTERS = {"\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"}
+
+
+def is_blank(name: str) -> bool:
+    """
+    Some Discord names are empty, or one made of invisible characters (spaces,
+    zero-width and format characters, fillers) to look empty
+    """
+    for c in name:
+        if c in INVISIBLE_LETTERS or c.isspace():
+            continue
+        if unicodedata.category(c) in ("Cc", "Cf", "Mn"):
+            continue
+        return False
+    return True

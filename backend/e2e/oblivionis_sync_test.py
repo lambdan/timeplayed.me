@@ -81,6 +81,14 @@ class TestOblivionisSync:
         assert not User.get().has_permission(Permission.DISCORD_TRACKING)
         assert Activity.select().count() == 0
 
+    def test_skips_blank_game_names(self):
+        add_oblivionis_activity("1234", "discordguy", "\u3164\u3164\u3164", 120)
+
+        wait_for(lambda: oblivionis.Activity.select().count() == 0)
+
+        assert Game.select().count() == 0
+        assert Activity.select().count() == 0
+
     def test_stores_playstation_sessions_of_exactly_8_hours(self):
         add_oblivionis_activity("1234", "discordguy", "Long", 28800, platform="ps5")
 

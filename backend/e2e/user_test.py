@@ -38,6 +38,20 @@ class TestNewUser:
         assert activity.get_platform() == ps5
 
 
+class TestSyncDisplayName:
+    def test_blank_falls_back_to_username(self):
+        user = User.create(name="discordguy", display_name="Old Name")
+        user.sync_display_name("\u3164\u3164")
+        user = User.get_by_id(user.get_id())
+        assert user.display_name is None
+        assert user.get_display_name() == "discordguy"
+
+    def test_synced(self):
+        user = User.create(name="discordguy")
+        user.sync_display_name(" New Name ")
+        assert User.get_by_id(user.get_id()).get_display_name() == "New Name"
+
+
 class TestUsers:
     def test_everyone_by_default(self, api, make_user):
         ids = [make_user(name=f"user{i}")[0].get_id() for i in range(3)]

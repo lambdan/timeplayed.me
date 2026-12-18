@@ -10,6 +10,7 @@ from tpbackend.globals import MINIMUM_SESSION_LENGTH
 from tpbackend.oblivionis import storage
 from tpbackend.permissions import Permission
 from tpbackend.storage import User, Platform, Game
+from tpbackend.utils2 import is_blank
 
 logger = logging.getLogger("oblivionis-sync")
 
@@ -71,6 +72,9 @@ def parseActivity(
         if activity["duration"] < MINIMUM_SESSION_LENGTH:
             logger.info("Skipping too short session...")
             return True, "skipped, too short"
+        if is_blank(game_name(activity["game_name"])):
+            logger.info("Skipping game with a blank name...")
+            return True, "skipped, blank game name"
 
         user, created = User.from_discord(
             activity["discord_user_id"], activity["discord_user_name"]

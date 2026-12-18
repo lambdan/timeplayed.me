@@ -144,3 +144,13 @@ class TestQueryNormalize:
 
     def test_pokemon(self):
         assert utils.query_normalize("Pokémon") == "pokemon"
+
+
+class TestIsBlank:
+    def test_blank(self):
+        for name in ("", "  ", "\u2800\u2800", "\u3164" * 6, "\u200b\u200d"):
+            assert utils.is_blank(name), repr(name)
+
+    def test_odd_names_are_not_blank(self):
+        for name in ("ᛝ", "原神", "ᡕᠵデᡁ᠊╾━", "✧", " a "):
+            assert not utils.is_blank(name), repr(name)
