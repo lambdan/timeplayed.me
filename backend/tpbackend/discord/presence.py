@@ -61,6 +61,9 @@ def playing_from_activities(activities) -> list[Playing]:
         if platform == "desktop":
             # Some games say "desktop", lets just lump it together with "pc"
             platform = "pc"
+        if not game_name.strip():
+            # some custom statuses have an empty or blank name
+            continue
         if any(p.game_name == game_name and p.platform == platform for p in playing):
             continue
         playing.append(Playing(game_name, platform, getattr(activity, "start", None)))

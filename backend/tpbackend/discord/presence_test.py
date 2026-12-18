@@ -56,6 +56,11 @@ def test_steam_deck_puts_the_game_in_details():
     assert playing == [Playing("Hades", "steamdeck", START)]
 
 
+def test_blank_name_is_skipped():
+    activities = [activity(""), activity("  "), activity("Steam Deck", details=None)]
+    assert playing_from_activities(activities) == []
+
+
 def test_no_start():
     playing = playing_from_activities(
         [SimpleNamespace(name="A", type=discord.ActivityType.playing)]
