@@ -117,6 +117,8 @@ def get_or_create_game(igdb_game_id: int, history_create_msg: str) -> Game | Non
         igdb_id=igdb_game_id,
         igdb_url=igdb_game.url,
         release_year=game_year,
+        # the name comes from IGDB, so there's nothing for an admin to look at
+        approved=True,
     )
     new_game = cast(Game, new_game)
     new_game.add_history(history_create_msg)

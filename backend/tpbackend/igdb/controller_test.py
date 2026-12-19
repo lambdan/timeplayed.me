@@ -43,3 +43,28 @@ class TestSearchGame:
         assert fake.queries == [
             f'search "say hi"; {controller.SEARCH_FIELDS} limit 10;'
         ]
+
+
+class TestGetOrCreateGame:
+    def test_created_approved(self, monkeypatch):
+        created = {}
+
+        class FakeGame:
+            @staticmethod
+            def create(**kwargs):
+                created.update(kwargs)
+                return FakeGame()
+
+            def add_history(self, message):
+                pass
+
+            def save(self):
+                pass
+
+        monkeypatch.setattr(controller, "igdb", FakeIGDB())
+        monkeypatch.setattr(controller, "Game", FakeGame)
+        monkeypatch.setattr(controller.GameSelect, "by_igdb_id", lambda _: None)
+
+        assert controller.get_or_create_game(1942, "test")
+        assert created["name"] == "The Witcher 3"
+        assert created["approved"] is True
