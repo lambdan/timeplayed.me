@@ -287,3 +287,26 @@ class TestEvolution18:
         assert permissions(not_synced) == ["commands"]
         # array_replace keeps NULL as NULL
         assert permissions(empty) is None
+
+
+class TestEvolution25:
+    """force_anonymous becomes force_username and hide_avatar, anonymous stays"""
+
+    def test_split(self, db):
+        def user(permissions):
+            return User.create(name="x", permissions=permissions)
+
+        forced = user(["commands", "force_anonymous"])
+        both = user(["anonymous", "force_anonymous"])
+        opt_in = user(["anonymous"])
+        empty = user(None)
+
+        tp_db.execute_sql((evolutions.EVOLUTIONS_DIR / "25.sql").read_text())
+
+        def permissions(u):
+            return User.get_by_id(u.get_id()).get_permissions()
+
+        assert permissions(forced) == ["commands", "force_username", "hide_avatar"]
+        assert permissions(both) == ["anonymous", "force_username", "hide_avatar"]
+        assert permissions(opt_in) == ["anonymous"]
+        assert permissions(empty) is None

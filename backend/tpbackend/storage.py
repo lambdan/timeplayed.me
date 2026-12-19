@@ -587,10 +587,12 @@ class User(IdMixin, HistoryMixin, SearchMixin):
             self.add_history(f"Secondary color changed from '{old_color}' to '{color}'")
 
     def is_anonymous(self) -> bool:
-        """name, avatar and Discord ID hidden on the site, by the user or an admin"""
-        return self.has_permission(Permission.ANONYMOUS) or self.has_permission(
-            Permission.FORCE_ANONYMOUS
-        )
+        """name, avatar and Discord ID hidden on the site, set by the user"""
+        return self.has_permission(Permission.ANONYMOUS)
+
+    def hides_avatar(self) -> bool:
+        """the default avatar on the site, set by the user (anonymous) or an admin"""
+        return self.is_anonymous() or self.has_permission(Permission.HIDE_AVATAR)
 
     def is_private(self) -> bool:
         """left out of everything public, by the user or an admin"""

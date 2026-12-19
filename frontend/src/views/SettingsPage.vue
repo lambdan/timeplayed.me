@@ -46,9 +46,12 @@ watch(
   { immediate: true },
 );
 
-// set by an admin, the user can't turn it off
-const forcedAnonymous = computed(
-  () => !!authenticatedUser.value?.permissions.includes("force_anonymous"),
+// set by an admin, the user can't turn them off
+const forcedUsername = computed(
+  () => !!authenticatedUser.value?.permissions.includes("force_username"),
+);
+const hiddenAvatar = computed(
+  () => !!authenticatedUser.value?.permissions.includes("hide_avatar"),
 );
 const quarantined = computed(
   () => !!authenticatedUser.value?.permissions.includes("quarantined"),
@@ -236,8 +239,7 @@ onMounted(async () => {
         <div class="form-check form-switch">
           <input
             id="anonymous"
-            :checked="anonymous || forcedAnonymous"
-            :disabled="forcedAnonymous"
+            :checked="anonymous"
             class="form-check-input"
             type="checkbox"
             role="switch"
@@ -247,9 +249,17 @@ onMounted(async () => {
         <div class="form-text">
           Replace your name and avatar with generic ones.
         </div>
-        <div v-if="forcedAnonymous" class="form-text">
-          Forced on by an admin due to inappropriate name or avatar. Contact an
-          admin if you believe this is a mistake.
+        <div v-if="forcedUsername || hiddenAvatar" class="form-text">
+          An admin has replaced your
+          {{
+            forcedUsername && hiddenAvatar
+              ? "display name and avatar"
+              : forcedUsername
+                ? "display name"
+                : "avatar"
+          }}
+          due to it being inappropriate. Contact an admin if you believe this is
+          a mistake.
         </div>
       </div>
 

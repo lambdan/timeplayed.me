@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from tpbackend.utils2 import dt_to_ts
 from tpbackend.common.models import BaseTotals
+from tpbackend.permissions import Permission
 from tpbackend.storage import User
 
 # what Discord PC activity counts as, the abbreviations of the pc (unknown OS)/windows/mac/linux platforms
@@ -33,6 +34,8 @@ class API_User(BaseModel):
         name = user.get_name()
         display_name = user.get_display_name()
         discord_id = user.get_discord_id()
+        if user.has_permission(Permission.FORCE_USERNAME):
+            display_name = name
         if user.is_anonymous():
             name = f"User {user.get_id()}"
             display_name = name
@@ -75,7 +78,7 @@ class API_PutSettings(BaseModel):
     )
     anonymous: bool | None = Field(
         default=None,
-        description="Hide name, avatar and Discord ID on the site (an admin can force it on)",
+        description="Hide name, avatar and Discord ID on the site",
     )
     hide_playing: bool | None = Field(
         default=None, description="Leave the user out of now playing"

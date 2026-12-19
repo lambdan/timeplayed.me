@@ -36,9 +36,7 @@ def not_private_activity():
 
 def anonymous_condition():
     """like User.is_anonymous"""
-    return User.permissions.contains_any(  # type: ignore
-        str(Permission.ANONYMOUS), str(Permission.FORCE_ANONYMOUS)
-    )
+    return User.permissions.contains(str(Permission.ANONYMOUS))  # type: ignore
 
 
 logger = logging.getLogger("user_query")
@@ -47,7 +45,10 @@ logger = logging.getLogger("user_query")
 # the name like API_User shows it, so sorting by name doesn't give away hidden names
 SHOWN_NAME = Case(
     None,
-    [(anonymous_condition(), fn.CONCAT("User ", User.id))],
+    [
+        (anonymous_condition(), fn.CONCAT("User ", User.id)),
+        (User.permissions.contains(str(Permission.FORCE_USERNAME)), User.name),  # type: ignore
+    ],
     fn.COALESCE(User.display_name, User.name),
 )
 

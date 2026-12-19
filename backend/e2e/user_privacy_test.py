@@ -33,15 +33,12 @@ class TestAnonymous:
         assert r.json()["display_name"] == "Alice"
         assert r.json()["discord_id"] == "1234"
 
-    @pytest.mark.parametrize(
-        "permission", [Permission.ANONYMOUS, Permission.FORCE_ANONYMOUS]
-    )
-    def test_hidden(self, api, make_user, make_game, make_platform, permission):
+    def test_hidden(self, api, make_user, make_game, make_platform):
         user, client = make_user(
             name="badname",
             display_name="Bad Name",
             discord_id="1234",
-            permissions=with_permission(permission),
+            permissions=with_permission(Permission.ANONYMOUS),
         )
         play(user, make_game(), make_platform())
         hidden = f"User {user.get_id()}"
@@ -68,11 +65,33 @@ class TestAnonymous:
         assert api.get("/users", params={"search": "badname"}).json() == []
         assert api.get("/users-stats", params={"search": "badname"}).json() == []
 
+    def test_force_username(self, api, make_user, make_game, make_platform):
+        user, client = make_user(
+            name="goodname",
+            display_name="Bad Name",
+            discord_id="1234",
+            permissions=with_permission(Permission.FORCE_USERNAME),
+        )
+        play(user, make_game(), make_platform())
+
+        for r in (
+            api.get(f"/user/{user.get_id()}"),
+            api.get(f"/user-stats/{user.get_id()}"),
+            client.get("/who_am_i"),
+        ):
+            assert r.status_code == 200
+            assert r.json()["name"] == "goodname"
+            assert r.json()["display_name"] == "goodname"
+            assert r.json()["discord_id"] == "1234"
+
+        r = api.get("/users", params={"sort": "name"})
+        assert [u["display_name"] for u in r.json()] == ["goodname"]
+
     def test_admin_sees_everything(self, make_user):
         user, _ = make_user(
             name="badname",
             discord_id="1234",
-            permissions=with_permission(Permission.FORCE_ANONYMOUS),
+            permissions=with_permission(Permission.ANONYMOUS),
         )
         _, admin = make_user(name="admin", permissions=[Permission.ADMIN])
         r = admin.get(f"/admin/user/{user.get_id()}")
@@ -102,6 +121,15 @@ class TestAnonymous:
             controller, "avatar_from_discord_user_id", lambda _: "https://real"
         )
         make_user(discord_id="1234", permissions=with_permission(Permission.ANONYMOUS))
+        assert controller.get_avatar_url("1234") == default_avatar_url("1234")
+
+    def test_avatar_hidden_by_admin(self, make_user, monkeypatch):
+        monkeypatch.setattr(
+            controller, "avatar_from_discord_user_id", lambda _: "https://real"
+        )
+        make_user(
+            discord_id="1234", permissions=with_permission(Permission.HIDE_AVATAR)
+        )
         assert controller.get_avatar_url("1234") == default_avatar_url("1234")
 
     def test_avatar_route_redirects_to_default(self, api, make_user):
@@ -137,14 +165,16 @@ class TestSettings:
         assert r.status_code == 200, r.text
         assert User.get_by_id(user.get_id()).has_permission(Permission.PRIVATE)
 
-    def test_forced_anonymous_stays(self, make_user):
+    def test_admin_overrides_stay(self, make_user):
         user, client = make_user(
-            permissions=with_permission(Permission.FORCE_ANONYMOUS)
+            permissions=with_permission(
+                Permission.FORCE_USERNAME, Permission.HIDE_AVATAR
+            )
         )
         r = client.put("/settings", json={"anonymous": False})
         assert r.status_code == 200, r.text
-        assert r.json()["name"] == f"User {user.get_id()}"
-        assert Permission.FORCE_ANONYMOUS in r.json()["permissions"]
+        assert Permission.FORCE_USERNAME in r.json()["permissions"]
+        assert Permission.HIDE_AVATAR in r.json()["permissions"]
 
     def test_quarantined_stays(self, make_user):
         user, client = make_user(permissions=with_permission(Permission.QUARANTINED))
