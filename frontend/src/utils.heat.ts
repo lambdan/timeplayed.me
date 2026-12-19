@@ -28,6 +28,23 @@ export function heatLevel(seconds: number): number {
   return LEVELS.filter((l) => seconds / 3600 >= l).length;
 }
 
+/**
+ * index into HEAT_COLORS for an amount of seconds, scaled to the busiest days (top) of
+ * what's shown, so a game everyone plays every day doesn't end up all red
+ */
+export function relativeHeatLevel(seconds: number, top: number): number {
+  if (seconds <= 0) return 0;
+  const steps = HEAT_COLORS.length - 1;
+  return Math.min(steps, Math.max(1, Math.ceil((seconds / top) * steps)));
+}
+
+/** a high percentile of the played days, so one marathon day doesn't wash out the rest */
+export function busiestDays(seconds: number[]): number {
+  const played = seconds.filter((s) => s > 0).sort((a, b) => a - b);
+  if (played.length === 0) return 1;
+  return played[Math.floor((played.length - 1) * 0.95)];
+}
+
 /** background + readable text color, for badges */
 export function heatBadgeStyle(seconds: number) {
   const level = heatLevel(seconds);

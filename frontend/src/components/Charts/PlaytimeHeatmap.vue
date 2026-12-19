@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { formatDuration, iso8601Date } from "../../utils";
-import { HEAT_COLORS, heatLevel } from "../../utils.heat";
+import {
+  HEAT_COLORS,
+  busiestDays,
+  heatLevel,
+  relativeHeatLevel,
+} from "../../utils.heat";
 import { toDays, type DaySeconds } from "../../utils.stats";
 import type { Activity, Game, Platform, User } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
@@ -93,6 +98,16 @@ watch(
 const seconds = computed(
   () => new Map(days.value.map((d) => [d.day, d.seconds])),
 );
+
+const top = computed(() => busiestDays(days.value.map((d) => d.seconds)));
+
+// one user's hours mean something on their own, like on their recap. A game or platform
+// adds up everyone's, so a popular one would be red every day
+function color(day: string | undefined) {
+  const s = day ? (seconds.value.get(day) ?? 0) : 0;
+  if (props.user) return HEAT_COLORS[heatLevel(s)];
+  return HEAT_COLORS[relativeHeatLevel(s, top.value)];
+}
 
 const total = computed(() =>
   cells.reduce(
@@ -200,10 +215,7 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
                   'border border-2 border-light': day && hovered === day,
                   'border border-2 border-primary': day && selected === day,
                 }"
-                :style="{
-                  background:
-                    HEAT_COLORS[heatLevel(day ? (seconds.get(day) ?? 0) : 0)],
-                }"
+                :style="{ background: color(day) }"
                 :role="day && seconds.get(day) ? 'button' : undefined"
                 @mouseenter="hovered = day"
                 @click="day && seconds.get(day) && select(day)"
