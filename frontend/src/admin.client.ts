@@ -89,7 +89,8 @@ export type AdminGameMissing =
   | "release_year"
   | "activity"
   | "not_on_igdb" // igdb id 0
-  | "approval";
+  | "approval"
+  | "review"; // pending or missing a cover, not hidden
 
 export type AdminPlatform = Platform & {
   activity_count: number;

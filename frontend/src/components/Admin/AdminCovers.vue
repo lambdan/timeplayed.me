@@ -17,14 +17,13 @@ import GamePicker from "../Games/GamePicker.vue";
 
 const PAGE_SIZE = 100;
 const EMPTY_QUEUE = {
-  cover: "No games without a cover",
+  review: "Nothing to review",
   not_on_igdb: "No games marked as not on IGDB",
-  approval: "No pending games",
 };
 
-// "cover": games without cover art, "not_on_igdb": games marked as not on igdb (id 0),
-// "approval": games added from Discord that an admin hasn't approved yet
-const mode = ref<"cover" | "not_on_igdb" | "approval">("cover");
+// "review": pending games and games without cover art, "not_on_igdb": games marked as
+// not on igdb (id 0) without a cover, to look for again later
+const mode = ref<"review" | "not_on_igdb">("review");
 const queue = ref<AdminGame[]>([]);
 const hasMore = ref(false);
 const index = ref(0);
@@ -32,6 +31,8 @@ const game = computed<AdminGame | undefined>(() => queue.value[index.value]);
 const error = ref("");
 const message = ref("");
 const busy = ref(false);
+// goes along with whichever decision is made
+const nsfw = ref(false);
 
 const players = ref<UserWithStats[]>([]);
 const platforms = ref<PlatformWithStats[]>([]);
@@ -69,6 +70,7 @@ async function loadQueue() {
 /** new game in view: who played it, and try igdb with its name (like !aigdb) */
 async function loadGame(g: AdminGame | undefined) {
   igdbResults.value = undefined;
+  nsfw.value = g?.own_nsfw ?? false;
   parentId.value = null;
   parent.value = undefined;
   mergeArmed.value = undefined;
@@ -134,18 +136,33 @@ async function resolve(change: (id: number) => Promise<unknown>, what: string) {
   }
 }
 
+/** every decision means an admin looked at the game, so it's approved too */
+function approval(): AdminGamePatch {
+  return { approved: true, nsfw: nsfw.value };
+}
+
 function useIGDB(igdbId: number) {
-  resolve((id) => AdminAPI.setIGDBId(id, igdbId), `IGDB ID set to ${igdbId}`);
+  resolve(async (id) => {
+    await AdminAPI.setIGDBId(id, igdbId);
+    await AdminAPI.patchGame(id, approval());
+  }, `IGDB ID set to ${igdbId}`);
 }
 
 function notOnIGDB() {
-  resolve((id) => AdminAPI.setIGDBId(id, 0), "marked as not on IGDB");
+  resolve(async (id) => {
+    await AdminAPI.setIGDBId(id, 0);
+    await AdminAPI.patchGame(id, approval());
+  }, "marked as not on IGDB");
+}
+
+function notAGame() {
+  resolve((id) => AdminAPI.patchGame(id, { hidden: true }), "not a game");
 }
 
 function setParent(parent: AdminGame) {
   const notOnIGDB = game.value?.igdb_id === 0;
   resolve(async (id) => {
-    await AdminAPI.patchGame(id, { parent_id: parent.id });
+    await AdminAPI.patchGame(id, { ...approval(), parent_id: parent.id });
     // igdb id 0 would stop it from using the parents igdb id (and cover)
     if (notOnIGDB) await AdminAPI.setIGDBId(id, null);
   }, `parent set to ${parent.name}`);
@@ -160,6 +177,8 @@ function mergeInto(target: AdminGame) {
   }
   mergeArmed.value = undefined;
   resolve(async (id) => {
+    // an nsfw game makes the game it's merged into nsfw
+    if (nsfw.value) await AdminAPI.patchGame(id, { nsfw: true });
     await AdminAPI.mergeGame(id, target.id);
     clearCachedGame(target.id);
   }, `merged into ${target.name}`);
@@ -172,35 +191,17 @@ const typedIGDBId = computed(() => {
 });
 
 function uploadCover(file: File) {
-  resolve((id) => AdminAPI.uploadCover(id, file), "cover uploaded");
+  resolve(async (id) => {
+    await AdminAPI.uploadCover(id, file);
+    await AdminAPI.patchGame(id, approval());
+  }, "cover uploaded");
 }
 
 function coverFromUrl(url: string) {
-  resolve((id) => AdminAPI.coverFromUrl(id, url), "cover set");
-}
-
-/**
- * accept shows it publicly, deny hides it as not a game. Both leave the pending queue,
- * in the other queues the game may still need a cover
- */
-async function review(patch: AdminGamePatch, what: string) {
-  if (mode.value === "approval") {
-    resolve((id) => AdminAPI.patchGame(id, patch), what);
-    return;
-  }
-  const g = game.value;
-  if (!g || busy.value) return;
-  try {
-    busy.value = true;
-    error.value = "";
-    Object.assign(g, await AdminAPI.patchGame(g.id, patch));
-    clearCachedGame(g.id);
-    message.value = `${g.name}: ${what}`;
-  } catch (e: any) {
-    error.value = e.message;
-  } finally {
-    busy.value = false;
-  }
+  resolve(async (id) => {
+    await AdminAPI.coverFromUrl(id, url);
+    await AdminAPI.patchGame(id, approval());
+  }, "cover set");
 }
 
 function skip() {
@@ -225,10 +226,10 @@ onMounted(loadQueue);
     <div class="btn-group mb-3" role="group">
       <button
         class="btn btn-outline-secondary"
-        :class="{ active: mode === 'cover' }"
-        @click="mode = 'cover'"
+        :class="{ active: mode === 'review' }"
+        @click="mode = 'review'"
       >
-        Missing cover
+        Review
       </button>
       <button
         class="btn btn-outline-secondary"
@@ -236,13 +237,6 @@ onMounted(loadQueue);
         @click="mode = 'not_on_igdb'"
       >
         Not on IGDB
-      </button>
-      <button
-        class="btn btn-outline-secondary"
-        :class="{ active: mode === 'approval' }"
-        @click="mode = 'approval'"
-      >
-        Pending
       </button>
     </div>
 
@@ -296,46 +290,37 @@ onMounted(loadQueue);
           </span>
         </div>
 
-        <div class="d-flex flex-wrap gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
           <button class="btn btn-outline-secondary" @click="skip">Skip</button>
-          <template v-if="!game.approved && !game.hidden">
-            <button
-              class="btn btn-success"
-              :disabled="busy"
-              @click="review({ approved: true }, 'accepted')"
-            >
-              Accept
-            </button>
-            <button
-              class="btn btn-outline-danger"
-              :disabled="busy"
-              @click="
-                review({ approved: true, nsfw: true }, 'accepted as NSFW')
-              "
-            >
-              Accept NSFW
-            </button>
-            <button
-              class="btn btn-outline-warning"
-              :disabled="busy"
-              @click="review({ hidden: true }, 'denied, not a game')"
-            >
-              Deny
-            </button>
-          </template>
           <button
-            v-if="mode === 'cover'"
-            class="btn btn-outline-warning"
+            v-if="mode === 'review'"
+            class="btn btn-outline-primary"
             :disabled="busy"
             @click="notOnIGDB"
           >
             Not on IGDB
+          </button>
+          <button
+            class="btn btn-outline-warning"
+            :disabled="busy"
+            @click="notAGame"
+          >
+            Not a game
           </button>
           <a
             class="btn btn-outline-secondary"
             :href="`/admin?tab=games&id=${game.id}`"
             >Editor</a
           >
+          <div class="form-check ms-auto mb-0">
+            <input
+              id="review-nsfw"
+              v-model="nsfw"
+              class="form-check-input"
+              type="checkbox"
+            />
+            <label class="form-check-label" for="review-nsfw">NSFW</label>
+          </div>
         </div>
 
         <h6>IGDB</h6>

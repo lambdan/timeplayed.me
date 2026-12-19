@@ -613,6 +613,20 @@ class TestAdminGames:
         assert r.status_code == 200, r.text
         assert [g["id"] for g in r.json()] == [not_on_igdb.get_id()]
 
+    def test_missing_review(self, admin, make_game):
+        _, client = admin
+        pending = make_game("Pending", approved=False, igdb_id=1)
+        no_cover = make_game("No cover")
+        make_game("Done", igdb_id=2)
+        make_game("Not on IGDB", igdb_id=0)
+        make_game("Not a game", approved=False, hidden=True)
+
+        r = client.get("/admin/games?missing=review")
+        assert r.status_code == 200, r.text
+        assert sorted(g["id"] for g in r.json()) == sorted(
+            [pending.get_id(), no_cover.get_id()]
+        )
+
     def test_mark_not_on_igdb(self, admin, make_game):
         _, client = admin
         game = make_game()

@@ -41,8 +41,9 @@ router = APIRouter()
 
 # not_on_igdb: igdb id 0 and no cover, looked for on igdb but not there (yet)
 # approval: not looked at by an admin yet
+# review: the admin review queue, pending or missing a cover
 Missing = Literal[
-    "igdb", "cover", "release_year", "activity", "not_on_igdb", "approval"
+    "igdb", "cover", "release_year", "activity", "not_on_igdb", "approval", "review"
 ]
 
 
@@ -66,6 +67,10 @@ def __is_missing(game: Game, missing: Missing) -> bool:
     if missing == "approval":
         # denied games are hidden, they're done
         return not game.get_approved() and not game.get_hidden()
+    if missing == "review":
+        if game.get_hidden():
+            return False
+        return __is_missing(game, "approval") or __is_missing(game, "cover")
     return activity_count(game=game) == 0
 
 
