@@ -61,6 +61,7 @@ export type AdminActivityPatch = Partial<{
 export type AdminGame = Game & {
   hidden: boolean;
   own_nsfw: boolean;
+  own_approved: boolean;
   // ImageFile id of the uploaded cover
   uploaded_cover: string | null;
   // set on this game, color_primary/color_secondary can be the parent's

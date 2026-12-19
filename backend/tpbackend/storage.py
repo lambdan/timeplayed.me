@@ -761,7 +761,13 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
             self.add_history(f"NSFW changed from {old_nsfw} to {nsfw}")
 
     def get_approved(self) -> bool:
-        return cast(bool, self.approved)
+        """approved if this game or a parent is, a parent being ok makes its dlcs and demos ok"""
+        if self.approved:
+            return True
+        parent = self.get_parent()
+        if parent:
+            return parent.get_approved()
+        return False
 
     def get_public_name(self) -> str:
         """what everyone but admins sees, an unapproved game's name could be anything"""
@@ -775,7 +781,7 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
         return self.get_aliases()
 
     def set_approved(self, approved: bool):
-        old_approved = self.get_approved()
+        old_approved = bool(self.approved)
         self.approved = cast(BooleanField, approved)
         if old_approved != approved:
             self.add_history(f"Approved changed from {old_approved} to {approved}")

@@ -106,3 +106,17 @@ class TestSitemap:
 
         urls = sitemap_urls(api)
         assert [u for u in urls if "/game/" in u] == []
+
+    def test_child_of_approved_included(self, api, make_user, make_game, make_platform):
+        user, _ = make_user()
+        child = make_game(approved=False, parent=make_game())
+        Activity.create(
+            user=user,
+            game=child,
+            platform=make_platform(),
+            seconds=3600,
+            timestamp=datetime.datetime.now(UTC),
+        )
+
+        urls = sitemap_urls(api)
+        assert any(u.endswith(f"/game/{child.get_id()}") for u in urls)

@@ -69,7 +69,7 @@ function setGame(g: AdminGameDetails) {
     release_year: g.release_year?.toString() ?? "",
     cover_disabled: g.cover_disabled,
     nsfw: g.own_nsfw,
-    approved: g.approved,
+    approved: g.own_approved,
     steam_id: g.steam_id?.toString() ?? "",
     parent_id: g.parent_id ?? null,
     hidden: g.hidden,
@@ -114,7 +114,7 @@ const patch = computed(() => {
   if (form.value.cover_disabled !== g.cover_disabled)
     changed.cover_disabled = form.value.cover_disabled;
   if (form.value.nsfw !== g.own_nsfw) changed.nsfw = form.value.nsfw;
-  if (form.value.approved !== g.approved)
+  if (form.value.approved !== g.own_approved)
     changed.approved = form.value.approved;
   const steamId = toNumberOrNull(form.value.steam_id);
   if (steamId !== g.steam_id) changed.steam_id = steamId;
@@ -535,6 +535,11 @@ onMounted(async () => {
                     />
                     <label class="form-check-label" for="game-approved">
                       Approved
+                      <span
+                        v-if="game.approved && !game.own_approved"
+                        class="text-body-secondary"
+                        >(parent)</span
+                      >
                     </label>
                   </div>
                 </div>

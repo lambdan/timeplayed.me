@@ -153,6 +153,9 @@ def uploaded_cover_id(game: Game) -> str | None:
 class Admin_Game(API_Game):
     hidden: bool
     own_nsfw: bool = Field(description="Set on this game, not inherited from a parent")
+    own_approved: bool = Field(
+        description="Set on this game, not inherited from a parent"
+    )
     activity_count: int
     last_activity: int | None
     uploaded_cover: str | None = Field(description="ImageFile id of the uploaded cover")
@@ -178,6 +181,7 @@ class Admin_Game(API_Game):
             # own hidden, not inherited from parent, that's what can be toggled
             hidden=bool(game.hidden),
             own_nsfw=bool(game.nsfw),
+            own_approved=bool(game.approved),
             activity_count=activity_count(game=game),
             last_activity=last_activity(game=game),
         )

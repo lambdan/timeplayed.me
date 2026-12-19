@@ -657,6 +657,23 @@ class TestAdminGames:
         r = client.patch(f"/admin/game/{game.get_id()}", json={"approved": None})
         assert r.status_code == 400
 
+    def test_approved_parent_approves_children(self, admin, api, make_game):
+        _, client = admin
+        parent = make_game("Full Game", approved=False)
+        child = make_game("Full Game Demo", approved=False, parent=parent)
+        r = client.get("/admin/games?missing=approval")
+        assert {g["id"] for g in r.json()} == {parent.get_id(), child.get_id()}
+
+        client.patch(f"/admin/game/{parent.get_id()}", json={"approved": True})
+        assert client.get("/admin/games?missing=approval").json() == []
+        public = api.get(f"/game/{child.get_id()}").json()
+        assert public["approved"] is True
+        assert public["name"] == "Full Game Demo"
+        # the admin page can tell it comes from the parent
+        r = client.get(f"/admin/game/{child.get_id()}")
+        assert r.json()["approved"] is True
+        assert r.json()["own_approved"] is False
+
 
 class TestAdminPlatforms:
     def test_sorted_by_last_played(self, admin, make_game, make_platform):

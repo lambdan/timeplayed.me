@@ -45,11 +45,12 @@ def __last_activity_per(field) -> dict[int, datetime.datetime]:
 
 def __excluded_game_ids() -> set[int]:
     """
-    Ids of hidden, nsfw and unapproved games, including games with such a parent. Same
-    as Game.get_hidden() and Game.get_nsfw(), but with one query instead of one per parent
+    Ids of hidden, nsfw and unapproved games. Same as Game.get_hidden(), Game.get_nsfw()
+    and Game.get_approved(), but with one query instead of one per parent: hidden or nsfw
+    anywhere up the parents excludes, approved anywhere up the parents approves
     """
     games = {
-        id: (hidden or nsfw or not approved, parent_id)
+        id: (hidden or nsfw, approved, parent_id)
         for id, hidden, nsfw, approved, parent_id in Game.select(
             Game.id, Game.hidden, Game.nsfw, Game.approved, Game.parent
         ).tuples()
@@ -58,13 +59,16 @@ def __excluded_game_ids() -> set[int]:
     for game_id in games:
         current = game_id
         seen = set()
+        excluded = False
+        approved = False
         while current is not None and current not in seen:
             seen.add(current)
-            excluded, parent_id = games[current]
-            if excluded:
-                excluded_ids.add(game_id)
-                break
+            hidden_or_nsfw, own_approved, parent_id = games[current]
+            excluded = excluded or hidden_or_nsfw
+            approved = approved or own_approved
             current = parent_id
+        if excluded or not approved:
+            excluded_ids.add(game_id)
     return excluded_ids
 
 
