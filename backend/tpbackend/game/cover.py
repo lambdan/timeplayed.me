@@ -117,6 +117,30 @@ def igdb_cover(game: Game, igdb_id: int, row: GameCover | None) -> FoundCover | 
     return FoundCover("IGDB", versions, credits=f"IGDB cover image ID: {image_id}")
 
 
+def refresh_igdb_cover(game: Game) -> bool:
+    """
+    asks IGDB for the game's cover again, it's only asked the first time otherwise.
+    True if IGDB has a different cover now and it replaced ours. An uploaded cover
+    comes first, so IGDB isn't asked then
+    """
+    igdb_id = cast(int | None, game.igdb_id)
+    if not igdb_id:
+        return False
+    row = cover_row(game)
+    if row and row.get_source() == GameCover.UPLOAD:
+        return False
+    with fetching.hold(str(game.get_id())):
+        fetched = fetch_igdb_cover(igdb_id)
+        if not fetched:
+            return False
+        image, igdb_url = fetched
+        stored = stored_igdb_image(cover_row(game), igdb_id)
+        if stored and stored.get_id() == image.get_id():
+            return False
+        save_igdb_cover(game, igdb_id, image, igdb_url)
+        return True
+
+
 def find_public_cover(game: Game) -> FoundCover:
     """the cover everyone sees. An unapproved game's cover could be anything, like its name"""
     if not game.get_approved():

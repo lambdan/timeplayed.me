@@ -182,6 +182,40 @@ class TestFindCover:
         assert cover.find_cover(child).source == "Disabled"
 
 
+class TestRefreshIGDBCover:
+    def test_not_stored_yet(self, fakes):
+        assert cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
+        assert fakes.saved == [("A", 123)]
+
+    def test_same_cover(self, fakes):
+        fakes.rows["A"] = FakeRow(GameCover.IGDB, igdb_id=123)
+        assert not cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
+        assert fakes.fetched == [123]
+        assert fakes.saved == []
+
+    def test_changed_on_igdb(self, fakes):
+        old = FakeImage("old", "https://images.igdb.com/old.jpg")
+        fakes.rows["A"] = FakeRow(GameCover.IGDB, image=old, igdb_id=123)
+        assert cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
+        assert fakes.saved == [("A", 123)]
+
+    def test_uploaded_cover(self, fakes):
+        fakes.rows["A"] = FakeRow(GameCover.UPLOAD)
+        assert not cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
+        assert fakes.fetched == []
+
+    def test_no_cover_on_igdb(self, fakes):
+        old = FakeImage("old", "https://images.igdb.com/old.jpg")
+        fakes.rows["A"] = FakeRow(GameCover.IGDB, image=old, igdb_id=1)
+        # the old one is kept
+        assert not cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=1))
+        assert fakes.saved == []
+
+    def test_not_on_igdb(self, fakes):
+        assert not cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=0))
+        assert fakes.fetched == []
+
+
 class TestFetchIGDBCover:
     @pytest.fixture
     def downloads(self, monkeypatch) -> list[str]:

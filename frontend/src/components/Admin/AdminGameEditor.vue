@@ -141,6 +141,17 @@ const FIELD_LABELS: Record<keyof AdminGamePatch, string> = {
   color_secondary: "secondary color",
 };
 
+// GameCover only loads when its key changes
+const coverReloads = ref(0);
+
+// IGDB image id of the cover IGDB has now, set when refreshing finds a new one
+const newIGDBCover = ref<string | null>(null);
+const newIGDBCoverUrl = computed(() =>
+  newIGDBCover.value
+    ? `https://images.igdb.com/igdb/image/upload/t_cover_big/${newIGDBCover.value}.jpg`
+    : null,
+);
+
 // set when refreshing from IGDB renames the game, so the old name still matches
 const keepOldNameAsAlias = ref(false);
 const aliasToAdd = computed(() => {
@@ -153,6 +164,7 @@ const aliasToAdd = computed(() => {
 const unsavedLabels = computed(() => {
   const labels = unsavedFieldLabels(patch.value, FIELD_LABELS);
   if (aliasToAdd.value) labels.push(`alias "${aliasToAdd.value}"`);
+  if (newIGDBCover.value) labels.push("cover from IGDB");
   return labels;
 });
 useUnsavedChanges("game", () => unsavedLabels.value);
@@ -161,6 +173,7 @@ function revert() {
   if (!game.value) return;
   setGame(game.value);
   keepOldNameAsAlias.value = false;
+  newIGDBCover.value = null;
 }
 
 function save() {
@@ -168,6 +181,7 @@ function save() {
   const id = game.value.id;
   const changes = patch.value;
   const alias = aliasToAdd.value;
+  const refreshCover = !!newIGDBCover.value;
   // the new name shouldn't stay an alias too
   const newName = changes.name;
   const removeAlias =
@@ -177,7 +191,12 @@ function save() {
     let updated = await AdminAPI.patchGame(id, changes);
     if (removeAlias) updated = await AdminAPI.removeAlias(id, removeAlias);
     if (alias) updated = await AdminAPI.addAlias(id, alias);
+    if (refreshCover) {
+      updated = (await AdminAPI.refreshCoverFromIGDB(id)).game;
+      coverReloads.value++;
+    }
     keepOldNameAsAlias.value = false;
+    newIGDBCover.value = null;
     return updated;
   }, "Saved");
 }
@@ -207,6 +226,11 @@ async function refreshFromIGDB() {
     }
     if (info.first_release_date) {
       form.value.release_year = year(info.first_release_date).toString();
+    }
+    // an uploaded cover is used instead of IGDB's, so there's nothing to replace
+    const igdbCover = info.cover?.image_id;
+    if (!g.uploaded_cover && igdbCover && igdbCover !== g.igdb_cover) {
+      newIGDBCover.value = igdbCover;
     }
     if (unsavedLabels.value.length === 0) {
       message.value = "Already matches IGDB";
@@ -392,8 +416,16 @@ onMounted(async () => {
           <h6>Details</h6>
           <div class="row g-3 mb-2">
             <div class="col-12 col-sm-auto">
+              <img
+                v-if="newIGDBCoverUrl"
+                :src="newIGDBCoverUrl"
+                class="img-fluid border border-warning border-2 rounded"
+                style="max-height: 240px"
+                alt="New cover from IGDB"
+              />
               <GameCover
-                :key="game.id"
+                v-else
+                :key="`${game.id}-${coverReloads}`"
                 :gameId="game.id"
                 :clickable="false"
                 :maxHeight="240"
@@ -587,7 +619,7 @@ onMounted(async () => {
             <button
               class="btn btn-outline-secondary"
               :disabled="!game.igdb_id"
-              title="Fill in name and release year from IGDB"
+              title="Fill in name, release year and cover from IGDB"
               @click="refreshFromIGDB"
             >
               Refresh from IGDB

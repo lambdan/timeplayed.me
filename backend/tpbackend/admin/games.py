@@ -15,12 +15,14 @@ from tpbackend.admin.models import (
     Admin_PostGame,
     Admin_SetIGDB,
     Admin_CoverUrl,
+    Admin_IGDBCoverRefresh,
     activity_count,
     by_last_activity,
 )
 from tpbackend.api.auth import AdminUser
 from tpbackend.api.params import limit, offset, query_search
 from tpbackend.api.responses import bad_request, not_found, service_unavailable
+from tpbackend.game.cover import refresh_igdb_cover
 from tpbackend.game.query import GameQuery
 from tpbackend.game.select import GameSelect
 from tpbackend.igdb import controller as igdb
@@ -330,6 +332,27 @@ def cover_from_url(game_id: int, data: Admin_CoverUrl) -> Admin_GameDetails:
         return bad_request("Could not download an image from that URL")
     get_versions(image)
     return __set_uploaded_cover(game_id, image)
+
+
+@router.post(
+    "/game/{game_id}/cover/igdb_refresh", response_model=Admin_IGDBCoverRefresh
+)
+def refresh_cover_from_igdb(game_id: int) -> Admin_IGDBCoverRefresh:
+    """IGDB is only asked for a cover the first time, this asks again in case it changed"""
+    if not igdb.enabled():
+        return service_unavailable("IGDB is not enabled")
+    game = __get_game(game_id)
+    old = game.get_cover()
+    changed = refresh_igdb_cover(game)
+    if changed:
+        new = game.get_cover()
+        old_id = old.get_image().get_id() if old else None
+        new_id = new.get_image().get_id() if new else None
+        game.add_history(f"Cover refreshed from IGDB ({old_id} -> {new_id})")
+        game.save()
+    return Admin_IGDBCoverRefresh(
+        changed=changed, game=Admin_GameDetails.from_game(game)
+    )
 
 
 @router.delete("/game/{game_id}/cover", response_model=Admin_GameDetails)

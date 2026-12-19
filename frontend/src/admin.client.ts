@@ -64,6 +64,8 @@ export type AdminGame = Game & {
   own_approved: boolean;
   // ImageFile id of the uploaded cover
   uploaded_cover: string | null;
+  // IGDB image id of the stored IGDB cover
+  igdb_cover: string | null;
   // set on this game, color_primary/color_secondary can be the parent's
   own_color_primary: string | null;
   own_color_secondary: string | null;
@@ -71,6 +73,11 @@ export type AdminGame = Game & {
   last_activity: number | null;
 };
 export type AdminGameDetails = AdminGame & { history: AdminHistory[] };
+
+export type AdminIGDBCoverRefresh = {
+  changed: boolean;
+  game: AdminGameDetails;
+};
 export type AdminGamePatch = Partial<{
   name: string;
   cover_disabled: boolean;
@@ -174,6 +181,7 @@ export type IGDBGameInfo = {
   name: string;
   first_release_date?: number | null;
   url: string;
+  cover?: { id: number; image_id: string } | null;
 };
 
 type Query = Record<string, string | number | undefined>;
@@ -386,6 +394,13 @@ export class AdminAPI {
     return request<AdminGameDetails>("PUT", `/game/${id}/cover/url`, {
       body: { url },
     });
+  }
+
+  static refreshCoverFromIGDB(id: number) {
+    return request<AdminIGDBCoverRefresh>(
+      "POST",
+      `/game/${id}/cover/igdb_refresh`,
+    );
   }
 
   static removeCover(id: number) {

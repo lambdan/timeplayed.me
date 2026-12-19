@@ -1,3 +1,5 @@
+from pathlib import PurePosixPath
+
 from peewee import JOIN, fn
 from pydantic import BaseModel, Field
 
@@ -9,6 +11,7 @@ from tpbackend.storage import (
     DiscordHistory,
     DiscordPresence,
     Game,
+    GameCover,
     History,
     HistoryMixin,
     LiveActivity,
@@ -143,10 +146,16 @@ class Admin_ActivityDetails(Admin_Activity):
         )
 
 
-def uploaded_cover_id(game: Game) -> str | None:
-    image = game.get_uploaded_cover()
-    if image:
-        return image.get_id()
+def uploaded_cover_id(cover: GameCover | None) -> str | None:
+    if cover and cover.get_source() == GameCover.UPLOAD:
+        return cover.get_image().get_id()
+    return None
+
+
+def igdb_cover_image_id(cover: GameCover | None) -> str | None:
+    """IGDB's image id is the file name of the cover"""
+    if cover and cover.get_source() == GameCover.IGDB:
+        return PurePosixPath(cover.get_image().get_source() or "").stem
     return None
 
 
@@ -159,6 +168,9 @@ class Admin_Game(API_Game):
     activity_count: int
     last_activity: int | None
     uploaded_cover: str | None = Field(description="ImageFile id of the uploaded cover")
+    igdb_cover: str | None = Field(
+        description="IGDB image id of the stored IGDB cover, to see if IGDB has a new one"
+    )
     own_color_primary: str | None = Field(
         description="Set on this game, not inherited from a parent"
     )
@@ -168,6 +180,7 @@ class Admin_Game(API_Game):
 
     @classmethod
     def from_game(cls, game: Game):
+        cover = game.get_cover()
         return cls(
             **{
                 **API_Game.from_game(game).model_dump(),
@@ -175,7 +188,8 @@ class Admin_Game(API_Game):
                 "name": game.get_name(),
                 "aliases": game.get_aliases(),
             },
-            uploaded_cover=uploaded_cover_id(game),
+            uploaded_cover=uploaded_cover_id(cover),
+            igdb_cover=igdb_cover_image_id(cover),
             own_color_primary=game.get_color_primary(),
             own_color_secondary=game.get_color_secondary(),
             # own hidden, not inherited from parent, that's what can be toggled
@@ -320,6 +334,12 @@ class Admin_PatchGame(BaseModel):
 
 class Admin_CoverUrl(BaseModel):
     url: str
+
+
+class Admin_IGDBCoverRefresh(BaseModel):
+    # False if IGDB has the same cover, or none
+    changed: bool
+    game: Admin_GameDetails
 
 
 class Admin_SetIGDB(BaseModel):
