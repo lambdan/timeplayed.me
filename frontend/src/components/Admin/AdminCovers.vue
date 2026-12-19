@@ -148,6 +148,25 @@ function useIGDB(igdbId: number) {
   }, `IGDB ID set to ${igdbId}`);
 }
 
+/** the full game of a demo or dlc: ours with that IGDB ID, or added from IGDB */
+function useIGDBAsParent(igdbId: number) {
+  resolve(async (id) => {
+    let parent;
+    try {
+      parent = await TimeplayedAPI.getGameByIGDB(igdbId);
+    } catch (e: any) {
+      throw new Error(e.detail ?? `IGDB ${igdbId} not found`);
+    }
+    // picked by an admin, so it's looked at too
+    if (!parent.approved) {
+      await AdminAPI.patchGame(parent.id, { approved: true });
+    }
+    await AdminAPI.patchGame(id, { ...approval(), parent_id: parent.id });
+    // igdb id 0 would stop it from using the parents igdb id (and cover)
+    if (game.value?.igdb_id === 0) await AdminAPI.setIGDBId(id, null);
+  }, `parent set to IGDB ${igdbId}`);
+}
+
 function notOnIGDB() {
   resolve(async (id) => {
     await AdminAPI.setIGDBId(id, 0);
@@ -365,8 +384,10 @@ onMounted(loadQueue);
         <IGDBResults
           v-else-if="igdbResults"
           :results="igdbResults"
+          parentButton
           class="mb-3"
           @use="useIGDB"
+          @useAsParent="useIGDBAsParent"
         />
 
         <h6>Parent game</h6>

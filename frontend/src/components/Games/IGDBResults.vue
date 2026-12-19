@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import type { IGDBSearchResult } from "../../api.models";
 
-defineProps<{ results: IGDBSearchResult[] }>();
-const emit = defineEmits<{ use: [igdbId: number] }>();
+// parentButton: also offer the result as the parent game, like a demo's full game
+defineProps<{ results: IGDBSearchResult[]; parentButton?: boolean }>();
+const emit = defineEmits<{
+  use: [igdbId: number];
+  useAsParent: [igdbId: number];
+}>();
 
 function year(ts?: number | null) {
   // igdb gives seconds
@@ -44,6 +48,13 @@ function thumbnail(imageId: string) {
           {{ year(r.first_release_date) }} · IGDB {{ r.id }}
         </div>
       </div>
+      <button
+        v-if="parentButton"
+        class="btn btn-outline-primary text-nowrap"
+        @click="emit('useAsParent', r.id)"
+      >
+        As parent
+      </button>
       <button class="btn btn-primary" @click="emit('use', r.id)">Use</button>
     </li>
   </ul>
