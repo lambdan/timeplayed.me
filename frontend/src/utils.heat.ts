@@ -22,18 +22,6 @@ export const HEAT_COLORS = [
 /** hours thresholds, a duration gets the last one it reaches */
 const LEVELS = [0, 0.5, 1, 2, 3, 4, 6, 8];
 
-export const HEAT_LEGEND = [
-  "None",
-  "< 30 m",
-  "30 m – 1 h",
-  "1 – 2 h",
-  "2 – 3 h",
-  "3 – 4 h",
-  "4 – 6 h",
-  "6 – 8 h",
-  "8 h +",
-];
-
 /** index into HEAT_COLORS for an amount of seconds */
 export function heatLevel(seconds: number): number {
   if (seconds <= 0) return 0;

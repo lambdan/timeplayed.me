@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { formatDuration, iso8601Date } from "../../utils";
-import { HEAT_COLORS, HEAT_LEGEND, heatLevel } from "../../utils.heat";
+import { HEAT_COLORS, heatLevel } from "../../utils.heat";
 import { toDays, type DaySeconds } from "../../utils.stats";
 import type { Activity, Game, Platform, User } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
@@ -225,19 +225,6 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
               months · click a day to see its activities
             </template>
           </div>
-          <span class="text-body-secondary me-1">Less</span>
-          <span
-            v-for="(label, l) in HEAT_LEGEND"
-            :key="label"
-            class="d-inline-block rounded-1"
-            :style="{
-              width: '12px',
-              height: '12px',
-              background: HEAT_COLORS[l],
-            }"
-            :title="label"
-          ></span>
-          <span class="text-body-secondary ms-1">More</span>
         </div>
 
         <div v-if="selected" class="mt-3">
