@@ -107,6 +107,11 @@ const { liveActivity } = useLiveActivity();
                   <i class="bi bi-gear"></i> Settings
                 </a>
               </li>
+              <li>
+                <a class="dropdown-item" href="https://discord.gg/YyhX6KHE27">
+                  <i class="bi bi-discord"></i> Discord server
+                </a>
+              </li>
               <li><hr class="dropdown-divider" /></li>
               <li>
                 <button

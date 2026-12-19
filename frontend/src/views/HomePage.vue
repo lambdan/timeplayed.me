@@ -19,39 +19,42 @@ const topReady = ref(false);
 
 <template>
   <div class="row g-4">
-    <div class="col-12">
-      <p class="lead">
-        Track your playtime across all your games, on any platform.
-      </p>
-      <ul>
-        <li>
-          PC and <a href="/help#consoles">some consoles</a> can be tracked
-          automatically using Discord
-        </li>
-        <li>
-          Everything else can be tracked
-          <a href="/manual-tracking">manually</a>
-        </li>
-        <li>
-          You can also build your own tracking with the
-          <a href="/help#api-section">API</a>
-        </li>
-      </ul>
-      <p>
-        To get started, join the Discord server. If you have Discord activity
-        sharing enabled, your playtime will automatically start showing up here
-        (<a href="/help#what-is-tracked">more info</a>).
-      </p>
-      <p>
-        <a href="https://discord.gg/YyhX6KHE27" class="btn btn-primary">
-          <i class="bi bi-discord"></i> Join the Discord server
-        </a>
-      </p>
-      <!-- waits for the logged in user, so it doesn't flash the logged out text -->
-      <div
-        v-if="announced && !loadingAuthenticatedUser"
-        class="alert alert-success mb-0"
-      >
+    <!-- waits for the logged in user, so it doesn't flash the logged out text -->
+    <div
+      v-if="!loadingAuthenticatedUser && (!authenticatedUser || announced)"
+      class="col-12"
+    >
+      <!-- logged in users know what the site is, the Discord link is in their navbar menu -->
+      <template v-if="!authenticatedUser">
+        <p class="lead">
+          Track your playtime across all your games, on any platform.
+        </p>
+        <ul>
+          <li>
+            PC and <a href="/help#consoles">some consoles</a> can be tracked
+            automatically using Discord
+          </li>
+          <li>
+            Everything else can be tracked
+            <a href="/manual-tracking">manually</a>
+          </li>
+          <li>
+            You can also build your own tracking with the
+            <a href="/help#api-section">API</a>
+          </li>
+        </ul>
+        <p>
+          To get started, join the Discord server. If you have Discord activity
+          sharing enabled, your playtime will automatically start showing up
+          here (<a href="/help#what-is-tracked">more info</a>).
+        </p>
+        <p>
+          <a href="https://discord.gg/YyhX6KHE27" class="btn btn-primary">
+            <i class="bi bi-discord"></i> Join the Discord server
+          </a>
+        </p>
+      </template>
+      <div v-if="announced" class="alert alert-success mb-0">
         <template v-if="authenticatedUser">
           <i class="bi bi-calendar-check"></i> {{ announced.year }} recaps are
           out:
