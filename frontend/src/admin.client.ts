@@ -72,7 +72,19 @@ export type AdminGame = Game & {
   activity_count: number;
   last_activity: number | null;
 };
-export type AdminGameDetails = AdminGame & { history: AdminHistory[] };
+export type AdminCover = {
+  image_id: string;
+  thumbnail_url: string;
+  source: "upload" | "igdb";
+  igdb_id: number | null;
+  active: boolean;
+  created: number;
+};
+export type AdminGameDetails = AdminGame & {
+  history: AdminHistory[];
+  // all the covers it has had, newest first
+  covers: AdminCover[];
+};
 
 export type AdminIGDBCoverRefresh = {
   changed: boolean;
@@ -403,8 +415,18 @@ export class AdminAPI {
     );
   }
 
-  static removeCover(id: number) {
-    return request<AdminGameDetails>("DELETE", `/game/${id}/cover`);
+  static useCover(id: number, image_id: string) {
+    return request<AdminGameDetails>(
+      "PUT",
+      `/game/${id}/covers/${image_id}/active`,
+    );
+  }
+
+  static deleteCover(id: number, image_id: string) {
+    return request<AdminGameDetails>(
+      "DELETE",
+      `/game/${id}/covers/${image_id}`,
+    );
   }
 
   static addAlias(id: number, alias: string) {

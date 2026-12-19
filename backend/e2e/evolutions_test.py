@@ -71,7 +71,7 @@ class TestEvolutions:
         scratch = PostgresqlDatabase(scratch_db, **connect_params())
         # just what the evolutions after 1 touch
         scratch.execute_sql(
-            "CREATE TABLE game (id integer PRIMARY KEY, sgdb_grid_id integer, sgdb_id integer, image_url varchar)"
+            "CREATE TABLE game (id integer PRIMARY KEY, sgdb_grid_id integer, sgdb_id integer, image_url varchar, igdb_id integer)"
         )
         scratch.execute_sql(
             "INSERT INTO game (id, image_url) VALUES (1, '-'), (2, 'http://x/a.png'), (3, NULL)"

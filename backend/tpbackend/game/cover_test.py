@@ -33,9 +33,13 @@ class FakeRow:
     """a game_cover row"""
 
     def __init__(self, source: str, image=None, igdb_id=None):
+        self.id = id(self)
         self.source = source
         self.image = image or FakeImage("original", IGDB_IMAGE)
         self.igdb_id = igdb_id
+
+    def get_id(self) -> int:
+        return self.id
 
     def get_source(self) -> str:
         return self.source
@@ -149,11 +153,11 @@ class TestFindCover:
         assert fakes.fetched == [123]
         assert fakes.saved == [("A", 123)]
 
-    def test_igdb_id_changed(self, fakes):
+    def test_active_cover_of_another_igdb_id(self, fakes):
+        # chosen by an admin. Changing the IGDB ID turns IGDB's cover off instead
         fakes.rows["A"] = FakeRow(GameCover.IGDB, igdb_id=123)
-        cover.find_cover(Game(name="A", igdb_id=456))
-        assert fakes.fetched == [456]
-        assert fakes.saved == [("A", 456)]
+        assert cover.find_cover(Game(name="A", igdb_id=456)).source == "IGDB"
+        assert fakes.fetched == []
 
     def test_no_cover_on_igdb(self, fakes):
         assert cover.find_cover(Game(name="A", igdb_id=1)).source == "None"
@@ -199,10 +203,10 @@ class TestRefreshIGDBCover:
         assert cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
         assert fakes.saved == [("A", 123)]
 
-    def test_uploaded_cover(self, fakes):
-        fakes.rows["A"] = FakeRow(GameCover.UPLOAD)
-        assert not cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
-        assert fakes.fetched == []
+    def test_replaces_uploaded_cover(self, fakes):
+        fakes.rows["A"] = FakeRow(GameCover.UPLOAD, image=FakeImage("uploaded"))
+        assert cover.refresh_igdb_cover(Game(id=1, name="A", igdb_id=123))
+        assert fakes.saved == [("A", 123)]
 
     def test_no_cover_on_igdb(self, fakes):
         old = FakeImage("old", "https://images.igdb.com/old.jpg")

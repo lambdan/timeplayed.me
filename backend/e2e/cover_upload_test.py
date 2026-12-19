@@ -125,6 +125,68 @@ class TestCoverUpload:
             h["message"] == "Uploaded cover removed" for h in r.json()["history"]
         )
 
+    def test_covers(self, admin, make_game):
+        _, client = admin
+        game = make_game()
+        first = upload(client, game, png_bytes(color=(1, 2, 3))).json()
+        second = upload(client, game, png_bytes(color=(4, 5, 6))).json()
+        covers = second["covers"]
+        assert [c["image_id"] for c in covers] == [
+            second["uploaded_cover"],
+            first["uploaded_cover"],
+        ]
+        assert [c["active"] for c in covers] == [True, False]
+        assert all(c["source"] == "upload" for c in covers)
+        assert from_bucket(covers[1]["thumbnail_url"]).status_code == 200
+
+        removed = client.delete(f"/admin/game/{game.get_id()}/cover").json()
+        assert [c["active"] for c in removed["covers"]] == [False, False]
+
+    def test_use_cover(self, admin, api, make_game):
+        _, client = admin
+        game = make_game()
+        first = upload(client, game, png_bytes(color=(1, 2, 3))).json()
+        upload(client, game, png_bytes(color=(4, 5, 6)))
+        image_id = first["uploaded_cover"]
+        r = client.put(f"/admin/game/{game.get_id()}/covers/{image_id}/active")
+        assert r.status_code == 200, r.text
+        assert r.json()["uploaded_cover"] == image_id
+        # the same row again, each image is listed once
+        covers = r.json()["covers"]
+        assert len(covers) == 2
+        assert [c["active"] for c in covers if c["image_id"] == image_id] == [True]
+        original = api.get(f"/game/{game.get_id()}/cover").json()["versions"][
+            "original"
+        ]
+        assert image_id in original["url"]
+
+    def test_delete_cover(self, admin, api, make_game):
+        _, client = admin
+        game = make_game()
+        first = upload(client, game, png_bytes(color=(1, 2, 3))).json()
+        second = upload(client, game, png_bytes(color=(4, 5, 6))).json()
+        r = client.delete(
+            f"/admin/game/{game.get_id()}/covers/{first['uploaded_cover']}"
+        )
+        assert r.status_code == 200, r.text
+        assert [c["image_id"] for c in r.json()["covers"]] == [second["uploaded_cover"]]
+        # the one in use
+        r = client.delete(
+            f"/admin/game/{game.get_id()}/covers/{second['uploaded_cover']}"
+        )
+        assert r.json()["covers"] == []
+        assert api.get(f"/game/{game.get_id()}/cover").json()["source"] == "None"
+
+    def test_cover_of_another_game(self, admin, make_game):
+        _, client = admin
+        other = upload(client, make_game("Other"), png_bytes()).json()
+        game = make_game()
+        image_id = other["uploaded_cover"]
+        r = client.put(f"/admin/game/{game.get_id()}/covers/{image_id}/active")
+        assert r.status_code == 404
+        r = client.delete(f"/admin/game/{game.get_id()}/covers/{image_id}")
+        assert r.status_code == 404
+
     def test_url_that_fails(self, admin, make_game):
         _, client = admin
         r = client.put(

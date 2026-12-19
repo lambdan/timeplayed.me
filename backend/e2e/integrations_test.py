@@ -97,14 +97,17 @@ class TestIGDBCovers:
         r = api.get(f"/game/{game.get_id()}/cover/display", allow_redirects=False)
         assert r.headers["location"] == cover["versions"]["display"]["url"]
 
-    def test_igdb_id_changed(self, api, make_game, upload_cover):
+    def test_igdb_id_changed(self, api, make_game, make_user, upload_cover):
+        _, admin = make_user(name="admin", permissions=["admin"])
         holder = make_game("Holder")
         upload_cover(holder)
         image = Game.get_by_id(holder.get_id()).get_uploaded_cover()
-        game = make_game("On IGDB", igdb_id=5678)
-        # stored for the IGDB ID the game had before
+        game = make_game("On IGDB", igdb_id=1234)
         GameCover.create(game=game, image=image, source=GameCover.IGDB, igdb_id=1234)
-        # looked up again, IGDB is disabled in e2e so there's none
+        r = admin.put(f"/admin/game/{game.get_id()}/igdb", json={"igdb_id": 0})
+        assert r.status_code == 200, r.text
+        # it's kept in the game's covers, but it's not its cover anymore
+        assert [c["active"] for c in r.json()["covers"]] == [False]
         assert api.get(f"/game/{game.get_id()}/cover").json()["source"] == "None"
 
     def test_not_stored_and_igdb_disabled(self, api, make_game):

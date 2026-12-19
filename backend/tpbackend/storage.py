@@ -698,6 +698,9 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
 
     def set_igdb_id(self, igdb_id: int | None, igdb_url: str | None = None):
         old_igdb_id = self.get_igdb_id()
+        if self.igdb_id != igdb_id:
+            # it's another game's cover, the new IGDB ID's is fetched instead
+            GameCover.deactivate(self.get_id(), GameCover.IGDB)
         self.igdb_id = cast(IntegerField, igdb_id)
         self.igdb_url = cast(TextField, igdb_url)
         self.add_history(f"IGDB ID changed from '{old_igdb_id}' to '{igdb_id}'")
@@ -716,7 +719,17 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
         self.add_history(f"Steam ID changed from '{old_steam_id}' to '{steam_id}'")
 
     def get_cover(self) -> "GameCover | None":
-        return GameCover.get_or_none(GameCover.game == self.get_id())
+        return GameCover.get_or_none(
+            (GameCover.game == self.get_id()) & GameCover.active
+        )
+
+    def get_covers(self) -> list["GameCover"]:
+        """all the covers it has had, newest first"""
+        return list(
+            GameCover.select()
+            .where(GameCover.game == self.get_id())
+            .order_by(GameCover.created.desc(), GameCover.id.desc())
+        )
 
     def get_uploaded_cover(self) -> ImageFile | None:
         cover = self.get_cover()
@@ -726,15 +739,21 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
 
     def set_uploaded_cover(self, image: ImageFile | None):
         """
-        replaces the game's cover (an IGDB one too), None removes it so IGDB's is used again.
-        the cover is written right away, the history when the game is saved
+        the image becomes the game's cover, None removes an uploaded one so IGDB's is used
+        again. The cover is written right away, the history when the game is saved
         """
-        GameCover.delete().where(GameCover.game == self.get_id()).execute()
         if image:
-            GameCover.create(game=self.get_id(), image=image, source=GameCover.UPLOAD)
+            GameCover.use(self.get_id(), image, GameCover.UPLOAD)
             self.add_history(f"Cover uploaded ({image.get_id()})")
         else:
+            GameCover.deactivate(self.get_id(), GameCover.UPLOAD)
             self.add_history("Uploaded cover removed")
+
+    def use_cover(self, cover: "GameCover"):
+        """one of its covers is its cover again"""
+        image = cover.get_image()
+        GameCover.use(self.get_id(), image, cover.get_source(), cover.get_igdb_id())
+        self.add_history(f"Cover changed to {image.get_id()}")
 
     def get_cover_disabled(self) -> bool:
         return cast(bool, self.cover_disabled)
@@ -923,21 +942,49 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
 
 class GameCover(BaseModel):
     """
-    a game's cover, one per game: uploaded by an admin, or IGDB's (stored the first time it's
-    looked up, see tpbackend/game/cover.py). The image's smaller versions point to the image
+    a game's cover: uploaded by an admin, or IGDB's (stored the first time it's looked up,
+    see tpbackend/game/cover.py). The image's smaller versions point to the image.
+    A game keeps all its covers, once per image. The active one is its cover
     """
 
     UPLOAD = "upload"
     IGDB = "igdb"
 
-    game = ForeignKeyField(
-        Game, primary_key=True, on_delete="CASCADE", column_name="game_id"
-    )
+    id = AutoField()
+    game = ForeignKeyField(Game, on_delete="CASCADE", column_name="game_id")
     image = ForeignKeyField(ImageFile, on_delete="CASCADE", column_name="image_id")
     source = CharField()
     # for IGDB covers: the IGDB ID it's the cover of
     igdb_id = IntegerField(null=True)
+    active = BooleanField(default=True)
     created = DateTimeField(default=lambda: now())
+
+    @staticmethod
+    def deactivate(game_id: int, source: str | None = None):
+        """the game's active cover becomes history (only if it's from that source)"""
+        query = GameCover.update(active=False).where(
+            (GameCover.game == game_id) & GameCover.active
+        )
+        if source:
+            query = query.where(GameCover.source == source)
+        query.execute()
+
+    @staticmethod
+    def use(game_id: int, image: ImageFile, source: str, igdb_id: int | None = None):
+        """the image becomes the game's cover. If the game had it before, that row is used"""
+        with db.atomic():
+            GameCover.deactivate(game_id)
+            had_it = (
+                GameCover.update(active=True)
+                .where(
+                    (GameCover.game == game_id) & (GameCover.image == image.get_id())
+                )
+                .execute()
+            )
+            if not had_it:
+                GameCover.create(
+                    game=game_id, image=image, source=source, igdb_id=igdb_id
+                )
 
     class Meta:
         table_name = "game_cover"
@@ -950,6 +997,9 @@ class GameCover(BaseModel):
 
     def get_igdb_id(self) -> int | None:
         return cast(int | None, self.igdb_id)
+
+    def get_active(self) -> bool:
+        return cast(bool, self.active)
 
 
 class Recap(BaseModel):

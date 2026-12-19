@@ -1,7 +1,7 @@
 """
 A game's cover: uploaded by an admin, or IGDB's. Kept as an ImageFile and served from
-the bucket as its smaller versions (see tpbackend/files/images.py). GameCover says which
-image it is, so IGDB is only asked the first time
+the bucket as its smaller versions (see tpbackend/files/images.py). A game keeps all its
+covers as GameCover rows, the active one is its cover. IGDB is only asked when there's none
 """
 
 from pathlib import PurePosixPath
@@ -67,75 +67,63 @@ def fetch_igdb_cover(igdb_id: int) -> tuple[ImageFile, str] | None:
 
 def save_igdb_cover(game: Game, igdb_id: int, image: ImageFile, igdb_url: str):
     """
-    replaces the game's IGDB cover. An uploaded one is never replaced, it comes first.
+    IGDB's cover becomes the game's cover, the one it had stays in its list of covers.
     IGDB told us the game's page too, kept on the game (if it's still that IGDB ID)
     """
     Game.update(igdb_url=igdb_url).where(
         (Game.id == game.get_id()) & (Game.igdb_id == igdb_id)
     ).execute()
-    GameCover.delete().where(
-        (GameCover.game == game.get_id()) & (GameCover.source == GameCover.IGDB)
-    ).execute()
     try:
-        GameCover.create(
-            game=game.get_id(),
-            image=image,
-            source=GameCover.IGDB,
-            igdb_id=igdb_id,
-        )
+        GameCover.use(game.get_id(), image, GameCover.IGDB, igdb_id)
     except IntegrityError:
-        # saved at the same time somewhere else, or the game has an uploaded cover
+        # saved at the same time somewhere else
         pass
 
 
-def stored_igdb_image(row: GameCover | None, igdb_id: int) -> ImageFile | None:
-    """the stored one, if it's the cover of the game's current IGDB ID"""
-    if row and row.get_source() == GameCover.IGDB and row.get_igdb_id() == igdb_id:
-        return row.get_image()
-    return None
-
-
-def igdb_cover(game: Game, igdb_id: int, row: GameCover | None) -> FoundCover | None:
-    image = stored_igdb_image(row, igdb_id)
-    if not image:
-        # a page asks for several versions of a cover at once, only one asks IGDB
-        with fetching.hold(str(game.get_id())):
-            # it may have been stored while we waited
-            image = stored_igdb_image(cover_row(game), igdb_id)
-            if not image:
-                fetched = fetch_igdb_cover(igdb_id)
-                if not fetched:
-                    return None
-                image, igdb_url = fetched
-                save_igdb_cover(game, igdb_id, image, igdb_url)
-
+def found(image: ImageFile, source: str) -> FoundCover | None:
     versions = all_versions(image)
     if not versions:
         return None
+    if source == GameCover.UPLOAD:
+        return FoundCover("Uploaded", versions)
     # IGDB's image id is the file name of the cover
     image_id = PurePosixPath(image.get_source() or "").stem
     return FoundCover("IGDB", versions, credits=f"IGDB cover image ID: {image_id}")
 
 
+def igdb_cover(
+    game: Game, igdb_id: int, unusable: GameCover | None
+) -> FoundCover | None:
+    """IGDB's cover, asked for when the game has no (usable) cover"""
+    # a page asks for several versions of a cover at once, only one asks IGDB
+    with fetching.hold(str(game.get_id())):
+        # it may have been stored while we waited
+        row = cover_row(game)
+        if row and (not unusable or row.get_id() != unusable.get_id()):
+            return found(row.get_image(), row.get_source())
+        fetched = fetch_igdb_cover(igdb_id)
+        if not fetched:
+            return None
+        image, igdb_url = fetched
+        save_igdb_cover(game, igdb_id, image, igdb_url)
+        return found(image, GameCover.IGDB)
+
+
 def refresh_igdb_cover(game: Game) -> bool:
     """
-    asks IGDB for the game's cover again, it's only asked the first time otherwise.
-    True if IGDB has a different cover now and it replaced ours. An uploaded cover
-    comes first, so IGDB isn't asked then
+    asks IGDB for the game's cover again, it's only asked when the game has none otherwise.
+    True if IGDB's cover isn't the game's cover, and it replaced it
     """
     igdb_id = cast(int | None, game.igdb_id)
     if not igdb_id:
-        return False
-    row = cover_row(game)
-    if row and row.get_source() == GameCover.UPLOAD:
         return False
     with fetching.hold(str(game.get_id())):
         fetched = fetch_igdb_cover(igdb_id)
         if not fetched:
             return False
         image, igdb_url = fetched
-        stored = stored_igdb_image(cover_row(game), igdb_id)
-        if stored and stored.get_id() == image.get_id():
+        row = cover_row(game)
+        if row and row.get_image().get_id() == image.get_id():
             return False
         save_igdb_cover(game, igdb_id, image, igdb_url)
         return True
@@ -150,7 +138,7 @@ def find_public_cover(game: Game) -> FoundCover:
 
 def find_cover(game: Game) -> FoundCover:
     """
-    the uploaded cover, else IGDB's, else the parent's cover.
+    the game's cover (chosen from its covers), else IGDB's, else the parent's cover.
     only the game's own, the parent's are tried when we get to the parent.
     IGDB ID 0 means "not on IGDB", so it's skipped like no id
     """
@@ -158,10 +146,10 @@ def find_cover(game: Game) -> FoundCover:
         return FoundCover("Disabled")
 
     row = cover_row(game)
-    if row and row.get_source() == GameCover.UPLOAD:
-        versions = all_versions(row.get_image())
-        if versions:
-            return FoundCover("Uploaded", versions)
+    if row:
+        cover = found(row.get_image(), row.get_source())
+        if cover:
+            return cover
 
     igdb_id = cast(int | None, game.igdb_id)
     if igdb_id:

@@ -4,6 +4,7 @@ from peewee import JOIN, fn
 from pydantic import BaseModel, Field
 
 from tpbackend.activity.models import API_Activity
+from tpbackend.files.images import THUMBNAIL, get_versions, public_url
 from tpbackend.game.models import API_Game
 from tpbackend.platform.models import API_Platform
 from tpbackend.storage import (
@@ -201,14 +202,46 @@ class Admin_Game(API_Game):
         )
 
 
+class Admin_Cover(BaseModel):
+    image_id: str
+    thumbnail_url: str
+    source: str = Field(description="upload or igdb")
+    igdb_id: int | None = Field(description="For IGDB covers: the IGDB ID it's from")
+    active: bool = Field(description="The game's cover now")
+    created: int
+
+
+def covers_of(game: Game) -> list[Admin_Cover]:
+    covers = []
+    for cover in game.get_covers():
+        image = cover.get_image()
+        thumbnail = get_versions(image).get(THUMBNAIL.name, image)
+        covers.append(
+            Admin_Cover(
+                image_id=image.get_id(),
+                thumbnail_url=public_url(thumbnail),
+                source=cover.get_source(),
+                igdb_id=cover.get_igdb_id(),
+                active=cover.get_active(),
+                created=dt_to_ts(cover.created),
+            )
+        )
+    return covers
+
+
 class Admin_GameDetails(Admin_Game):
     history: list[Admin_History]
+    covers: list[Admin_Cover] = Field(
+        description="All the covers it has had, newest first. Each is at "
+        "/admin/game/{game_id}/covers/{image_id}"
+    )
 
     @classmethod
     def from_game(cls, game: Game):
         return cls(
             **Admin_Game.from_game(game).model_dump(),
             history=history_of(game),
+            covers=covers_of(game),
         )
 
 

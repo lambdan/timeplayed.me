@@ -17,6 +17,7 @@ import GamePicker from "../Games/GamePicker.vue";
 import { useUnsavedChanges } from "../../composables/useUnsavedChanges";
 import { unsavedFieldLabels } from "../../utils.admin";
 import { clearCachedGame } from "../../utils.cache";
+import { iso8601Date } from "../../utils";
 
 const props = defineProps<{ gameId: number }>();
 const emit = defineEmits<{
@@ -96,6 +97,7 @@ async function run(
     const updated = await call();
     setGame(updated);
     forgetCachedGame(updated);
+    coverReloads.value++;
     message.value = successMessage;
     emit("changed");
   } catch (e: any) {
@@ -193,7 +195,6 @@ function save() {
     if (alias) updated = await AdminAPI.addAlias(id, alias);
     if (refreshCover) {
       updated = (await AdminAPI.refreshCoverFromIGDB(id)).game;
-      coverReloads.value++;
     }
     keepOldNameAsAlias.value = false;
     newIGDBCover.value = null;
@@ -227,9 +228,8 @@ async function refreshFromIGDB() {
     if (info.first_release_date) {
       form.value.release_year = year(info.first_release_date).toString();
     }
-    // an uploaded cover is used instead of IGDB's, so there's nothing to replace
     const igdbCover = info.cover?.image_id;
-    if (!g.uploaded_cover && igdbCover && igdbCover !== g.igdb_cover) {
+    if (igdbCover && igdbCover !== g.igdb_cover) {
       newIGDBCover.value = igdbCover;
     }
     if (unsavedLabels.value.length === 0) {
@@ -259,8 +259,12 @@ async function coverFromUrl(url: string) {
   uploading.value = false;
 }
 
-function removeCover() {
-  run(() => AdminAPI.removeCover(props.gameId), "Uploaded cover removed");
+function useCover(imageId: string) {
+  run(() => AdminAPI.useCover(props.gameId, imageId), "Cover set");
+}
+
+function deleteCover(imageId: string) {
+  run(() => AdminAPI.deleteCover(props.gameId, imageId), "Cover deleted");
 }
 
 async function searchIGDB() {
@@ -584,17 +588,45 @@ onMounted(async () => {
           </div>
 
           <h6>Cover</h6>
-          <p class="small text-body-secondary mb-2">
-            <template v-if="game.uploaded_cover">
-              Uploaded, used instead of IGDB's cover.
-              <a href="#" class="link-danger" @click.prevent="removeCover"
-                >Remove</a
-              >
-            </template>
-            <template v-else>
-              From IGDB, or upload one to use instead.
-            </template>
-          </p>
+          <div v-if="game.covers.length" class="d-flex flex-wrap gap-2 mb-2">
+            <figure
+              v-for="c in game.covers"
+              :key="c.image_id"
+              class="figure mb-0 text-center"
+            >
+              <img
+                :src="c.thumbnail_url"
+                class="figure-img img-thumbnail mb-1"
+                :class="{ 'border-primary border-2': c.active }"
+                width="80"
+                :alt="`Cover ${c.image_id}`"
+              />
+              <figcaption class="figure-caption small">
+                {{ c.source === "igdb" ? "IGDB" : "Upload" }},
+                {{ iso8601Date(c.created) }}
+                <div class="btn-group btn-group-sm d-flex mt-1">
+                  <button
+                    class="btn btn-outline-primary"
+                    :disabled="c.active"
+                    @click="useCover(c.image_id)"
+                  >
+                    {{ c.active ? "In use" : "Use" }}
+                  </button>
+                  <button
+                    class="btn btn-outline-danger"
+                    :title="
+                      c.active && c.source === 'igdb'
+                        ? 'IGDB\'s cover is fetched again on the next lookup'
+                        : 'Delete'
+                    "
+                    @click="deleteCover(c.image_id)"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </figcaption>
+            </figure>
+          </div>
           <AdminCoverInput
             class="mb-3"
             :busy="uploading"

@@ -35,7 +35,7 @@ from tpbackend.operations import (
 )
 from tpbackend.common.colors import parse_color
 from tpbackend.files.images import get_image, get_versions, store_upload
-from tpbackend.storage import Activity, Game, ImageFile, LiveActivity
+from tpbackend.storage import Activity, Game, GameCover, ImageFile, LiveActivity
 from tpbackend.utils2 import clamp, ts_to_dt
 
 logger = logging.getLogger("admin-games")
@@ -332,6 +332,40 @@ def cover_from_url(game_id: int, data: Admin_CoverUrl) -> Admin_GameDetails:
         return bad_request("Could not download an image from that URL")
     get_versions(image)
     return __set_uploaded_cover(game_id, image)
+
+
+def __get_game_cover(game: Game, image_id: str) -> GameCover:
+    cover = next(
+        (c for c in game.get_covers() if c.get_image().get_id() == image_id), None
+    )
+    if not cover:
+        return not_found("Not one of the game's covers")
+    return cover
+
+
+@router.put(
+    "/game/{game_id}/covers/{image_id}/active", response_model=Admin_GameDetails
+)
+def use_cover(game_id: int, image_id: str) -> Admin_GameDetails:
+    """one of the covers the game has had becomes its cover"""
+    game = __get_game(game_id)
+    game.use_cover(__get_game_cover(game, image_id))
+    game.save()
+    return Admin_GameDetails.from_game(game)
+
+
+@router.delete("/game/{game_id}/covers/{image_id}", response_model=Admin_GameDetails)
+def delete_cover(game_id: int, image_id: str) -> Admin_GameDetails:
+    """
+    a bad cover is taken off the game's covers. If it was its cover, it gets IGDB's again
+    (the image is kept in the bucket, other games can have it too)
+    """
+    game = __get_game(game_id)
+    cover = __get_game_cover(game, image_id)
+    cover.delete_instance()
+    game.add_history(f"Cover {image_id} deleted")
+    game.save()
+    return Admin_GameDetails.from_game(game)
 
 
 @router.post(
