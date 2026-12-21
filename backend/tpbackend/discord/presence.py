@@ -17,6 +17,7 @@ from tpbackend import utils2
 from tpbackend.utils2 import is_blank, js_iso
 from tpbackend.discord.bot import bot
 from tpbackend.oblivionis import sync
+from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordHistory, DiscordPresence, User
 
 logger = logging.getLogger("discord-presence")
@@ -155,12 +156,27 @@ def close(presence: DiscordPresence, ended: datetime.datetime, reason: str):
     )
 
 
-def create_user(discord_user_id: str, discord_user_name: str):
+def create_user(discord_user_id: str, discord_user_name: str) -> User:
     user, created = User.from_discord(discord_user_id, discord_user_name)
     if created:
         logger.info("Added new user %s %s to database", discord_user_id, user.name)
         user.add_history(f"Created when {SOURCE} saw them playing")
         user.save()
+    return user
+
+
+def create_game_and_platform(user: User, playing: Playing):
+    """
+    so now playing can show it right away (as <pending game> until an admin approves it),
+    not only once the session is stored. Only when the session would be stored
+    """
+    if not user.has_permission(Permission.DISCORD_TRACKING):
+        return
+    name = sync.game_name(playing.game_name)
+    if is_blank(name):
+        return
+    sync.get_game_by_name_or_alias_or_create(name, SOURCE)
+    sync.get_platform_or_create(user, playing.platform, SOURCE)
 
 
 def update(
@@ -204,7 +220,9 @@ def update(
 
     if new_games:
         # so they're in now playing right away, not only once the session is stored
-        create_user(discord_user_id, discord_user_name)
+        user = create_user(discord_user_id, discord_user_name)
+        for game in new_games:
+            create_game_and_platform(user, game)
 
     for game in new_games:
         logger.info(

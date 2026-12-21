@@ -54,6 +54,17 @@ def get_game_by_name_or_alias_or_create(s: str, source: str) -> Game:
     return game
 
 
+def get_platform_or_create(user: User, incoming: str | None, source: str) -> Platform:
+    platform, created = Platform.get_or_create(
+        abbreviation=platform_abbreviation(user, incoming)
+    )
+    if created:
+        logger.info("Added new platform %s to database", platform.abbreviation)
+        platform.add_history(f"Created during {source} sync")
+        platform.save()
+    return platform
+
+
 def parseActivity(
     activity: PassedActivity,
     source: str = "Oblivionis",
@@ -117,13 +128,7 @@ def parseActivity(
         game = get_game_by_name_or_alias_or_create(game_name(incoming_game), source)
 
         incoming_platform = activity["platform"]
-        platform, created = Platform.get_or_create(
-            abbreviation=platform_abbreviation(user, incoming_platform)
-        )
-        if created:
-            logger.info("Added new platform %s to database", platform.abbreviation)
-            platform.add_history(f"Created during {source} sync")
-            platform.save()
+        platform = get_platform_or_create(user, incoming_platform, source)
 
         success = operations.add_session(
             user=user,

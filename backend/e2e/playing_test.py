@@ -2,8 +2,17 @@ import datetime
 
 import pytest
 
+from tpbackend.discord import presence as discord_presence
+from tpbackend.discord.presence import Playing
 from tpbackend.permissions import DEFAULT_PERMISSIONS, Permission
-from tpbackend.storage import Activity, DiscordPresence, LiveActivity, User
+from tpbackend.storage import (
+    Activity,
+    DiscordPresence,
+    Game,
+    LiveActivity,
+    Platform,
+    User,
+)
 from tpbackend.utils2 import dt_to_ts, now
 
 
@@ -140,6 +149,32 @@ class TestPlaying:
         presence("3", "Known", "ps5")
 
         assert api.get("/playing").json() == []
+
+    def test_new_user_game_and_platform_show_right_away(self, api):
+        discord_presence.update(
+            "777", "newguy", [Playing("Brand New Game", "switch2", None)], now()
+        )
+
+        user = User.get(User.discord_id == "777")
+        game = Game.get(Game.name == "Brand New Game")
+        platform = Platform.get(Platform.abbreviation == "switch2")
+        assert not game.get_approved()
+        assert Activity.select().count() == 0
+        [playing] = api.get("/playing").json()
+        assert playing["user_id"] == user.get_id()
+        assert playing["game_id"] == game.get_id()
+        assert playing["platform_id"] == platform.get_id()
+        assert api.get(f"/game/{game.get_id()}").json()["name"] == "<pending game>"
+
+    def test_nothing_created_without_discord_tracking(self, make_user):
+        make_user(discord_id="777", permissions=[])
+
+        discord_presence.update(
+            "777", "noguy", [Playing("Brand New Game", "switch2", None)], now()
+        )
+
+        assert Game.get_or_none(Game.name == "Brand New Game") is None
+        assert Platform.get_or_none(Platform.abbreviation == "switch2") is None
 
     def test_child_of_hidden_game_is_skipped(self, api, make_user, make_game, ps5):
         user, _ = make_user(permissions=DEFAULT_PERMISSIONS)
