@@ -8,7 +8,7 @@ import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import { useRecaps } from "../composables/useRecaps";
 
-const { announced } = useRecaps();
+const { announced, dismissAnnouncement } = useRecaps();
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 // date range for the top lists next to the activity card, set by their picker
 const topAfter = ref<Date>();
@@ -54,7 +54,7 @@ const topReady = ref(false);
           </a>
         </p>
       </template>
-      <div v-if="announced" class="alert alert-success mb-0">
+      <div v-if="announced" class="alert alert-success alert-dismissible mb-0">
         <template v-if="authenticatedUser">
           <i class="bi bi-calendar-check"></i> {{ announced.year }} recaps are
           out:
@@ -69,6 +69,12 @@ const topReady = ref(false);
           out. <a href="/login" class="alert-link">Log in</a> or visit your
           profile to see yours
         </template>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Close"
+          @click="dismissAnnouncement"
+        ></button>
       </div>
     </div>
 
