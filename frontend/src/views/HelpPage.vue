@@ -15,6 +15,11 @@
             <a href="#consoles">Can I track games played on consoles?</a>
           </li>
           <li>
+            <a href="#playstation-8-hours"
+              >Why do my PlayStation sessions stop at 8 hours?</a
+            >
+          </li>
+          <li>
             <a href="#game-not-showing"
               >I played a game, but it doesn't show up?</a
             >
@@ -79,6 +84,17 @@
     </div>
     <p>
       Other consoles can be tracked on the
+      <a href="/manual-tracking">manual tracking page</a>.
+    </p>
+
+    <h5 id="playstation-8-hours" class="mt-4">
+      Why do my PlayStation sessions stop at 8 hours?
+    </h5>
+    <p>
+      PlayStation's Discord integration seems to end a session after exactly 8
+      hours, even if you keep playing. The 8 hours are stored, but anything
+      after that isn't tracked. It's recommended you either stop before 8 hours,
+      or add the time after that on the
       <a href="/manual-tracking">manual tracking page</a>.
     </p>
 
