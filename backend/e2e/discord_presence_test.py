@@ -70,6 +70,20 @@ class TestDiscordPresence:
             f"Stopped playing 'Some Game' (ps5) after 240 seconds (stopped playing): stored in activity {activity.get_id()}",
         ]
 
+    def test_new_user_is_created_when_they_start_playing(self):
+        update([], T0)
+        assert User.get_or_none(User.discord_id == "1234") is None
+
+        update([Playing("Some Game", "ps5", T0)], T0 + minutes(1))
+
+        user = User.get(User.discord_id == "1234")
+        assert user.get_name() == "discordguy"
+        assert Activity.select().count() == 0
+        assert any(
+            "Created when Discord presence saw them playing" in h
+            for h in user.get_history()
+        )
+
     def test_switching_games(self):
         play([Playing("First", "ps5", T0)], 0, 29)
         update([Playing("Second", "ps5", T0 + minutes(30))], T0 + minutes(30))

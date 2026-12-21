@@ -155,6 +155,14 @@ def close(presence: DiscordPresence, ended: datetime.datetime, reason: str):
     )
 
 
+def create_user(discord_user_id: str, discord_user_name: str):
+    user, created = User.from_discord(discord_user_id, discord_user_name)
+    if created:
+        logger.info("Added new user %s %s to database", discord_user_id, user.name)
+        user.add_history(f"Created when {SOURCE} saw them playing")
+        user.save()
+
+
 def update(
     discord_user_id: str,
     discord_user_name: str,
@@ -193,6 +201,10 @@ def update(
             presence.discord_started = game.started
         presence.last_seen = now
         presence.save()
+
+    if new_games:
+        # so they're in now playing right away, not only once the session is stored
+        create_user(discord_user_id, discord_user_name)
 
     for game in new_games:
         logger.info(
