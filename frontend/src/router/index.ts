@@ -20,14 +20,23 @@ import AdminPage from "../views/AdminPage.vue";
 import SettingsPage from "../views/SettingsPage.vue";
 import { updateDocumentTitle } from "../utils.ts";
 
+// meta.onlyMe: the page follows the navbar's Everyone | Me toggle, which is only shown there
 const routes: RouteRecordRaw[] = [
   // Static pages
 
-  { path: "/", component: HomePage, meta: { title: "Home" } },
+  { path: "/", component: HomePage, meta: { onlyMe: true, title: "Home" } },
   // the news page was removed, old links go home
   { path: "/news", redirect: "/" },
-  { path: "/stats", component: StatsPage, meta: { title: "Stats" } },
-  { path: "/browse", component: BrowsePage, meta: { title: "Browse" } },
+  {
+    path: "/stats",
+    component: StatsPage,
+    meta: { onlyMe: true, title: "Stats" },
+  },
+  {
+    path: "/browse",
+    component: BrowsePage,
+    meta: { onlyMe: true, title: "Browse" },
+  },
   { path: "/help", component: HelpPage, meta: { title: "Help" } },
   {
     path: "/login",
@@ -37,11 +46,15 @@ const routes: RouteRecordRaw[] = [
   // the old name, still in bot messages and bookmarks
   { path: "/authenticate", redirect: "/login" },
   { path: "/users", component: UserListPage, meta: { title: "Users" } },
-  { path: "/games", component: GameListPage, meta: { title: "Games" } },
+  {
+    path: "/games",
+    component: GameListPage,
+    meta: { onlyMe: true, title: "Games" },
+  },
   {
     path: "/platforms",
     component: PlatformListPage,
-    meta: { title: "Platforms" },
+    meta: { onlyMe: true, title: "Platforms" },
   },
   {
     path: "/manual-tracking",
@@ -74,7 +87,7 @@ const routes: RouteRecordRaw[] = [
     path: "/game/:id",
     name: "GamePage",
     component: GamePage,
-    meta: { ownColors: true, title: "Game" },
+    meta: { ownColors: true, onlyMe: true, title: "Game" },
   },
   {
     path: "/game_igdb/:id",
@@ -86,7 +99,7 @@ const routes: RouteRecordRaw[] = [
     path: "/platform/:id",
     name: "PlatformPage",
     component: PlatformPage,
-    meta: { ownColors: true, title: "Platform" },
+    meta: { ownColors: true, onlyMe: true, title: "Platform" },
   },
   {
     path: "/user/:id/recap/:year",

@@ -11,13 +11,19 @@ import GameIds from "./Games/GameIds.vue";
 
 const props = defineProps<{
   game: GameWithStats;
-  /** stats including all child games, only for games with children */
-  familyStats?: GameWithStats["stats"];
+  /** the numbers to show instead of the game's own, like with its child games or one user's */
+  stats?: GameWithStats["stats"];
+  /** without the Users tile, for one user's numbers */
+  hideUsers?: boolean;
 }>();
 const parent = ref<Game>();
 
-// games with children show the combined numbers
-const stats = computed(() => props.familyStats ?? props.game.stats);
+const stats = computed(() => props.stats ?? props.game.stats);
+const counts = computed(() => {
+  const platforms = { label: "Platforms", value: stats.value.platform_count };
+  if (props.hideUsers) return [platforms];
+  return [{ label: "Users", value: stats.value.user_count }, platforms];
+});
 
 onMounted(async () => {
   if (props.game.parent_id) {
@@ -55,18 +61,11 @@ onMounted(async () => {
           />
         </div>
         <div class="col">
-          <InfoStatTiles
-            :stats="stats"
-            :counts="[
-              { label: 'Users', value: stats.user_count },
-              { label: 'Platforms', value: stats.platform_count },
-            ]"
-          />
+          <InfoStatTiles :stats="stats" :counts="counts" />
           <GameAliases :game="game" class="mt-2" />
         </div>
       </div>
     </div>
-    <!-- footer, so it's at the bottom when the card is stretched next to your stats -->
     <GameIds
       :game="game"
       class="card-footer border-0 bg-transparent pt-0 text-center small text-muted"

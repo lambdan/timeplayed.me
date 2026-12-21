@@ -19,7 +19,7 @@ const props = withDefaults(
     limit?: number;
     showExpand?: boolean;
     showDateRange?: boolean;
-    /** who's playing right now at the top, for the front page (it isn't filtered) */
+    /** who's playing right now at the top, for the front page (only filtered by user) */
     showPlaying?: boolean;
   }>(),
   {
@@ -163,7 +163,7 @@ onMounted(async () => {
       <!-- columns that would just repeat the page (like the game on a game page) are left out -->
       <table class="table table-sm table-hover table-responsive align-middle">
         <tbody v-if="showPlaying">
-          <PlayingNowRows ref="playingRows" />
+          <PlayingNowRows ref="playingRows" :user="user" />
         </tbody>
         <tbody
           :class="{ 'table-group-divider': showPlaying && playingRows?.count }"

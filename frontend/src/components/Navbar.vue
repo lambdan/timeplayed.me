@@ -1,9 +1,17 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { useRoute } from "vue-router";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import { useLiveActivity } from "../composables/useLiveActivity";
 import DiscordAvatar from "./DiscordAvatar.vue";
+import OnlyMeToggle from "./Misc/OnlyMeToggle.vue";
 
 const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
+// only on the pages that follow it (meta.onlyMe in the router)
+const route = useRoute();
+const showOnlyMe = computed(
+  () => !!authenticatedUser.value && !!route.meta.onlyMe,
+);
 // highlighted while a manual tracking session is running, so it isn't forgotten
 const { liveActivity } = useLiveActivity();
 </script>
@@ -12,6 +20,8 @@ const { liveActivity } = useLiveActivity();
   <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container">
       <a href="/" class="navbar-brand">timeplayed.me</a>
+      <!-- in the bar on phones, so it doesn't hide in the collapsed menu -->
+      <OnlyMeToggle v-if="showOnlyMe" class="d-lg-none ms-auto me-2" />
       <!-- green while a manual tracking session is running, like the button in the menu -->
       <button
         class="navbar-toggler"
@@ -71,8 +81,16 @@ const { liveActivity } = useLiveActivity();
           </li>
         </ul>
 
+        <!-- on phones it's in the bar instead, next to the menu button -->
+        <OnlyMeToggle v-if="showOnlyMe" class="d-none d-lg-flex ms-auto me-2" />
+
         <!-- a navbar-nav dropdown: on phones the menu opens inline in the collapsed navbar -->
-        <ul v-if="authenticatedUser" class="navbar-nav ms-lg-auto">
+        <!-- pushed right, unless the toggle already is -->
+        <ul
+          v-if="authenticatedUser"
+          class="navbar-nav"
+          :class="{ 'ms-lg-auto': !showOnlyMe }"
+        >
           <li class="nav-item dropdown">
             <button
               class="nav-link d-flex align-items-center gap-2 rounded-pill py-lg-0"

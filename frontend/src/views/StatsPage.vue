@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { GameWithStats, Totals, UserWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { formatDuration, iso8601Date } from "../utils";
@@ -18,8 +18,14 @@ import {
   type DaySeconds,
 } from "../utils.stats";
 import StatsChart from "../components/Charts/StatsChart.vue";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
+import { useOnlyMe } from "../composables/useOnlyMe";
 
 const HOUR = 3600;
+
+const { loadingAuthenticatedUser } = useAuthenticatedUser();
+// the navbar toggle: only the user's own playtime, without the per player numbers
+const { me } = useOnlyMe();
 
 const totals = ref<Totals>();
 const days = ref<DaySeconds[]>([]);
@@ -44,32 +50,61 @@ async function everything<T>(
   }
 }
 
-onMounted(() => {
-  TimeplayedAPI.getTotals().then((t) => {
-    totals.value = t;
-  });
-  TimeplayedAPI.getChartsPlaytimeByDay({}).then((byDay) => {
+// to ignore answers from before the toggle was switched
+let latest = 0;
+
+function load() {
+  const request = ++latest;
+  const user = me.value?.id;
+  totals.value = undefined;
+  daysLoaded.value = false;
+  usersLoaded.value = false;
+  gamesLoaded.value = false;
+
+  TimeplayedAPI.getTotals({ users: user ? String(user) : undefined }).then(
+    (t) => {
+      if (request !== latest) return;
+      totals.value = t;
+    },
+  );
+  TimeplayedAPI.getChartsPlaytimeByDay({ user }).then((byDay) => {
+    if (request !== latest) return;
     days.value = toDays(byDay);
     daysLoaded.value = true;
   });
-  everything((offset) =>
-    TimeplayedAPI.getUsersStats({ offset, limit: 100 }),
-  ).then((u) => {
-    users.value = u;
-    usersLoaded.value = true;
-  });
+  if (!user) {
+    everything((offset) =>
+      TimeplayedAPI.getUsersStats({ offset, limit: 100 }),
+    ).then((u) => {
+      if (request !== latest) return;
+      users.value = u;
+      usersLoaded.value = true;
+    });
+  }
+  // with a user, their first activity is when they started playing it
   everything((offset) =>
     TimeplayedAPI.getGamesStats({
       offset,
       limit: 100,
       sort: "id",
       order: "asc",
+      user,
     }),
   ).then((g) => {
+    if (request !== latest) return;
     games.value = g;
     gamesLoaded.value = true;
   });
-});
+}
+
+// waits for the logged in user, it may only want their own
+watch(
+  [me, loadingAuthenticatedUser],
+  () => {
+    if (!loadingAuthenticatedUser.value) load();
+  },
+  { immediate: true },
+);
 
 const months = computed(() => {
   if (days.value.length === 0) return [];
@@ -114,6 +149,8 @@ const daysPlayed = computed(
   () => days.value.filter((d) => d.seconds > 0).length,
 );
 
+const PER_PLAYER = ["Players", "Average per player"];
+
 /** the numbers at the top, label and value (undefined while loading) */
 const figures = computed(() => {
   const t = totals.value;
@@ -154,6 +191,10 @@ const figures = computed(() => {
         `${monthLabel(busiestMonth.value.month)} (${formatDuration(busiestMonth.value.seconds)})`,
     ],
   ];
+  // only one player with the toggle on Me
+  if (me.value) {
+    return out.filter(([label]) => !PER_PLAYER.includes(label));
+  }
   return out;
 });
 </script>
@@ -211,7 +252,7 @@ const figures = computed(() => {
         unit="hours"
       />
     </div>
-    <div class="col-lg-6">
+    <div v-if="!me" class="col-lg-6">
       <StatsChart
         title="New players per month"
         :loading="!daysLoaded || !usersLoaded"
@@ -223,7 +264,7 @@ const figures = computed(() => {
     </div>
     <div class="col-lg-6">
       <StatsChart
-        title="New games per month"
+        :title="me ? 'Games started per month' : 'New games per month'"
         :loading="!daysLoaded || !gamesLoaded"
         :labels="monthLabels"
         :values="newGamesPerMonth"

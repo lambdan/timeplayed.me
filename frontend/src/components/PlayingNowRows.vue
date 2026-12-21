@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import type { Playing } from "../api.models";
+import type { Playing, User } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { useLookups } from "../composables/useLookups";
 import DurationBadge from "./Badges/DurationBadge.vue";
@@ -13,6 +13,9 @@ import GameName from "./Games/GameName.vue";
 // all of them for now. if there are ever too many, bring back the limit and the
 // show more button (commented out below and in the template)
 // const props = withDefaults(defineProps<{ limit?: number }>(), { limit: 5 });
+
+// only their own, without the avatar column, like the activity rows under them
+const props = defineProps<{ user?: User }>();
 
 const REFRESH_MS = 30 * 1000;
 
@@ -30,7 +33,7 @@ const shown = computed(() => playing.value);
 async function load() {
   // also called by the table when a session was stored, so it's not in both
   try {
-    playing.value = await TimeplayedAPI.getPlaying();
+    playing.value = await TimeplayedAPI.getPlaying({ user: props.user?.id });
   } catch {
     // keep what's shown, try again next time
   }
@@ -54,7 +57,7 @@ onUnmounted(() => {
 <template>
   <!-- same columns as ActivityRow, so they line up in the recent activity table -->
   <tr v-for="p in shown" :key="`${p.user_id}|${p.game_id}|${p.platform_id}`">
-    <td style="width: 50px">
+    <td v-if="!user" style="width: 50px">
       <DiscordAvatar
         v-if="lookups.user(p.user_id)"
         :user="lookups.user(p.user_id)!"

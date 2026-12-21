@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import type { GameWithStats } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 import { formatDuration } from "../../utils";
@@ -40,6 +40,13 @@ function setExpanded(id: number, value: boolean) {
 }
 
 const error = ref(false);
+// one user's numbers have no Users column, it's always 1
+const oneUser = computed(() => !!props.filters?.user);
+// compact: rank, name, playtime. otherwise name, playtime, (users), last played
+const columns = computed(() => {
+  if (props.compact) return 3;
+  return oneUser.value ? 3 : 4;
+});
 
 onMounted(async () => {
   try {
@@ -96,13 +103,18 @@ function hasChildRows(game: GameWithStats) {
 
 <template>
   <tr v-if="loading">
-    <td :colspan="compact ? 3 : 4" class="text-center">
+    <td :colspan="columns" class="text-center">
       <div class="spinner-border spinner-border-sm" role="status"></div>
     </td>
   </tr>
   <tr v-else-if="error">
-    <td :colspan="compact ? 3 : 4" class="text-center text-body-secondary">
+    <td :colspan="columns" class="text-center text-body-secondary">
       Loading failed
+    </td>
+  </tr>
+  <tr v-else-if="games.length === 0 && depth === 0">
+    <td :colspan="columns" class="text-center text-body-secondary">
+      Not played
     </td>
   </tr>
   <template v-for="game in games" :key="game.id">
@@ -138,7 +150,7 @@ function hasChildRows(game: GameWithStats) {
         }}</span>
       </td>
       <template v-if="!compact">
-        <td class="text-end">
+        <td v-if="!oneUser" class="text-end">
           <span :class="{ 'opacity-50': expanded.has(game.id) }">{{
             game.stats.user_count
           }}</span>

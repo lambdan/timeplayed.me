@@ -7,9 +7,11 @@ import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import { useRecaps } from "../composables/useRecaps";
+import { useOnlyMe } from "../composables/useOnlyMe";
 
 const { announced, dismissAnnouncement } = useRecaps();
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
+const { me } = useOnlyMe();
 // date range for the top lists next to the activity card, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
@@ -78,11 +80,12 @@ const topReady = ref(false);
       </div>
     </div>
 
-    <!-- who's playing now and recent activity, and what's been played the most lately next to it -->
-    <div class="col-lg-8">
-      <RecentActivityCard :limit="25" showPlaying />
+    <!-- who's playing now and recent activity, and what's been played the most lately next to it.
+         waits for the logged in user, it may only want their own (the navbar toggle) -->
+    <div v-if="!loadingAuthenticatedUser" class="col-lg-8">
+      <RecentActivityCard :key="me?.id" :user="me" :limit="25" showPlaying />
     </div>
-    <div class="col-lg-4">
+    <div v-if="!loadingAuthenticatedUser" class="col-lg-4">
       <!-- one card, the picker applies to everything in it -->
       <div class="card">
         <h2 class="card-header">Most played</h2>
@@ -99,13 +102,20 @@ const topReady = ref(false);
             "
           />
           <template v-if="topReady">
-            <TopGamesList :after="topAfter" :before="topBefore" :limit="10" />
+            <TopGamesList
+              :user="me"
+              :after="topAfter"
+              :before="topBefore"
+              :limit="10"
+            />
             <TopPlatformsList
+              :user="me"
               :after="topAfter"
               :before="topBefore"
               :limit="10"
             />
             <TopPlayersCard
+              v-if="!me"
               :compact="true"
               :after="topAfter"
               :before="topBefore"

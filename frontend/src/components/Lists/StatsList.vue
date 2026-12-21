@@ -14,6 +14,8 @@ import GameName from "../Games/GameName.vue";
 import DiscordAvatar from "../DiscordAvatar.vue";
 import PlatformBadge from "../Badges/PlatformBadge.vue";
 import CalendarBasic from "../CalendarBasic.vue";
+import { useAuthenticatedUser } from "../../composables/useAuthenticatedUser";
+import { useOnlyMe } from "../../composables/useOnlyMe";
 
 // every game, user or platform with its stats. sort, range and search are in the url
 const props = defineProps<{
@@ -28,8 +30,8 @@ interface Row {
   activities: number;
   first?: number | null;
   last?: number | null;
-  /** the values of the kind's count columns */
-  counts: number[];
+  /** the values of the kind's count columns, by their sort */
+  counts: Record<string, number>;
   game?: GameWithStats;
   user?: UserWithStats;
   platform?: PlatformWithStats;
@@ -73,6 +75,15 @@ const CHILDREN_LABEL: Record<typeof props.kind, string> = {
   platforms: "Count child platforms in their parent",
 };
 
+const { loadingAuthenticatedUser } = useAuthenticatedUser();
+// the navbar toggle: games and platforms can be only the user's own, where Users is always 1
+const { me } = useOnlyMe();
+const countColumns = computed(() =>
+  COUNT_COLUMNS[props.kind].filter(
+    (c) => !(me.value && c.sort === "user_count"),
+  ),
+);
+
 const columns = computed<Column[]>(() => [
   { sort: "playtime", label: "Playtime" },
   {
@@ -80,7 +91,7 @@ const columns = computed<Column[]>(() => [
     label: "Activities",
     hide: "d-none d-sm-table-cell",
   },
-  ...COUNT_COLUMNS[props.kind],
+  ...countColumns.value,
   {
     sort: "first_activity",
     label: "First played",
@@ -189,6 +200,7 @@ async function fetchPage(offset: number): Promise<Row[]> {
   if (props.kind === "games") {
     const games = await TimeplayedAPI.getGamesStats({
       ...query,
+      user: me.value?.id,
       include_children: children.value,
     });
     return games.map((g) => ({
@@ -197,7 +209,10 @@ async function fetchPage(offset: number): Promise<Row[]> {
       activities: g.stats.activity_count,
       first: g.stats.first_activity,
       last: g.stats.last_activity,
-      counts: [g.stats.user_count, g.stats.platform_count],
+      counts: {
+        user_count: g.stats.user_count,
+        platform_count: g.stats.platform_count,
+      },
       game: g,
     }));
   }
@@ -209,12 +224,16 @@ async function fetchPage(offset: number): Promise<Row[]> {
       activities: u.stats.activity_count,
       first: u.stats.first_activity,
       last: u.stats.last_activity,
-      counts: [u.stats.game_count, u.stats.platform_count],
+      counts: {
+        game_count: u.stats.game_count,
+        platform_count: u.stats.platform_count,
+      },
       user: u,
     }));
   }
   const platforms = await TimeplayedAPI.getPlatformsStats({
     ...query,
+    user: me.value?.id,
     include_child_platforms: children.value,
   });
   return platforms.map((p) => ({
@@ -223,7 +242,10 @@ async function fetchPage(offset: number): Promise<Row[]> {
     activities: p.stats.activity_count,
     first: p.stats.first_activity,
     last: p.stats.last_activity,
-    counts: [p.stats.user_count, p.stats.game_count],
+    counts: {
+      user_count: p.stats.user_count,
+      game_count: p.stats.game_count,
+    },
     platform: p,
   }));
 }
@@ -240,9 +262,12 @@ async function load(more = false) {
   loading.value = false;
 }
 
-// waits for the pickers first range
-watch([sort, order, search, children, after, before, rangeReady], () => {
-  if (rangeReady.value) load();
+// waits for the pickers first range, and the logged in user (the toggle)
+watch([sort, order, search, children, after, before, rangeReady, me], () => {
+  if (rangeReady.value && !loadingAuthenticatedUser.value) load();
+});
+watch(loadingAuthenticatedUser, (loading) => {
+  if (!loading && rangeReady.value) load();
 });
 </script>
 
@@ -365,12 +390,12 @@ watch([sort, order, search, children, after, before, rangeReady], () => {
                 {{ row.activities }}
               </td>
               <td
-                v-for="(count, c) in row.counts"
-                :key="c"
+                v-for="c in countColumns"
+                :key="c.sort"
                 class="text-end"
-                :class="COUNT_COLUMNS[kind][c].hide"
+                :class="c.hide"
               >
-                {{ count }}
+                {{ row.counts[c.sort] }}
               </td>
               <td class="text-end text-nowrap d-none d-lg-table-cell">
                 <CalendarBasic v-if="row.first" :date="row.first" />

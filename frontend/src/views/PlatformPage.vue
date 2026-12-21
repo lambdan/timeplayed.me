@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import type { Platform, PlatformWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
@@ -8,7 +8,6 @@ import InfoStatTiles from "../components/Misc/InfoStatTiles.vue";
 import { platformIcon } from "../platformStyle";
 import { themeColor } from "../pageTheme";
 import { usePageColors } from "../composables/usePageColors";
-import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
@@ -17,9 +16,14 @@ import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import ChildPlatformsCard from "../components/Platforms/ChildPlatformsCard.vue";
 import { usePageTitle } from "../composables/usePageTitle";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
+import { useOnlyMe } from "../composables/useOnlyMe";
 
 const route = useRoute();
 const setTitle = usePageTitle();
+const { loadingAuthenticatedUser } = useAuthenticatedUser();
+// the navbar toggle: the activity, heatmap, charts and top lists can be only the user's own
+const { me } = useOnlyMe();
 const platform = ref<PlatformWithStats>();
 // stats including all child platforms, only fetched for platforms with children
 const familyStats = ref<PlatformWithStats["stats"]>();
@@ -28,7 +32,39 @@ const parent = ref<Platform>();
 const withChildren = computed(
   () => (platform.value?.children_ids.length ?? 0) > 0,
 );
-const stats = computed(() => familyStats.value ?? platform.value?.stats);
+// on Me the header shows the user's own numbers
+const myStats = ref<PlatformWithStats["stats"]>();
+watch(
+  [me, platform],
+  async () => {
+    if (!me.value || !platform.value || myStats.value) return;
+    // nothing instead of a 404 when they haven't played on it
+    const found = await TimeplayedAPI.getPlatformStatsMany(
+      [platform.value.id],
+      { user: me.value.id, include_child_platforms: withChildren.value },
+    );
+    myStats.value = found[0]?.stats ?? {
+      seconds: 0,
+      activity_count: 0,
+      user_count: 0,
+      game_count: 0,
+      first_activity: null,
+      last_activity: null,
+    };
+  },
+  { immediate: true },
+);
+// platforms with children show the combined numbers
+const stats = computed(() => {
+  if (me.value) return myStats.value;
+  return familyStats.value ?? platform.value?.stats;
+});
+const counts = computed(() => {
+  if (!stats.value) return [];
+  const games = { label: "Games", value: stats.value.game_count };
+  if (me.value) return [games];
+  return [games, { label: "Users", value: stats.value.user_count }];
+});
 // date range for the top lists next to recent activity, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
@@ -62,68 +98,59 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="!platform || !stats" class="text-center">
+  <!-- also waits for the logged in user, the lists may only want their own -->
+  <div
+    v-if="!platform || !stats || loadingAuthenticatedUser"
+    class="text-center"
+  >
     <div class="spinner-border" role="status"></div>
   </div>
 
   <template v-else>
     <div class="row g-4">
-      <!-- own row, so the info card is full width when the user's stats are hidden -->
       <div class="col-12">
-        <div class="row g-4">
-          <div class="col-lg">
-            <div class="card h-100">
-              <h1 class="card-header d-flex align-items-center gap-2">
-                <div class="me-auto">
-                  <i :class="['bi', platformIcon(platform)]"></i>
-                  {{ platform.display_name }}
-                  <span
-                    class="text-muted d-block"
-                    style="font-size: 0.5em"
-                    v-if="parent"
-                  >
-                    Counted in
-                    <a :href="'/platform/' + parent.id">{{
-                      parent.display_name
-                    }}</a>
-                  </span>
-                </div>
-                <AdminEditLink tab="platforms" :id="platform.id" />
-              </h1>
-              <div class="card-body">
-                <InfoStatTiles
-                  :stats="stats"
-                  :counts="[
-                    { label: 'Games', value: stats.game_count },
-                    { label: 'Users', value: stats.user_count },
-                  ]"
-                />
-              </div>
+        <div class="card">
+          <h1 class="card-header d-flex align-items-center gap-2">
+            <div class="me-auto">
+              <i :class="['bi', platformIcon(platform)]"></i>
+              {{ platform.display_name }}
+              <span
+                class="text-muted d-block"
+                style="font-size: 0.5em"
+                v-if="parent"
+              >
+                Counted in
+                <a :href="'/platform/' + parent.id">{{
+                  parent.display_name
+                }}</a>
+              </span>
             </div>
+            <AdminEditLink tab="platforms" :id="platform.id" />
+          </h1>
+          <div class="card-body">
+            <InfoStatTiles :stats="stats" :counts="counts" />
           </div>
-          <YourStatsCard
-            class="col-lg-4"
-            :platform="platform"
-            :includeChildren="withChildren"
-            :totalSeconds="stats.seconds"
-          />
         </div>
       </div>
 
       <div class="col-12">
         <PlaytimeHeatmap
+          :key="me?.id"
+          :user="me"
           :platform="platform"
           :includeChildPlatforms="withChildren"
         />
       </div>
 
       <div v-if="withChildren" class="col-12">
-        <ChildPlatformsCard :platform="platform" />
+        <ChildPlatformsCard :key="me?.id" :platform="platform" :user="me" />
       </div>
 
       <!-- recent activity, and what's played the most on it next to it -->
       <div class="col-lg-8">
         <RecentActivityCard
+          :key="me?.id"
+          :user="me"
           :platform="platform"
           :includeChildPlatforms="withChildren"
           :limit="20"
@@ -147,6 +174,7 @@ onMounted(async () => {
             />
             <template v-if="topReady">
               <TopGamesList
+                :user="me"
                 :platform="platform"
                 :includeChildPlatforms="withChildren"
                 :after="topAfter"
@@ -154,6 +182,7 @@ onMounted(async () => {
                 :limit="10"
               />
               <TopPlayersCard
+                v-if="!me"
                 :platform="platform"
                 :includeChildPlatforms="withChildren"
                 :compact="true"
@@ -167,6 +196,8 @@ onMounted(async () => {
       </div>
       <div class="col-12">
         <PlaytimeCharts
+          :key="me?.id"
+          :user="me"
           :platform="platform"
           :includeChildPlatforms="withChildren"
         />

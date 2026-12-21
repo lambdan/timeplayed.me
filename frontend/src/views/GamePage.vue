@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
 import { useRoute } from "vue-router";
 import GameInfoCard from "../components/GameInfoCard.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
-import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
@@ -13,16 +12,48 @@ import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
+import { useOnlyMe } from "../composables/useOnlyMe";
 import { themeColor } from "../pageTheme";
 import { usePageColors } from "../composables/usePageColors";
 
 const route = useRoute();
 const setTitle = usePageTitle();
+const { loadingAuthenticatedUser } = useAuthenticatedUser();
+// the navbar toggle: the activity, heatmap, charts and top lists can be only the user's own
+const { me } = useOnlyMe();
 const game = ref<GameWithStats>();
 // stats including all child games, only fetched for games with children
 const familyStats = ref<GameWithStats["stats"]>();
 // the whole page includes the child games
 const withChildren = computed(() => (game.value?.children_ids.length ?? 0) > 0);
+// on Me the header shows the user's own numbers
+const myStats = ref<GameWithStats["stats"]>();
+watch(
+  [me, game],
+  async () => {
+    if (!me.value || !game.value || myStats.value) return;
+    // nothing instead of a 404 when they haven't played it
+    const found = await TimeplayedAPI.getGameStatsMany([game.value.id], {
+      user: me.value.id,
+      include_children: withChildren.value,
+    });
+    myStats.value = found[0]?.stats ?? {
+      seconds: 0,
+      activity_count: 0,
+      user_count: 0,
+      platform_count: 0,
+      first_activity: null,
+      last_activity: null,
+    };
+  },
+  { immediate: true },
+);
+// games with children show the combined numbers
+const headerStats = computed(() => {
+  if (me.value) return myStats.value;
+  return familyStats.value ?? game.value?.stats;
+});
 // date range for the top lists next to recent activity, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
@@ -61,38 +92,31 @@ onMounted(async () => {
 </script>
 
 <template>
-  <template v-if="game">
+  <!-- waits for the logged in user, the lists may only want their own -->
+  <template v-if="game && headerStats && !loadingAuthenticatedUser">
     <div class="row g-4">
-      <!-- own row, so the info card is full width when the user's stats are hidden -->
       <div class="col-12">
-        <div class="row g-4">
-          <div class="col-lg">
-            <GameInfoCard
-              class="h-100"
-              :game="game"
-              :familyStats="familyStats"
-            />
-          </div>
-          <YourStatsCard
-            class="col-lg-4"
-            :game="game"
-            :includeChildren="withChildren"
-            :totalSeconds="(familyStats ?? game.stats).seconds"
-          />
-        </div>
+        <GameInfoCard :game="game" :stats="headerStats" :hideUsers="!!me" />
       </div>
 
       <div class="col-12">
-        <PlaytimeHeatmap :game="game" :includeChildren="withChildren" />
+        <PlaytimeHeatmap
+          :key="me?.id"
+          :user="me"
+          :game="game"
+          :includeChildren="withChildren"
+        />
       </div>
 
       <div v-if="game.children_ids.length > 0" class="col-12">
-        <ChildGamesCard :game="game" />
+        <ChildGamesCard :key="me?.id" :game="game" :user="me" />
       </div>
 
       <!-- recent activity, and who played it the most next to it -->
       <div class="col-lg-8">
         <RecentActivityCard
+          :key="me?.id"
+          :user="me"
           :game="game"
           :includeChildren="withChildren"
           :limit="10"
@@ -116,6 +140,7 @@ onMounted(async () => {
             />
             <template v-if="topReady">
               <TopPlayersCard
+                v-if="!me"
                 :game="game"
                 :includeChildren="withChildren"
                 :compact="true"
@@ -124,6 +149,7 @@ onMounted(async () => {
                 :limit="10"
               />
               <TopPlatformsList
+                :user="me"
                 :game="game"
                 :includeChildren="withChildren"
                 :after="topAfter"
@@ -135,7 +161,12 @@ onMounted(async () => {
         </div>
       </div>
       <div class="col-12">
-        <PlaytimeCharts :game="game" :includeChildren="withChildren" />
+        <PlaytimeCharts
+          :key="me?.id"
+          :user="me"
+          :game="game"
+          :includeChildren="withChildren"
+        />
       </div>
     </div>
   </template>
