@@ -37,9 +37,17 @@ function logoutCurrentSession() {
   <div class="mx-auto" style="max-width: 840px">
     <h1 class="mb-3">Log in</h1>
     <p>
-      Log in to track playtime manually, edit or delete your activities, and
-      change your settings.
+      Logging in is <strong>optional</strong>. Joining the
+      <a href="https://discord.gg/YyhX6KHE27">Discord server</a> is all it takes
+      to get your playtime tracked.
     </p>
+    <p class="mb-1">But if you log in, you can:</p>
+    <ul>
+      <li>Track playtime manually, live or afterwards</li>
+      <li>Edit or delete your activities</li>
+      <li>Show everyone's stats or just yours</li>
+      <li>Adjust settings and privacy</li>
+    </ul>
 
     <div v-if="authenticatedUser" class="alert alert-success mb-3">
       Signed in as
@@ -67,8 +75,8 @@ function logoutCurrentSession() {
       </div>
 
       <p class="text-secondary mt-3 mb-0">
-        Get a token by sending <code>!token</code> as a direct message to the
-        bot in Discord.
+        Get a token by sending <code>!token</code> as a
+        <strong>direct message to the bot</strong> in Discord.
       </p>
       <div v-if="authError" class="alert alert-danger mt-3 mb-0">
         {{ authError }}
