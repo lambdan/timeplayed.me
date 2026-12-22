@@ -5,9 +5,9 @@
     <h1 class="mb-3">Privacy</h1>
 
     <p>
-      Timeplayed is meant to track you, so it's not a great site for privacy.
-      That said, this is a hobby project, I don't want to be creepy, and it's
-      entirely
+      Timeplayed is meant to track your playtime, so it's not a great site for
+      privacy. That said, this is a hobby project, I don't want to be creepy,
+      and it's entirely
       <a href="https://github.com/lambdan/timeplayed.me">open source</a>, so you
       can check exactly what is tracked. In short:
     </p>
