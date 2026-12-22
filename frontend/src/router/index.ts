@@ -10,6 +10,7 @@ import GamePage from "../views/GamePage.vue";
 import PlatformPage from "../views/PlatformPage.vue";
 import YearRecapUser from "../views/YearRecapUser.vue";
 import HelpPage from "../views/HelpPage.vue";
+import PrivacyPage from "../views/PrivacyPage.vue";
 import StatsPage from "../views/StatsPage.vue";
 import BrowsePage from "../views/BrowsePage.vue";
 import ActivityPage from "../views/ActivityPage.vue";
@@ -38,6 +39,7 @@ const routes: RouteRecordRaw[] = [
     meta: { onlyMe: true, title: "Browse" },
   },
   { path: "/help", component: HelpPage, meta: { title: "Help" } },
+  { path: "/privacy", component: PrivacyPage, meta: { title: "Privacy" } },
   {
     path: "/login",
     component: LoginPage,

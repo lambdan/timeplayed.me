@@ -25,6 +25,7 @@ STATIC_PATHS = [
     "/stats",
     "/browse",
     "/help",
+    "/privacy",
 ]
 
 

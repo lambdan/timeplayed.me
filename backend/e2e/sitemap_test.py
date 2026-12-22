@@ -26,6 +26,7 @@ class TestSitemap:
         urls = sitemap_urls(api)
         assert "http://timeplayed.test/" in urls
         assert "http://timeplayed.test/help" in urls
+        assert "http://timeplayed.test/privacy" in urls
         # removed page
         assert "http://timeplayed.test/news" not in urls
 

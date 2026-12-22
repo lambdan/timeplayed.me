@@ -33,6 +33,10 @@ onMounted(async () => {
       <a style="text-decoration: none" class="text-muted" href="/api/docs"
         >backend {{ BACKEND_VERSION }}</a
       >
+      /
+      <RouterLink style="text-decoration: none" class="text-muted" to="/privacy"
+        >privacy</RouterLink
+      >
     </small>
   </footer>
 </template>
