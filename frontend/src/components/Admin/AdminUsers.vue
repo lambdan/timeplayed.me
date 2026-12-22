@@ -19,6 +19,26 @@ import { useAuthenticatedUser } from "../../composables/useAuthenticatedUser";
 
 const PAGE_SIZE = 100;
 
+// listed in this order, so the default ones line up from row to row
+const PERMISSION_BADGES: Record<string, string> = {
+  commands: "text-bg-primary",
+  manual_activity: "text-bg-success",
+  discord_tracking: "text-white",
+  admin: "text-bg-danger",
+  quarantined: "text-bg-warning",
+  developer: "text-bg-dark",
+};
+const DISCORD_BLURPLE = "#5865F2";
+const badgeOrder = Object.keys(PERMISSION_BADGES);
+
+function sortedPermissions(permissions: string[]) {
+  const rank = (p: string) =>
+    badgeOrder.includes(p) ? badgeOrder.indexOf(p) : badgeOrder.length;
+  return [...permissions].sort(
+    (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+  );
+}
+
 const route = useRoute();
 const router = useRouter();
 const { logoutSession } = useAuthenticatedUser();
@@ -625,10 +645,15 @@ onMounted(async () => {
             <td class="d-none d-md-table-cell">{{ u.discord_id ?? "-" }}</td>
             <td class="d-none d-sm-table-cell">
               <span
-                v-for="p in u.permissions"
+                v-for="p in sortedPermissions(u.permissions)"
                 :key="p"
                 class="badge me-1"
-                :class="p === 'admin' ? 'text-bg-danger' : 'text-bg-secondary'"
+                :class="PERMISSION_BADGES[p] ?? 'text-bg-secondary'"
+                :style="
+                  p === 'discord_tracking'
+                    ? { backgroundColor: DISCORD_BLURPLE }
+                    : {}
+                "
                 >{{ p }}</span
               >
             </td>
