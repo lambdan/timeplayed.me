@@ -29,6 +29,7 @@ const LAST_GAME_KEY = "mt-last-game";
 const LAST_PLATFORM_KEY = "mt-last-platform";
 const PREVIOUS_GAMES_KEY = "mt-previousGames";
 const MODE_KEY = "mt-mode";
+const NOTICE_DISMISSED_KEY = "mt-add-notice-dismissed";
 const MAX_PREVIOUS_GAMES = 10;
 
 interface PreviousGame {
@@ -85,6 +86,12 @@ const busy = ref(false);
 const error = ref("");
 const mode = ref<Mode>(readStorage(MODE_KEY) === "add" ? "add" : "start");
 watch(mode, (m) => writeStorage(MODE_KEY, m));
+
+const noticeDismissed = ref(readStorage(NOTICE_DISMISSED_KEY) === "1");
+function dismissNotice() {
+  noticeDismissed.value = true;
+  writeStorage(NOTICE_DISMISSED_KEY, "1");
+}
 
 const platforms = ref<Platform[]>([]);
 const platformId = ref<number>();
@@ -493,6 +500,21 @@ watch(
           <label class="btn btn-outline-primary" for="mode-add"
             ><i class="bi bi-stopwatch"></i> Add played time</label
           >
+        </div>
+
+        <div
+          v-if="mode === 'add' && !noticeDismissed"
+          class="alert alert-warning alert-dismissible"
+        >
+          Manually adding time is only intended for situations where you
+          couldn't track otherwise (you were offline, etc). If you use it to
+          spam or inflate your playtime, you may lose the privilege to use it.
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close"
+            @click="dismissNotice"
+          ></button>
         </div>
 
         <div class="mb-3 position-relative">
