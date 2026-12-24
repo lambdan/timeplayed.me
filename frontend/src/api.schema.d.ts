@@ -278,7 +278,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Stop Live Activity */
+        /**
+         * Stop Live Activity
+         * @description Stop and save it. If it's longer than 8 hours only the first 8 are saved
+         */
         post: operations["stop_live_activity_activity_live_stop_post"];
         delete?: never;
         options?: never;
@@ -983,7 +986,7 @@ export interface components {
         API_PostActivity: {
             /**
              * Seconds
-             * @description Length of the activity in seconds, at most 24 hours. It ends now
+             * @description Length of the activity in seconds, at most 8 hours. It ends now
              */
             seconds: number;
             /**
