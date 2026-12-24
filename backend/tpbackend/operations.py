@@ -75,6 +75,27 @@ def get_overlapping_games(
     return games
 
 
+def get_same_game_activities(
+    user: User,
+    game: Game,
+    started: datetime.datetime,
+    ended: datetime.datetime,
+) -> list[Activity]:
+    """
+    The user's activities of the game between started and ended, on any platform.
+    Hidden ones are left out
+    """
+    candidates = Activity.select().where(
+        (Activity.user == user)
+        & (Activity.game == game)
+        & (Activity.hidden == False)  # noqa: E712
+        & (Activity.timestamp > started)
+    )
+    return [
+        cast(Activity, a) for a in candidates if cast(Activity, a).get_started() < ended
+    ]
+
+
 def get_ancestors(game: Game) -> list[Game]:
     """parent, grandparent and so on"""
     ancestors = []
@@ -292,6 +313,14 @@ def merge_into(
         keep.save()
 
 
+def resolve_pc_platform(user: User, platform: Platform) -> Platform:
+    """'pc' (unknown OS) becomes the user's pc_platform, others stay as they are"""
+    if platform.get_abbreviation() != "pc":
+        return platform
+    resolved, _ = Platform.get_or_create(abbreviation=user.get_pc_platform())
+    return resolved
+
+
 def add_session(
     user: User,
     game: Game,
@@ -312,11 +341,7 @@ def add_session(
         )
 
     try:
-        if platform.get_abbreviation() == "pc":
-            platform, created = Platform.get_or_create(
-                abbreviation=user.get_pc_platform()
-            )
-
+        platform = resolve_pc_platform(user, platform)
         platform = Platform_or_none(platform.id)  # type: ignore
         if not platform:
             raise Exception("Platform is None somehow... this shouldnt be possible")

@@ -16,9 +16,15 @@ from tpbackend.api.responses import (
     service_unavailable,
 )
 from tpbackend.game.select import GameSelect
-from tpbackend.globals import MAXIMUM_ADDED_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
+from tpbackend.globals import MAXIMUM_MANUAL_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
 from tpbackend.igdb.controller import get_or_create_game
-from tpbackend.operations import add_session, get_overlapping_games
+from tpbackend.operations import (
+    add_session,
+    get_overlapping_games,
+    get_same_game_activities,
+    resolve_pc_platform,
+)
+from tpbackend.platform.utils import display_name
 from tpbackend.storage import (
     Activity,
     LiveActivity,
@@ -39,8 +45,8 @@ def add_through_api(user: User, data: API_PostActivity) -> API_Activity:
         return bad_request(
             f"Activity not long enough (minimum is {MINIMUM_SESSION_LENGTH} seconds)"
         )
-    if data.seconds > MAXIMUM_ADDED_SESSION_LENGTH:
-        return bad_request("Activity too long (maximum is 24 hours)")
+    if data.seconds > MAXIMUM_MANUAL_SESSION_LENGTH:
+        return bad_request("Activity too long (maximum is 8 hours)")
 
     game = None
     if data.game_id:
@@ -64,10 +70,17 @@ def add_through_api(user: User, data: API_PostActivity) -> API_Activity:
     platform = Platform_or_none(data.platform_id)
     if not platform:
         return not_found("Platform not found")
+    platform = resolve_pc_platform(user, platform)
 
-    # at most two games at once
     ended = now()
     started = ended - datetime.timedelta(seconds=data.seconds)
+    # on the same platform they're merged instead
+    for activity in get_same_game_activities(user, game, started, ended):
+        if activity.get_platform() != platform:
+            return bad_request(
+                f"You already have activity for this game at that time, on {display_name(activity.get_platform())}"
+            )
+    # at most two games at once
     if len(get_overlapping_games(user, started, ended, exclude=game)) >= 2:
         return bad_request("Activity overlaps two other games")
 
@@ -134,6 +147,8 @@ def patch_through_api(
 
     changed = False
     if game and game.get_id() != act.get_game().get_id():
+        if get_same_game_activities(user, game, act.get_started(), act.get_ended()):
+            return bad_request("You already have activity for that game at that time")
         act.set_game(game)
         changed = True
     if platform and platform.get_id() != act.get_platform().get_id():
@@ -164,15 +179,17 @@ def stop_live_activity_through_api(user: User) -> API_Activity:
     if not act:
         return not_found("No live activity found")
 
+    # a longer one was likely forgotten, so the start is what's kept
     started = act.get_started_datetime()
-    duration = now() - started
-    seconds = int(duration.total_seconds())
+    seconds = int((now() - started).total_seconds())
+    seconds = min(seconds, MAXIMUM_MANUAL_SESSION_LENGTH)
 
     result = add_session(
         user=user,
         platform=act.get_platform(),
         game=act.get_game(),
         seconds=seconds,
+        timestamp=started + datetime.timedelta(seconds=seconds),
     )
 
     sesh = result[0]

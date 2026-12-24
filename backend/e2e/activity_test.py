@@ -3,7 +3,9 @@ import datetime
 
 from tpbackend import utils2
 from tpbackend.operations import add_session
-from tpbackend.storage import Activity, Platform
+from tpbackend.storage import Activity, LiveActivity, Platform
+
+HOUR = 60 * 60
 
 
 @pytest.fixture
@@ -83,25 +85,62 @@ class TestAddActivity:
         )
         assert r.status_code == 422
 
-    def test_at_most_24_hours(self, make_user, make_game, platform_id):
+    def test_at_most_8_hours(self, make_user, make_game, platform_id):
+        _, client = make_user()
+        body = {"platform_id": platform_id, "game_id": make_game().get_id()}
+        r = client.post("/activity", json={**body, "seconds": 8 * HOUR + 1})
+        assert r.status_code == 400
+        assert Activity.select().count() == 0
+        r = client.post("/activity", json={**body, "seconds": 8 * HOUR})
+        assert r.status_code == 200, r.text
+
+    def test_same_game_on_another_platform(self, make_user, make_game, make_platform):
         _, client = make_user()
         game = make_game()
-        day = 24 * 60 * 60
+        ps5 = make_platform("ps5", name="PlayStation 5")
+        body = {"game_id": game.get_id(), "seconds": HOUR}
+        r = client.post("/activity", json={**body, "platform_id": ps5.get_id()})
+        assert r.status_code == 200, r.text
+
+        switch = make_platform("switch")
+        r = client.post("/activity", json={**body, "platform_id": switch.get_id()})
+        assert r.status_code == 400
+        assert "PlayStation 5" in r.json()["detail"]
+        assert Activity.select().count() == 1
+
+    def test_same_game_on_another_platform_earlier(
+        self, make_user, make_game, make_platform
+    ):
+        user, client = make_user()
+        game = make_game()
+        _, err = add_session(
+            user=user,
+            game=game,
+            seconds=HOUR,
+            platform=make_platform("ps5"),
+            timestamp=utils2.now() - datetime.timedelta(hours=2),
+        )
+        assert err is None
         r = client.post(
             "/activity",
             json={
-                "platform_id": platform_id,
                 "game_id": game.get_id(),
-                "seconds": day + 1,
+                "platform_id": make_platform("switch").get_id(),
+                "seconds": HOUR,
             },
         )
-        assert r.status_code == 400
-        assert Activity.select().count() == 0
-        r = client.post(
-            "/activity",
-            json={"platform_id": platform_id, "game_id": game.get_id(), "seconds": day},
-        )
         assert r.status_code == 200, r.text
+
+    def test_pc_is_the_users_pc_platform(self, make_user, make_game, make_platform):
+        """adding on 'pc' ends up on linux, so it merges instead of being refused"""
+        _, client = make_user(pc_platform="linux")
+        body = {"game_id": make_game().get_id(), "seconds": HOUR}
+        for platform in [make_platform("linux"), make_platform("pc")]:
+            r = client.post(
+                "/activity", json={**body, "platform_id": platform.get_id()}
+            )
+            assert r.status_code == 200, r.text
+        assert Activity.select().count() == 1
 
     def test_at_most_two_games_at_once(self, make_user, make_game, platform_id):
         user, client = make_user()
@@ -342,6 +381,19 @@ class TestLiveActivity:
         assert r.status_code == 200, r.text
         assert r.json()["game_id"] == game.get_id()
         assert client.get("/activity/live").status_code == 404
+
+    def test_only_the_first_8_hours_are_saved(self, make_user, make_game, platform_id):
+        user, client = make_user()
+        live = LiveActivity.create(
+            user=user,
+            game=make_game(),
+            platform=platform_id,
+            started=utils2.now() - datetime.timedelta(days=3),
+        )
+        r = client.post("/activity/live/stop")
+        assert r.status_code == 200, r.text
+        assert r.json()["seconds"] == 8 * HOUR
+        assert r.json()["started"] == live.get_started_timestamp()
 
 
 class TestManualActivityPermission:

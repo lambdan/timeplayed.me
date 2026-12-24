@@ -136,6 +136,34 @@ class TestPatchActivityGame:
         assert r.status_code == 404
         assert Activity.get_by_id(activity.get_id()).get_game() == old
 
+    def test_already_playing_that_game(self, make_user, make_game, make_platform):
+        """otherwise adding and changing the game over and over would stack up playtime"""
+        user, client = make_user()
+        old = make_game("Old")
+        new = make_game("New")
+        ps5 = make_platform("ps5")
+        make_activity(user, new, make_platform("switch"))
+        activity = make_activity(user, old, ps5)
+
+        r = client.patch(
+            f"/activity/{activity.get_id()}", json={"game_id": new.get_id()}
+        )
+        assert r.status_code == 400
+        assert Activity.get_by_id(activity.get_id()).get_game() == old
+
+    def test_someone_else_playing_that_game(self, make_user, make_game, make_platform):
+        user, client = make_user()
+        other, _ = make_user("other")
+        new = make_game("New")
+        ps5 = make_platform("ps5")
+        make_activity(other, new, ps5)
+        activity = make_activity(user, make_game("Old"), ps5)
+
+        r = client.patch(
+            f"/activity/{activity.get_id()}", json={"game_id": new.get_id()}
+        )
+        assert r.status_code == 200, r.text
+
     def test_hidden_game(self, make_user, make_game, make_platform):
         user, client = make_user()
         activity = make_activity(user, make_game(), make_platform())

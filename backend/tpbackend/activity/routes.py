@@ -177,6 +177,7 @@ def start_live_activity(
     tags=["activities", "authenticated", "live"],
 )
 def stop_live_activity(user: ManualActivityUser) -> API_Activity:
+    """Stop and save it. If it's longer than 8 hours only the first 8 are saved"""
     return stop_live_activity_through_api(user=user)
 
 
