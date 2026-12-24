@@ -16,12 +16,13 @@ from tpbackend.api.responses import (
     service_unavailable,
 )
 from tpbackend.game.select import GameSelect
-from tpbackend.globals import MAXIMUM_ADDED_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
+from tpbackend.globals import MINIMUM_SESSION_LENGTH
 from tpbackend.igdb.controller import get_or_create_game
 from tpbackend.operations import (
     add_session,
     get_overlapping_games,
     get_same_game_activities,
+    is_too_long,
     resolve_pc_platform,
 )
 from tpbackend.platform.utils import display_name
@@ -45,8 +46,8 @@ def add_through_api(user: User, data: API_PostActivity) -> API_Activity:
         return bad_request(
             f"Activity not long enough (minimum is {MINIMUM_SESSION_LENGTH} seconds)"
         )
-    if data.seconds > MAXIMUM_ADDED_SESSION_LENGTH:
-        return bad_request("Activity too long (maximum is 8 hours)")
+    if is_too_long(user, data.seconds):
+        return bad_request("Activity too long (maximum is 16 hours)")
 
     game = None
     if data.game_id:

@@ -85,13 +85,20 @@ class TestAddActivity:
         )
         assert r.status_code == 422
 
-    def test_at_most_8_hours(self, make_user, make_game, platform_id):
+    def test_long_sessions_permission(self, make_user, make_game, platform_id):
+        _, client = make_user(permissions=["manual_activity", "long_sessions"])
+        body = {"platform_id": platform_id, "game_id": make_game().get_id()}
+        r = client.post("/activity", json={**body, "seconds": 20 * HOUR})
+        assert r.status_code == 200, r.text
+        assert r.json()["seconds"] == 20 * HOUR
+
+    def test_at_most_16_hours(self, make_user, make_game, platform_id):
         _, client = make_user()
         body = {"platform_id": platform_id, "game_id": make_game().get_id()}
-        r = client.post("/activity", json={**body, "seconds": 8 * HOUR + 1})
+        r = client.post("/activity", json={**body, "seconds": 16 * HOUR + 1})
         assert r.status_code == 400
         assert Activity.select().count() == 0
-        r = client.post("/activity", json={**body, "seconds": 8 * HOUR})
+        r = client.post("/activity", json={**body, "seconds": 16 * HOUR})
         assert r.status_code == 200, r.text
 
     def test_same_game_on_another_platform(self, make_user, make_game, make_platform):

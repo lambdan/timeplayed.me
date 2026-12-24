@@ -22,11 +22,9 @@ def timeplayed_url() -> str:
 
 
 MINIMUM_SESSION_LENGTH = int(os.environ.get("MINIMUM_SESSION_LENGTH", "0"))
-# longest an activity can be, from Discord or live. A longer one was likely left open, so
-# only its start is kept
+# longest an activity can be, unless the user has long_sessions. A longer one from Discord
+# or live was likely left open, so only its start is kept. POST /activity refuses them
 MAXIMUM_SESSION_LENGTH = 16 * 60 * 60
-# longest session POST /activity takes, against inflating playtime
-MAXIMUM_ADDED_SESSION_LENGTH = 8 * 60 * 60
 
 # integrations, enabled by providing their credentials
 DISCORD_TOKEN = os.environ.get("DISCORD_TOKEN", "")

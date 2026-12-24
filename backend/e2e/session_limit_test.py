@@ -17,7 +17,10 @@ def play(make_user, make_game, make_platform):
     game = make_game()
     platform = make_platform()
 
-    def _play(started: float, ended: float) -> Activity:
+    def _play(started: float, ended: float, permission: str = "") -> Activity:
+        if permission:
+            user.add_permission(permission)
+            user.save()
         activity, err = add_session(
             user=user,
             game=game,
@@ -69,3 +72,10 @@ class TestSessionLimit:
         play(0, 12)
         play(10, 20)
         assert stored() == [(0, 16)]
+
+    def test_long_sessions_permission(self, play):
+        play(0, 40, permission="long_sessions")
+        assert stored() == [(0, 40)]
+        # merged ones aren't cut either
+        play(39, 50)
+        assert stored() == [(0, 50)]

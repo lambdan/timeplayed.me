@@ -16,6 +16,7 @@ from .storage import (
 )
 from tpbackend.game.select import GameSelect
 from tpbackend.globals import MAXIMUM_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
+from tpbackend.permissions import Permission
 
 logger = logging.getLogger("operations")
 
@@ -313,8 +314,17 @@ def merge_into(
         keep.save()
 
 
+def is_too_long(user: User, seconds: int) -> bool:
+    return seconds > MAXIMUM_SESSION_LENGTH and not user.has_permission(
+        Permission.LONG_SESSIONS
+    )
+
+
 def find_too_long_activities() -> list[Activity]:
-    """longest first. Hidden ones are left out, they aren't playtime"""
+    """
+    longest first. Left out: users with long_sessions, and hidden ones since they aren't
+    playtime
+    """
     query = (
         Activity.select()
         .where(
@@ -323,15 +333,16 @@ def find_too_long_activities() -> list[Activity]:
         )
         .order_by(Activity.seconds.desc(), Activity.id.desc())
     )
-    return [cast(Activity, a) for a in query]
+    activities = [cast(Activity, a) for a in query]
+    return [a for a in activities if is_too_long(a.get_user(), a.get_seconds())]
 
 
 def cut_too_long(activity: Activity):
     """
-    Keeps the first MAXIMUM_SESSION_LENGTH of an activity that's longer than that. What
-    it was before is in its history
+    Keeps the first MAXIMUM_SESSION_LENGTH of an activity that's longer than that, unless
+    the user has long_sessions. What it was before is in its history
     """
-    if activity.get_seconds() <= MAXIMUM_SESSION_LENGTH:
+    if not is_too_long(activity.get_user(), activity.get_seconds()):
         return
     started = activity.get_started()
     activity.add_history(f"Too long, cut to {MAXIMUM_SESSION_LENGTH} seconds")
@@ -358,7 +369,8 @@ def add_session(
     """
     Adds a new session to the database. If it overlaps existing activities, the longest
     of those is extended to cover all of them instead, and the others are merged into it.
-    Only the first MAXIMUM_SESSION_LENGTH is kept, of the session and of what it's merged into.
+    Only the first MAXIMUM_SESSION_LENGTH is kept, of the session and of what it's merged into,
+    unless the user has long_sessions.
     Then parent/child game overlaps are trimmed (see trim_family_overlaps), so the
     returned activity can be the child game's, if this session was all covered by one.
     Returns a tuple of (Activity, None) on success, or (None, Exception) on failure.
@@ -380,7 +392,7 @@ def add_session(
         started = timestamp - datetime.timedelta(seconds=seconds)
         # before looking for overlaps, or it would swallow sessions from after the cut
         full_seconds = seconds
-        if seconds > MAXIMUM_SESSION_LENGTH:
+        if is_too_long(user, seconds):
             seconds = MAXIMUM_SESSION_LENGTH
             timestamp = started + datetime.timedelta(seconds=seconds)
         overlapping_activities = get_overlapping_activities(

@@ -408,6 +408,8 @@ class TestAdminActivities:
         longest = add_activity(user, game, pc, seconds=50 * hour, ended=ended)
         add_activity(user, game, pc, seconds=16 * hour, ended=ended)
         add_activity(user, game, pc, seconds=30 * hour, ended=ended, hidden=True)
+        allowed, _ = make_user(name="allowed", permissions=["long_sessions"])
+        kept = add_activity(allowed, game, pc, seconds=30 * hour, ended=ended)
 
         _, bob = make_user(name="bob")
         assert bob.get("/admin/activities/too-long").status_code == 403
@@ -422,6 +424,7 @@ class TestAdminActivities:
         assert r.json() == {"cut": 2, "seconds": (4 + 34) * hour}
         assert client.get("/admin/activities/too-long").json() == []
 
+        assert Activity.get_by_id(kept.get_id()).get_seconds() == 30 * hour
         cut = Activity.get_by_id(long.get_id())
         assert cut.get_seconds() == 16 * hour
         assert cut.get_started() == long.get_started()

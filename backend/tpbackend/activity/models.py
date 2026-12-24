@@ -101,7 +101,7 @@ class Total(BaseTotals):
 
 class API_PostActivity(BaseModel):
     seconds: int = Field(
-        description="Length of the activity in seconds, at most 8 hours. It ends now",
+        description="Length of the activity in seconds, at most 16 hours (unless you have the long_sessions permission). It ends now",
         gt=0,
     )
     game_id: int | None = Field(

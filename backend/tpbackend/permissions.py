@@ -12,6 +12,7 @@ class Permission(StrEnum):
     FORCE_USERNAME = "force_username"
     HIDE_AVATAR = "hide_avatar"
     HIDE_PLAYING = "hide_playing"
+    LONG_SESSIONS = "long_sessions"
     MANUAL_ACTIVITY = "manual_activity"
     PRIVATE = "private"
     QUARANTINED = "quarantined"
@@ -27,6 +28,7 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.FORCE_USERNAME: "Shown by username instead of Discord display name (offensive display names etc)",
     Permission.HIDE_AVATAR: "Discord avatar replaced with the default one (offensive avatars etc)",
     Permission.HIDE_PLAYING: "Left out of now playing",
+    Permission.LONG_SESSIONS: "Activities can be longer than 16 hours, manually added ones too",
     Permission.MANUAL_ACTIVITY: "Can add activity and change its game or platform (manual tracking page, activity page, API)",
     Permission.PRIVATE: "Left out of everything public, only the user sees their own user page",
     Permission.QUARANTINED: "Left out of everything public like private, apart from the user's own private setting (bogus stats etc)",
