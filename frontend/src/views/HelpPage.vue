@@ -20,7 +20,7 @@
             >
           </li>
           <li>
-            <a href="#session-limit">How long can a session be?</a>
+            <a href="#session-limit">What are the rules for tracked time?</a>
           </li>
           <li>
             <a href="#game-not-showing"
@@ -101,13 +101,41 @@
       <a href="/manual-tracking">manual tracking page</a>.
     </p>
 
-    <h5 id="session-limit" class="mt-4">How long can a session be?</h5>
+    <h5 id="session-limit" class="mt-4">
+      What are the rules for tracked time?
+    </h5>
     <p>
-      At most 16 hours. If a game is left running for longer than that, only the
-      first 16 hours are stored. Time you add yourself on the
-      <a href="/manual-tracking">manual tracking page</a> can be at most 8 hours
-      per session.
+      To avoid a
+      <a
+        href="https://stereogum.com/2503537/last-fm-deleted-all-the-bots-and-the-bts-army-is-pissed/news"
+        >BTS Last.fm situation</a
+      >
+      some rules are in place:
     </p>
+    <ul>
+      <li>A session can be at most 16 hours long</li>
+      <li>
+        Manually added time can be at most 8 hours
+        <ul>
+          <li>
+            Manually adding is intended for adding playtime in a situation you
+            were offline, such as on an airplane. It is not meant to backfill
+            your playtime.
+          </li>
+        </ul>
+      </li>
+      <li>
+        You can't manually add time that overlaps two other games
+        <ul>
+          <li>In other words: you can only play two games at once</li>
+        </ul>
+      </li>
+      <li>Overlapping activities of the same game and platform are merged</li>
+      <li>
+        An admin may "quarantine" you if your stats don't seem plausible,
+        meaning you will be excluded from sitewide stats
+      </li>
+    </ul>
 
     <h5 id="game-not-showing" class="mt-4">
       I played a game, but it doesn't show up?
