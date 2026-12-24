@@ -1,6 +1,6 @@
 import datetime
 import logging
-from typing import cast
+from typing import Literal, cast
 
 from fastapi import APIRouter
 
@@ -55,7 +55,9 @@ def get_activities(
     user=query_id("user"),
     game=query_id("game"),
     platform=query_id("platform"),
+    sort: Literal["timestamp", "seconds"] = "timestamp",
 ) -> list[Admin_Activity]:
+    """newest first, or longest first"""
     query = ActivityQuery.base(include_hidden=True)
     if user is not None:
         query = ActivityQuery.user(query, user)
@@ -63,7 +65,11 @@ def get_activities(
         query = ActivityQuery.game(query, game)
     if platform is not None:
         query = ActivityQuery.platform(query, platform)
-    query = ActivityQuery.apply_sort(query, "timestamp", "desc")
+    if sort == "seconds":
+        # many have the same length, id keeps the pages from overlapping
+        query = query.order_by(Activity.seconds.desc(), Activity.id.desc())
+    else:
+        query = ActivityQuery.apply_sort(query, "timestamp", "desc")
     query = query.offset(max(0, int(offset))).limit(clamp(int(limit), 1, 100))
     return [Admin_Activity.from_activity(a) for a in query]
 

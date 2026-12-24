@@ -299,6 +299,29 @@ class TestAdminActivities:
         assert len(r.json()) == 1
         assert r.json()[0]["hidden"] is True
 
+    def test_sort(self, admin, make_game, make_platform):
+        user, client = admin
+        game = make_game()
+        platform = make_platform()
+        now = datetime.datetime.now(UTC)
+        # newest first
+        ids = [
+            add_activity(
+                user, game, platform, seconds, now - datetime.timedelta(days=days)
+            ).get_id()
+            for days, seconds in enumerate([60, 7200, 60, 3600])
+        ]
+
+        def listed(query=""):
+            r = client.get(f"/admin/activities?limit=2{query}")
+            assert r.status_code == 200, r.text
+            return [a["id"] for a in r.json()]
+
+        assert listed() == ids[:2]
+        assert listed("&sort=seconds") == [ids[1], ids[3]]
+        assert listed("&sort=seconds&offset=2") == [ids[2], ids[0]]
+        assert client.get("/admin/activities?sort=nope").status_code == 422
+
     def test_patch(self, admin, make_user, make_game, make_platform):
         _, client = admin
         bob, _ = make_user(name="bob")
