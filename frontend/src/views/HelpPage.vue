@@ -70,7 +70,7 @@
         <ul>
           <li>
             If you do actually play longer than that, you can ask an admin to
-            review and remove the limit for you
+            review and remove the limit for you. Also consider sleeping more.
           </li>
         </ul>
       </li>
