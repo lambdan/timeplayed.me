@@ -356,6 +356,17 @@ export class AdminAPI {
     return request<AdminFamilyOverlap[]>("GET", "/activities/family-overlaps");
   }
 
+  static getTooLong() {
+    return request<AdminActivity[]>("GET", "/activities/too-long");
+  }
+
+  static cutTooLong() {
+    return request<{ cut: number; seconds: number }>(
+      "POST",
+      "/activities/too-long/cut",
+    );
+  }
+
   static trimFamilyOverlaps() {
     return request<{ trimmed: number; seconds: number }>(
       "POST",

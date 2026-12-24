@@ -20,6 +20,9 @@
             >
           </li>
           <li>
+            <a href="#session-limit">How long can a session be?</a>
+          </li>
+          <li>
             <a href="#game-not-showing"
               >I played a game, but it doesn't show up?</a
             >
@@ -96,6 +99,14 @@
       after that isn't tracked. It's recommended you either stop before 8 hours,
       or add the time after that on the
       <a href="/manual-tracking">manual tracking page</a>.
+    </p>
+
+    <h5 id="session-limit" class="mt-4">How long can a session be?</h5>
+    <p>
+      At most 16 hours. If a game is left running for longer than that, only the
+      first 16 hours are stored. Time you add yourself on the
+      <a href="/manual-tracking">manual tracking page</a> can be at most 8 hours
+      per session.
     </p>
 
     <h5 id="game-not-showing" class="mt-4">

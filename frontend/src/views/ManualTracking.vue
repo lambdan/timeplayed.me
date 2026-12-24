@@ -20,9 +20,11 @@ import { useLiveActivity } from "../composables/useLiveActivity";
 
 // shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
 const MIN_SECONDS = 30;
-// the backend refuses to add longer ones, and only saves this much of a live one
-const MAX_HOURS = 8;
-const MAX_SECONDS = MAX_HOURS * 60 * 60;
+// the backend refuses to add longer ones
+const MAX_ADD_HOURS = 8;
+const MAX_ADD_SECONDS = MAX_ADD_HOURS * 60 * 60;
+// and only saves this much of a live one
+const MAX_LIVE_HOURS = 16;
 
 // remembered between visits
 const LAST_GAME_KEY = "mt-last-game";
@@ -444,8 +446,11 @@ watch(
               >{{ platform.display_name }}</a
             >
             <DurationBadge :seconds="elapsedSeconds" class="fs-2" />
-            <div v-if="elapsedSeconds > MAX_SECONDS" class="form-text">
-              Only the first {{ MAX_HOURS }} hours are saved
+            <div
+              v-if="elapsedSeconds > MAX_LIVE_HOURS * 60 * 60"
+              class="form-text"
+            >
+              Only the first {{ MAX_LIVE_HOURS }} hours are saved
             </div>
           </div>
         </div>
@@ -554,9 +559,9 @@ watch(
                   type="number"
                   inputmode="numeric"
                   min="0"
-                  :max="MAX_HOURS"
+                  :max="MAX_ADD_HOURS"
                   class="form-control"
-                  :class="{ 'is-invalid': addSeconds > MAX_SECONDS }"
+                  :class="{ 'is-invalid': addSeconds > MAX_ADD_SECONDS }"
                   aria-label="Hours"
                 />
                 <span class="input-group-text">h</span>
@@ -577,11 +582,14 @@ watch(
               </div>
             </div>
           </div>
-          <div v-if="addSeconds > MAX_SECONDS" class="form-text text-danger">
-            At most {{ MAX_HOURS }} hours
+          <div
+            v-if="addSeconds > MAX_ADD_SECONDS"
+            class="form-text text-danger"
+          >
+            At most {{ MAX_ADD_HOURS }} hours
           </div>
           <div v-else class="form-text">
-            For a session that just ended, at most {{ MAX_HOURS }} hours.
+            For a session that just ended, at most {{ MAX_ADD_HOURS }} hours.
           </div>
         </div>
 
@@ -602,7 +610,7 @@ watch(
               !game ||
               !platform ||
               addSeconds <= 0 ||
-              addSeconds > MAX_SECONDS
+              addSeconds > MAX_ADD_SECONDS
             "
             @click="add"
           >

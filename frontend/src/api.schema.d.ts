@@ -280,7 +280,7 @@ export interface paths {
         put?: never;
         /**
          * Stop Live Activity
-         * @description Stop and save it. If it's longer than 8 hours only the first 8 are saved
+         * @description Stop and save it. If it's longer than 16 hours only the first 16 are saved
          */
         post: operations["stop_live_activity_activity_live_stop_post"];
         delete?: never;
