@@ -164,7 +164,8 @@ async function refreshSearch() {
     <p class="text-body-secondary small">
       Activities longer than {{ MAX_HOURS }} hours, from before that was the
       limit. Cutting keeps the first {{ MAX_HOURS }} hours, the old length stays
-      in the activity's history.
+      in the activity's history. Users with the long_sessions permission are
+      left out.
     </p>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
       <button class="btn btn-outline-primary btn-sm" @click="findTooLong">

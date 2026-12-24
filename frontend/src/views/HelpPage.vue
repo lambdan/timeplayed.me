@@ -113,10 +113,12 @@
       some rules are in place:
     </p>
     <ul>
-      <li>A session can be at most 16 hours long</li>
       <li>
-        Manually added time can be at most 8 hours
+        A session can be at most 16 hours long, manually added ones too
         <ul>
+          <li>
+            If you play for longer than that, ask an admin to lift the limit
+          </li>
           <li>
             Manually adding is intended for adding playtime in a situation you
             were offline, such as on an airplane. It is not meant to backfill
