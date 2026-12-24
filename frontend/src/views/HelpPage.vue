@@ -6,6 +6,12 @@
 
     <ul>
       <li>
+        <a href="#import">Can I import/backfill my played time?</a>
+      </li>
+      <li>
+        <a href="#session-limit">What are the rules for tracked time?</a>
+      </li>
+      <li>
         <a href="#automatic-tracking">Automatic tracking</a>
         <ul>
           <li>
@@ -18,9 +24,6 @@
             <a href="#playstation-8-hours"
               >Why do my PlayStation sessions stop at 8 hours?</a
             >
-          </li>
-          <li>
-            <a href="#session-limit">What are the rules for tracked time?</a>
           </li>
           <li>
             <a href="#game-not-showing"
@@ -55,6 +58,34 @@
     </ul>
 
     <hr />
+
+    <h2 id="import">Can I import/backfill my played time?</h2>
+    <p>No. All you can do is wish you found this site earlier.</p>
+
+    <h2 id="session-limit">What are the rules for tracked time?</h2>
+    <p>To keep the stats fair and realistic, some rules are in place:</p>
+    <ul>
+      <li>
+        An activity can be at most 16 hours long
+        <ul>
+          <li>
+            If you do actually play longer than that, you can ask an admin to
+            review and remove the limit for you
+          </li>
+        </ul>
+      </li>
+      <li>
+        You can't manually add time that overlaps two other games
+        <ul>
+          <li>In other words: you can only play two games at once</li>
+        </ul>
+      </li>
+      <li>Overlapping activities of the same game and platform are merged</li>
+      <li>
+        An admin may "quarantine" you if your stats don't seem plausible,
+        meaning you will be excluded from sitewide stats
+      </li>
+    </ul>
 
     <h2 id="automatic-tracking">Automatic tracking</h2>
 
@@ -100,44 +131,6 @@
       or add the time after that on the
       <a href="/manual-tracking">manual tracking page</a>.
     </p>
-
-    <h5 id="session-limit" class="mt-4">
-      What are the rules for tracked time?
-    </h5>
-    <p>
-      To avoid a
-      <a
-        href="https://stereogum.com/2503537/last-fm-deleted-all-the-bots-and-the-bts-army-is-pissed/news"
-        >BTS Last.fm situation</a
-      >
-      some rules are in place:
-    </p>
-    <ul>
-      <li>
-        A session can be at most 16 hours long, manually added ones too
-        <ul>
-          <li>
-            If you play for longer than that, ask an admin to lift the limit
-          </li>
-          <li>
-            Manually adding is intended for adding playtime in a situation you
-            were offline, such as on an airplane. It is not meant to backfill
-            your playtime.
-          </li>
-        </ul>
-      </li>
-      <li>
-        You can't manually add time that overlaps two other games
-        <ul>
-          <li>In other words: you can only play two games at once</li>
-        </ul>
-      </li>
-      <li>Overlapping activities of the same game and platform are merged</li>
-      <li>
-        An admin may "quarantine" you if your stats don't seem plausible,
-        meaning you will be excluded from sitewide stats
-      </li>
-    </ul>
 
     <h5 id="game-not-showing" class="mt-4">
       I played a game, but it doesn't show up?
