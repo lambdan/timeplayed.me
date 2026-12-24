@@ -15,7 +15,7 @@ from .storage import (
     db,
 )
 from tpbackend.game.select import GameSelect
-from tpbackend.globals import MINIMUM_SESSION_LENGTH
+from tpbackend.globals import MAXIMUM_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
 
 logger = logging.getLogger("operations")
 
@@ -313,6 +313,33 @@ def merge_into(
         keep.save()
 
 
+def find_too_long_activities() -> list[Activity]:
+    """longest first. Hidden ones are left out, they aren't playtime"""
+    query = (
+        Activity.select()
+        .where(
+            (Activity.seconds > MAXIMUM_SESSION_LENGTH)
+            & (Activity.hidden == False)  # noqa: E712
+        )
+        .order_by(Activity.seconds.desc(), Activity.id.desc())
+    )
+    return [cast(Activity, a) for a in query]
+
+
+def cut_too_long(activity: Activity):
+    """
+    Keeps the first MAXIMUM_SESSION_LENGTH of an activity that's longer than that. What
+    it was before is in its history
+    """
+    if activity.get_seconds() <= MAXIMUM_SESSION_LENGTH:
+        return
+    started = activity.get_started()
+    activity.add_history(f"Too long, cut to {MAXIMUM_SESSION_LENGTH} seconds")
+    activity.set_datetime(started + datetime.timedelta(seconds=MAXIMUM_SESSION_LENGTH))
+    activity.set_seconds(MAXIMUM_SESSION_LENGTH)
+    activity.save()
+
+
 def resolve_pc_platform(user: User, platform: Platform) -> Platform:
     """'pc' (unknown OS) becomes the user's pc_platform, others stay as they are"""
     if platform.get_abbreviation() != "pc":
@@ -331,6 +358,7 @@ def add_session(
     """
     Adds a new session to the database. If it overlaps existing activities, the longest
     of those is extended to cover all of them instead, and the others are merged into it.
+    Only the first MAXIMUM_SESSION_LENGTH is kept, of the session and of what it's merged into.
     Then parent/child game overlaps are trimmed (see trim_family_overlaps), so the
     returned activity can be the child game's, if this session was all covered by one.
     Returns a tuple of (Activity, None) on success, or (None, Exception) on failure.
@@ -350,6 +378,11 @@ def add_session(
         timestamp = timestamp or utils2.now()
 
         started = timestamp - datetime.timedelta(seconds=seconds)
+        # before looking for overlaps, or it would swallow sessions from after the cut
+        full_seconds = seconds
+        if seconds > MAXIMUM_SESSION_LENGTH:
+            seconds = MAXIMUM_SESSION_LENGTH
+            timestamp = started + datetime.timedelta(seconds=seconds)
         overlapping_activities = get_overlapping_activities(
             user=user,
             game=game,
@@ -364,6 +397,8 @@ def add_session(
             keep.add_history(
                 f"Merged in an overlapping session ({seconds} seconds @ {timestamp.isoformat()})"
             )
+            if full_seconds > seconds:
+                keep.add_history(f"That session was cut from {full_seconds} seconds")
             merge_into(
                 keep,
                 others,
@@ -381,6 +416,7 @@ def add_session(
                 len(others),
                 keep.get_id(),
             )
+            cut_too_long(keep)
             return trim_family_overlaps(keep), None
 
         raw_activity = Activity.create(
@@ -395,6 +431,9 @@ def add_session(
         activity = Activity_or_none(raw_activity.id, include_hidden=True)
         if not activity:
             raise Exception("Failed to retrieve newly created activity")
+        if full_seconds > seconds:
+            activity.add_history(f"Session was cut from {full_seconds} seconds")
+            activity.save()
 
         logger.info(
             "Added activity id %s for user %s: %s (%s) - %s seconds @ %s (hidden: %s)",

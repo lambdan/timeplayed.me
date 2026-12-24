@@ -15,6 +15,7 @@ from tpbackend.admin.models import (
     Admin_OverlapGroup,
     Admin_OverlapsMerged,
     Admin_PatchActivity,
+    Admin_TooLongCut,
 )
 from tpbackend.api.auth import AdminUser
 from tpbackend.api.params import limit, offset, query_id
@@ -22,9 +23,11 @@ from tpbackend.api.responses import bad_request, not_found
 from tpbackend.game.select import GameSelect
 from tpbackend.globals import MINIMUM_SESSION_LENGTH
 from tpbackend.operations import (
+    cut_too_long,
     family_overlap_seconds,
     find_family_overlaps,
     find_overlapping_groups,
+    find_too_long_activities,
     merge_overlapping_group,
     trim_around_children,
 )
@@ -215,3 +218,21 @@ def trim_family_overlaps() -> Admin_FamilyOverlapsTrimmed:
         if parent:
             trim_around_children(parent)
     return Admin_FamilyOverlapsTrimmed(trimmed=len(overlaps), seconds=seconds)
+
+
+@router.get("/activities/too-long", response_model=list[Admin_Activity])
+def get_too_long() -> list[Admin_Activity]:
+    """longer than new ones can be, longest first"""
+    return [Admin_Activity.from_activity(a) for a in find_too_long_activities()]
+
+
+@router.post("/activities/too-long/cut", response_model=Admin_TooLongCut)
+def cut_all_too_long() -> Admin_TooLongCut:
+    activities = find_too_long_activities()
+    seconds = 0
+    with db.atomic():
+        for activity in activities:
+            before = activity.get_seconds()
+            cut_too_long(activity)
+            seconds += before - activity.get_seconds()
+    return Admin_TooLongCut(cut=len(activities), seconds=seconds)

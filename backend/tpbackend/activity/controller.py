@@ -16,7 +16,7 @@ from tpbackend.api.responses import (
     service_unavailable,
 )
 from tpbackend.game.select import GameSelect
-from tpbackend.globals import MAXIMUM_MANUAL_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
+from tpbackend.globals import MAXIMUM_ADDED_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
 from tpbackend.igdb.controller import get_or_create_game
 from tpbackend.operations import (
     add_session,
@@ -45,7 +45,7 @@ def add_through_api(user: User, data: API_PostActivity) -> API_Activity:
         return bad_request(
             f"Activity not long enough (minimum is {MINIMUM_SESSION_LENGTH} seconds)"
         )
-    if data.seconds > MAXIMUM_MANUAL_SESSION_LENGTH:
+    if data.seconds > MAXIMUM_ADDED_SESSION_LENGTH:
         return bad_request("Activity too long (maximum is 8 hours)")
 
     game = None
@@ -179,17 +179,15 @@ def stop_live_activity_through_api(user: User) -> API_Activity:
     if not act:
         return not_found("No live activity found")
 
-    # a longer one was likely forgotten, so the start is what's kept
     started = act.get_started_datetime()
-    seconds = int((now() - started).total_seconds())
-    seconds = min(seconds, MAXIMUM_MANUAL_SESSION_LENGTH)
+    duration = now() - started
+    seconds = int(duration.total_seconds())
 
     result = add_session(
         user=user,
         platform=act.get_platform(),
         game=act.get_game(),
         seconds=seconds,
-        timestamp=started + datetime.timedelta(seconds=seconds),
     )
 
     sesh = result[0]

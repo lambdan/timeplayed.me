@@ -382,7 +382,7 @@ class TestLiveActivity:
         assert r.json()["game_id"] == game.get_id()
         assert client.get("/activity/live").status_code == 404
 
-    def test_only_the_first_8_hours_are_saved(self, make_user, make_game, platform_id):
+    def test_only_the_first_16_hours_are_saved(self, make_user, make_game, platform_id):
         user, client = make_user()
         live = LiveActivity.create(
             user=user,
@@ -392,8 +392,8 @@ class TestLiveActivity:
         )
         r = client.post("/activity/live/stop")
         assert r.status_code == 200, r.text
-        assert r.json()["seconds"] == 8 * HOUR
-        assert r.json()["started"] == live.get_started_timestamp()
+        assert r.json()["seconds"] == 16 * HOUR
+        assert abs(r.json()["started"] - live.get_started_timestamp()) < 2000
 
 
 class TestManualActivityPermission:

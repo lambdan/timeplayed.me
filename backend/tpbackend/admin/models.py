@@ -346,6 +346,11 @@ class Admin_FamilyOverlapsTrimmed(BaseModel):
     seconds: int
 
 
+class Admin_TooLongCut(BaseModel):
+    cut: int
+    seconds: int = Field(description="How much was removed in total")
+
+
 class Admin_PostGame(BaseModel):
     name: str
 
