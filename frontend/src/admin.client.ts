@@ -47,6 +47,7 @@ export type AdminDiscordMember = {
   joined: number | null;
 };
 
+export type AdminActivitySort = "timestamp" | "seconds";
 export type AdminActivity = Activity & { hidden: boolean };
 export type AdminActivityDetails = AdminActivity & { history: AdminHistory[] };
 export type AdminActivityPatch = Partial<{
@@ -315,6 +316,7 @@ export class AdminAPI {
     user?: number;
     game?: number;
     platform?: number;
+    sort?: AdminActivitySort;
     offset?: number;
     limit?: number;
   }) {

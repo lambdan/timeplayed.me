@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AdminAPI, type AdminActivity } from "../../admin.client";
+import {
+  AdminAPI,
+  type AdminActivity,
+  type AdminActivitySort,
+} from "../../admin.client";
 import { useLookups } from "../../composables/useLookups";
 import { formatDate, formatDuration } from "../../utils";
 import AdminActivityEditor from "./AdminActivityEditor.vue";
@@ -29,6 +33,8 @@ const error = ref("");
 
 // filters, strings because they're bound to inputs
 const filters = ref({ user: "", game: "", platform: "" });
+// newest or longest first
+const sort = ref<AdminActivitySort>("timestamp");
 const openId = ref("");
 const selectedId = ref<number>();
 
@@ -41,6 +47,7 @@ function filterQuery() {
     user: asNumber(filters.value.user),
     game: asNumber(filters.value.game),
     platform: asNumber(filters.value.platform),
+    sort: sort.value === "timestamp" ? undefined : sort.value,
   };
 }
 
@@ -76,6 +83,11 @@ function applyFilters() {
   fetchActivities();
 }
 
+function setSort(key: AdminActivitySort) {
+  sort.value = key;
+  applyFilters();
+}
+
 function openActivity() {
   const id = asNumber(openId.value);
   if (id) select(id);
@@ -93,6 +105,7 @@ onMounted(() => {
   for (const key of ["user", "game", "platform"] as const) {
     filters.value[key] = (route.query[key] as string) ?? "";
   }
+  if (route.query.sort === "seconds") sort.value = "seconds";
   fetchActivities();
 });
 </script>
@@ -168,8 +181,29 @@ onMounted(() => {
         <thead>
           <tr>
             <th>ID</th>
-            <th>Ended</th>
-            <th>Duration</th>
+            <th class="text-nowrap">
+              <button
+                type="button"
+                class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
+                @click="setSort('timestamp')"
+              >
+                Ended
+                <i
+                  v-if="sort === 'timestamp'"
+                  class="bi bi-caret-down-fill"
+                ></i>
+              </button>
+            </th>
+            <th class="text-nowrap">
+              <button
+                type="button"
+                class="btn btn-link p-0 fw-bold text-reset text-decoration-none"
+                @click="setSort('seconds')"
+              >
+                Duration
+                <i v-if="sort === 'seconds'" class="bi bi-caret-down-fill"></i>
+              </button>
+            </th>
             <th>Game</th>
             <th class="d-none d-md-table-cell">User</th>
             <th class="d-none d-md-table-cell">Platform</th>
