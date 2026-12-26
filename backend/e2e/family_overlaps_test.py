@@ -137,7 +137,7 @@ class TestAddSession:
         assert spans(user, gta) == [(at(10), at(12))]
 
     def test_parent_merged_again_is_trimmed_again(self, family):
-        # Discord presence and then Oblivionis report the same GTA V session
+        # the same GTA V session is reported twice
         user, gta, _, server, ps5 = family
         add(user, gta, ps5, at(10), at(12))
         add(user, server, ps5, at(10, 5), at(12))

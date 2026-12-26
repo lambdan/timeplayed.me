@@ -1,16 +1,16 @@
 """
 Who is playing what right now, from manual tracking (LiveActivity) and Discord presence
 (DiscordPresence). Only what would end up as an activity is shown, so the same checks as
-when the session is stored: permissions, and Discord games mapped like the sync does
+when the session is stored: permissions, and Discord games mapped the same way
 """
 
 import datetime
 from typing import Literal
 
 from tpbackend.activity.models import API_DiscordPlaying, API_Playing
+from tpbackend.discord import sessions
 from tpbackend.discord.presence import STALE_AFTER
 from tpbackend.game.select import GameSelect
-from tpbackend.oblivionis import sync
 from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordPresence, Game, LiveActivity, Platform, User
 from tpbackend.utils2 import dt_to_ts
@@ -92,10 +92,10 @@ def playing_now(
         if not user or not user.has_permission(Permission.DISCORD_TRACKING):
             continue
         # unknown games and platforms are created when the session is stored
-        game = GameSelect.by_name_or_alias(sync.game_name(presence.get_game_name()))
+        game = GameSelect.by_name_or_alias(sessions.game_name(presence.get_game_name()))
         platform = Platform.get_or_none(
             Platform.abbreviation
-            == sync.platform_abbreviation(user, presence.get_platform())
+            == sessions.platform_abbreviation(user, presence.get_platform())
         )
         if not game or not platform:
             continue
@@ -124,7 +124,7 @@ def own_discord_playing(user: User, now: datetime.datetime) -> list[API_DiscordP
     ):
         if now - presence.get_last_seen() > STALE_AFTER:
             continue
-        game = GameSelect.by_name_or_alias(sync.game_name(presence.get_game_name()))
+        game = GameSelect.by_name_or_alias(sessions.game_name(presence.get_game_name()))
         # overlays, not what they're playing
         if game and game.get_hidden():
             continue

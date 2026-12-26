@@ -10,7 +10,6 @@ import os
 os.environ.setdefault("DB_HOST", "localhost")
 os.environ.setdefault("DB_USER", "e2e")
 os.environ.setdefault("DB_PASSWORD", "e2e")
-os.environ.setdefault("OBLIVIONIS_DB", "oblivionis")
 os.environ.setdefault("TIMEPLAYED_DB", "storage_v2")
 os.environ.setdefault("CACHE_ENABLED", "false")
 
@@ -21,7 +20,6 @@ import boto3
 import pytest
 import requests
 from PIL import Image
-from playhouse.postgres_ext import PostgresqlExtDatabase
 
 from tpbackend.storage import Game, Platform, User
 from tpbackend.user.tokens import generate_token
@@ -49,7 +47,6 @@ TIMEPLAYED_TABLES = [
     "recap",
 ]
 # s3_bucket is kept: the backend remembers buckets by id
-OBLIVIONIS_TABLES = ["activity", "game", '"user"']
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -76,15 +73,11 @@ def from_bucket(url: str) -> requests.Response:
 @pytest.fixture(scope="session")
 def db():
     import tpbackend.storage as storage
-    import tpbackend.oblivionis.storage as oblivionis_storage
 
-    for d in (storage.db, oblivionis_storage.db):
-        d.init(d.database, port=DB_PORT, **d.connect_params)
-    oblivionis_storage.db.connect()
+    storage.db.init(storage.db.database, port=DB_PORT, **storage.db.connect_params)
     storage.db.connect()
-    yield storage.db, oblivionis_storage.db
+    yield storage.db
     storage.db.close()
-    oblivionis_storage.db.close()
 
 
 @pytest.fixture(autouse=True)
@@ -92,13 +85,7 @@ def clean_db(db):
     """
     Every test starts with empty tables
     """
-    tp_db, oblivionis_db = cast(tuple[PostgresqlExtDatabase, PostgresqlExtDatabase], db)
-    tp_db.execute_sql(
-        f"TRUNCATE {', '.join(TIMEPLAYED_TABLES)} RESTART IDENTITY CASCADE"
-    )
-    oblivionis_db.execute_sql(
-        f"TRUNCATE {', '.join(OBLIVIONIS_TABLES)} RESTART IDENTITY CASCADE"
-    )
+    db.execute_sql(f"TRUNCATE {', '.join(TIMEPLAYED_TABLES)} RESTART IDENTITY CASCADE")
 
 
 class Api:

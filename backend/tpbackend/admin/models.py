@@ -455,7 +455,7 @@ class Admin_PresenceMember(BaseModel):
         description="Null if they have no user yet, it's created when a session is stored"
     )
     synced: bool = Field(
-        description="Their sessions are stored: the user has oblivionis_sync, or gets it when created"
+        description="Their sessions are stored: the user has discord_tracking, or gets it when created"
     )
     tracked: list[Admin_TrackedPresence] = Field(
         description="A session for each game they're playing, oldest first"

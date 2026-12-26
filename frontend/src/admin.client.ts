@@ -24,7 +24,7 @@ export type AdminUser = AuthenticatedUser & {
 };
 export type AdminHistory = {
   timestamp: number;
-  // who made the change, null if nobody did (eg Oblivionis sync)
+  // who made the change, null if nobody did (eg the Discord tracker)
   actor_id: number | null;
   actor_name: string | null;
   message: string;

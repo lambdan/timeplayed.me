@@ -23,7 +23,7 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.ANONYMOUS: "Name, avatar and Discord ID are hidden on the site ('User <id>')",
     Permission.COMMANDS: "Can use Discord bot commands",
     Permission.DEVELOPER: "Can use the bot when it runs in dev mode (commands starting with .)",
-    Permission.DISCORD_TRACKING: "Discord playtime is tracked (Oblivionis sync, now playing)",
+    Permission.DISCORD_TRACKING: "Discord playtime is tracked (activity, now playing)",
     Permission.FORCE_USERNAME: "Shown by username instead of Discord display name (offensive display names etc)",
     Permission.HIDE_AVATAR: "Discord avatar replaced with the default one (offensive avatars etc)",
     Permission.HIDE_PLAYING: "Left out of now playing",

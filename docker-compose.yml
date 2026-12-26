@@ -8,27 +8,12 @@ networks:
     driver: bridge
 
 services:
-  oblivionis:
-    image: ghcr.io/hamuko/oblivionis:latest
-    networks:
-      - composenet
-    environment:
-      DB_HOST: postgres
-      DB_NAME: oblivionis
-      DB_USER: x
-      DB_PASSWORD: x
-      TOKEN: x # Discord token
-    depends_on:
-      - postgres
-    restart: always
-
   backend:
     image: ghcr.io/lambdan/timeplayed.me-backend:latest
     networks:
       - composenet
     environment:
       DB_HOST: postgres
-      OBLIVIONIS_DB: oblivionis # oblivionis sync is disabled if not set
       TIMEPLAYED_DB: storage_v2
       DB_USER: x
       DB_PASSWORD: x
@@ -72,7 +57,7 @@ services:
     environment:
       POSTGRES_USER: x
       POSTGRES_PASSWORD: x
-      POSTGRES_DB: oblivionis # also need to create storage_v2
+      POSTGRES_DB: storage_v2
 
   redis:
     image: redis:8.4-alpine

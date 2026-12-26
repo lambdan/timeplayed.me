@@ -3,7 +3,7 @@ Who made a change, so history can say it without every route passing it along.
 
 Each API request gets its own holder (HistoryActorMiddleware), and authenticating
 puts the user in it. History written during that request gets them as actor.
-Outside requests (Oblivionis sync, the Discord bot) there is no holder, so the actor
+Outside requests (the Discord bot) there is no holder, so the actor
 is None.
 
 The holder is a mutable object on purpose: sync dependencies and routes run in a

@@ -9,10 +9,7 @@ services:
     environment:
       POSTGRES_USER: e2e
       POSTGRES_PASSWORD: e2e
-      POSTGRES_DB: oblivionis
-      TIMEPLAYED_DB: storage_v2
-    volumes:
-      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+      POSTGRES_DB: storage_v2
     tmpfs:
       - /var/lib/postgresql/data
     ports:
@@ -47,7 +44,6 @@ services:
       DB_HOST: postgres
       DB_USER: e2e
       DB_PASSWORD: e2e
-      OBLIVIONIS_DB: oblivionis
       TIMEPLAYED_DB: storage_v2
       CACHE_ENABLED: "false"
       TIMEPLAYED_URL: http://timeplayed.test

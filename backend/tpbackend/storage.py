@@ -1121,7 +1121,7 @@ class DiscordPresence(IdMixin):
     """
     A game a Discord user is playing right now, according to their presence. One per game
     and platform, they can play several at the same time.
-    Game name and platform are as Discord says (like Oblivionis), mapped when the session ends
+    Game name and platform are as Discord says, mapped when the session ends
     """
 
     discord_user_id = CharField()
@@ -1175,7 +1175,7 @@ class History(IdMixin):
     user = ForeignKeyField(User, backref="history", null=True)
     platform = ForeignKeyField(Platform, backref="history", null=True)
     activity = ForeignKeyField(Activity, backref="history", null=True)
-    # who made the change. None when nobody did, eg Oblivionis sync
+    # who made the change. None when nobody did, eg the Discord tracker
     actor = ForeignKeyField(User, backref="+", null=True, on_delete="SET NULL")
     message = TextField()
 

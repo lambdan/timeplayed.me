@@ -186,7 +186,6 @@ class TestEvolution14:
     """puts PC operating systems and the Steam Deck under PC"""
 
     def test_moves_pc_platforms(self, db, make_platform):
-        tp_db, _ = db
         pc = make_platform("pc", name="PC")
         moved = [make_platform(a) for a in ("win", "linux", "steamdeck")]
         switch = make_platform("switch")
@@ -194,7 +193,7 @@ class TestEvolution14:
         other = make_platform("other")
         already = make_platform("mac", parent=other)
 
-        tp_db.cursor().execute((evolutions.EVOLUTIONS_DIR / "14.sql").read_text())
+        db.cursor().execute((evolutions.EVOLUTIONS_DIR / "14.sql").read_text())
 
         for p in moved:
             p = Platform.get_by_id(p.get_id())

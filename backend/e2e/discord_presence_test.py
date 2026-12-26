@@ -3,7 +3,7 @@ import datetime
 from tpbackend.discord import presence
 from tpbackend.discord.presence import Playing
 from tpbackend.permissions import Permission
-from tpbackend.storage import Activity, DiscordHistory, DiscordPresence, User
+from tpbackend.storage import Activity, DiscordHistory, DiscordPresence, Game, User
 
 T0 = datetime.datetime(2026, 11, 22, 12, 0, tzinfo=datetime.UTC)
 
@@ -206,35 +206,6 @@ class TestDiscordPresence:
         assert activity.get_started() == T0
         assert activity.get_ended() == T0 + minutes(80)
 
-    def test_blends_with_oblivionis(self):
-        # Oblivionis saw the same session and synced it, ending a bit earlier
-        from tpbackend.oblivionis import sync
-
-        sync.parseActivity(
-            {
-                "game_name": "Game",
-                "duration": 59 * 60,
-                "dt": T0,
-                "discord_user_name": "discordguy",
-                "discord_user_id": "1234",
-                "platform": "ps5",
-            },
-            ended=T0 + minutes(59),
-        )
-        play([Playing("Game", "ps5", T0)], 1, 59)
-        update([], T0 + minutes(60))
-
-        [activity] = activities()
-        assert activity.get_started() == T0
-        assert activity.get_ended() == T0 + minutes(60)
-        # what both sources said is kept
-        history = activity.get_history()
-        assert any(
-            "Activity source: Oblivionis" in h and "duration: 3540)" in h
-            for h in history
-        )
-        assert any("Activity source: Discord presence" in h for h in history)
-
     def test_not_stored_without_sync_permission_says_why(self):
         user, _ = User.from_discord("1234", "discordguy")
         user.remove_permission(Permission.DISCORD_TRACKING)
@@ -248,9 +219,51 @@ class TestDiscordPresence:
             "skipped, user doesn't have the discord_tracking permission"
         )
 
-    def test_duration_is_rounded_like_oblivionis(self):
+    def test_duration_is_rounded(self):
         # a hair under 8 hours is 8 hours
         play([Playing("Game", "ps5", T0)], 1, 8 * 60 - 1)
         update([], T0 + minutes(8 * 60) - datetime.timedelta(milliseconds=400))
 
         assert [a.get_seconds() for a in activities()] == [8 * 60 * 60]
+
+    def test_new_game_and_platform(self):
+        play([Playing("Some Game with Medal", "pc", T0)], 0, 9)
+        update([], T0 + minutes(10))
+
+        [activity] = activities()
+        # " with Medal" suffix is stripped
+        assert activity.get_game().get_name() == "Some Game"
+        # an admin hasn't looked at it, the site shows it as pending
+        assert activity.get_game().get_approved() is False
+        # pc gets mapped to the users pc platform
+        assert activity.get_platform().get_abbreviation() == "pc"
+        # nobody made these, the tracker did
+        for model in [activity.get_user(), activity.get_game(), activity]:
+            entries = model.get_history_entries()
+            assert entries
+            assert all(h.get_actor() is None for h in entries)
+
+    def test_existing_user_with_another_name(self, make_user):
+        user, _ = make_user("othername", discord_id="1234")
+        play([Playing("Game", "ps5", T0)], 0, 9)
+        update([], T0 + minutes(10))
+
+        assert User.select().count() == 1
+        [activity] = activities()
+        assert activity.get_user() == user
+
+    def test_matches_existing_game_by_alias(self, make_game):
+        game = make_game("The Real Name", aliases=["Discord Name"])
+        play([Playing("Discord Name", "ps5", T0)], 0, 9)
+        update([], T0 + minutes(10))
+
+        assert Game.select().count() == 1
+        [activity] = activities()
+        assert activity.get_game() == game
+
+    def test_skips_blank_game_names(self):
+        play([Playing("\u3164\u3164\u3164", "pc", T0)], 0, 9)
+        update([], T0 + minutes(10))
+
+        assert Game.select().count() == 0
+        assert Activity.select().count() == 0

@@ -1,4 +1,4 @@
-Timeplayed is a service that tracks playtime. It originally only tracked through Discord (using Oblivionis), but nowadays can also do it through an API.
+Timeplayed is a service that tracks playtime. It originally only tracked through Discord (using [Oblivionis](https://github.com/Hamuko/oblivionis), now our own bot), but nowadays can also do it through an API.
 
 # Rules
 
@@ -55,11 +55,11 @@ Timeplayed is a service that tracks playtime. It originally only tracked through
 # Layout
 
 - `backend/`: Python, FastAPI + peewee + PostgreSQL, plus the Discord bot. See `backend/README.md` for env variables, evolutions and restoring backups.
-    - `tpbackend/main.py`: starts everything (API, Discord bot, Oblivionis sync)
+    - `tpbackend/main.py`: starts everything (API, Discord bot)
     - `tpbackend/storage.py`: the database models
-    - `tpbackend/operations.py`: shared logic. `add_session` is the single path for creating activities (API, live tracking, Oblivionis sync), with overlap checks
+    - `tpbackend/operations.py`: shared logic. `add_session` is the single path for creating activities (API, live tracking, Discord), with overlap checks
     - `tpbackend/api/`: public API routes. `tpbackend/admin/`: admin API routes (hidden from Swagger)
-    - `tpbackend/discord/`: the bot. `tpbackend/oblivionis/`: syncs activity from the Oblivionis database
+    - `tpbackend/discord/`: the bot. `presence.py` tracks what users play, `sessions.py` stores finished sessions
     - `evolutions/<n>.sql`: database migrations, applied in order at startup. To change the schema add the next number; never edit one that has been released (run in prod). Ones that aren't released yet can be edited or squashed, then restore a backup into the dev environment (see Commands) so they're applied again from the released state
     - `e2e/`: e2e tests against the API in docker
     - Images (covers) are kept in S3 (`tpbackend/files/storage.py`, the `S3_*` env variables are required, they say where new files go). Each object is an `s3_file` row (key, content type, size, checksum) in an `s3_bucket` (endpoint, region, name), `File` subclasses like `ImageFile` point to it, so never assume the current bucket for stored files. Browsers load them straight from the public bucket, at `<endpoint>/<bucket name>/<key>`. e2e runs SeaweedFS as the bucket
@@ -101,7 +101,7 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
 - User permissions are abuse switches, added after real misuse, so check them in the backend on every path, not just in the frontend:
     - `commands`: the remaining Discord commands
     - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity needs no permission
-    - `discord_tracking`: whether the user's Discord playtime is tracked (Oblivionis sync, now playing)
+    - `discord_tracking`: whether the user's Discord playtime is tracked (activity, now playing)
 - Privacy settings are user permissions too, set in settings, all off by default. None of them affect recording (activity, history, Discord history) or the admin routes, which show everything:
     - `anonymous` / `force_anonymous` (set by admins, the user can't turn it off): "User <id>", Discord default avatar, no `discord_id` in the public API
     - `hide_playing`: left out of `/playing` for everyone, themselves too

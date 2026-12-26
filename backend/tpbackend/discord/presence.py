@@ -1,9 +1,7 @@
 """
-Tracks what Discord users play from their presence, like Oblivionis does, but persistent:
-the session is stored when they start playing and checked every minute, so a session
-survives the bot restarting. Every game they play at the same time is tracked (Oblivionis
-only tracks the first). Sessions go through the same path as the Oblivionis sync, so when
-both see the same session, the overlap check merges them
+Tracks what Discord users play from their presence. The session is stored when they start
+playing and checked every minute, so it survives the bot restarting. Every game they play
+at the same time is tracked
 """
 
 import asyncio
@@ -15,14 +13,13 @@ import discord
 
 from tpbackend import utils2
 from tpbackend.utils2 import is_blank, js_iso
+from tpbackend.discord import sessions
 from tpbackend.discord.bot import bot
-from tpbackend.oblivionis import sync
 from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordHistory, DiscordPresence, User
 
 logger = logging.getLogger("discord-presence")
 
-SOURCE = "Discord presence"
 # DiscordHistory event for what the tracker does, and for what Discord says they're doing
 HISTORY_EVENT = "presence"
 ACTIVITIES_HISTORY_EVENT = "activities"
@@ -45,8 +42,8 @@ class Playing:
 
 def playing_from_activities(activities) -> list[Playing]:
     """
-    The games in a member's activities, mapped like Oblivionis does. They can play several
-    at the same time, each game and platform is in it once
+    The games in a member's activities. They can play several at the same time, each game
+    and platform is in it once
     """
     playing = []
     for activity in activities:
@@ -111,7 +108,6 @@ def is_same_game(presence: DiscordPresence, playing: Playing) -> bool:
 def close(presence: DiscordPresence, ended: datetime.datetime, reason: str):
     # some games reset Discord's start mid-session, and Discord's start is from before the
     # bot saw them if the bot started later, so the longer of the two wins
-    # rounded like Oblivionis does, so the same session gets the same duration
     seconds = round((ended - presence.get_started()).total_seconds())
     discord_started = presence.get_discord_started()
     if discord_started:
@@ -136,16 +132,12 @@ def close(presence: DiscordPresence, ended: datetime.datetime, reason: str):
     if discord_started:
         details += f", Discord start: {js_iso(discord_started)}"
     details += f", ended: {js_iso(ended)} ({reason})"
-    _, outcome = sync.parseActivity(
-        {
-            "game_name": presence.get_game_name(),
-            "duration": seconds,
-            "dt": ended,
-            "discord_user_name": presence.get_discord_user_name(),
-            "discord_user_id": presence.get_discord_user_id(),
-            "platform": presence.get_platform(),
-        },
-        source=SOURCE,
+    outcome = sessions.store_session(
+        discord_user_id=presence.get_discord_user_id(),
+        discord_user_name=presence.get_discord_user_name(),
+        incoming_game=presence.get_game_name(),
+        incoming_platform=presence.get_platform(),
+        seconds=seconds,
         ended=ended,
         details=details,
     )
@@ -160,7 +152,7 @@ def create_user(discord_user_id: str, discord_user_name: str) -> User:
     user, created = User.from_discord(discord_user_id, discord_user_name)
     if created:
         logger.info("Added new user %s %s to database", discord_user_id, user.name)
-        user.add_history(f"Created when {SOURCE} saw them playing")
+        user.add_history(f"Created when {sessions.SOURCE} saw them playing")
         user.save()
     return user
 
@@ -172,11 +164,11 @@ def create_game_and_platform(user: User, playing: Playing):
     """
     if not user.has_permission(Permission.DISCORD_TRACKING):
         return
-    name = sync.game_name(playing.game_name)
+    name = sessions.game_name(playing.game_name)
     if is_blank(name):
         return
-    sync.get_game_by_name_or_alias_or_create(name, SOURCE)
-    sync.get_platform_or_create(user, playing.platform, SOURCE)
+    sessions.get_game_by_name_or_alias_or_create(name)
+    sessions.get_platform_or_create(user, playing.platform)
 
 
 def update(
@@ -189,22 +181,22 @@ def update(
     What the user is playing right now (empty if nothing). Starts, keeps or ends a session
     for each game
     """
-    sessions = []
+    tracked = []
     for presence in DiscordPresence.select().where(
         DiscordPresence.discord_user_id == discord_user_id
     ):
         if now - presence.get_last_seen() > STALE_AFTER:
             close(presence, presence.get_last_seen(), "not seen since, bot was down")
         else:
-            sessions.append(presence)
+            tracked.append(presence)
 
     new_games = [
         game
         for game in playing
-        if not any(is_same_game(presence, game) for presence in sessions)
+        if not any(is_same_game(presence, game) for presence in tracked)
     ]
 
-    for presence in sessions:
+    for presence in tracked:
         game = next((g for g in playing if is_same_game(presence, g)), None)
         if game is None:
             reason = "started something else" if new_games else "stopped playing"

@@ -32,8 +32,6 @@ IGDB_CLIENT_SECRET = os.environ.get("IGDB_CLIENT_SECRET", "")
 DISCORD_ENABLED = bool(DISCORD_TOKEN)
 DISCORD_ADMIN_CHANNEL = int(os.environ.get("DISCORD_ADMIN_CHANNEL") or 0)
 IGDB_ENABLED = bool(IGDB_CLIENT_ID and IGDB_CLIENT_SECRET)
-OBLIVIONIS_DB = os.environ.get("OBLIVIONIS_DB", "")
-OBLIVIONIS_ENABLED = bool(OBLIVIONIS_DB)
 
 # where new files go (required). The bucket has to be publicly readable, browsers load
 # files straight from it

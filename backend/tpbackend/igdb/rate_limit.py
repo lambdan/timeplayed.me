@@ -7,7 +7,7 @@ from contextlib import contextmanager
 class RateLimiter:
     """
     at most max_per_second requests started per second, and at most max_open running at once.
-    requests are made from several threads (sync routes, Oblivionis sync), so it's thread safe.
+    requests are made from several threads (sync routes, the Discord tracker), so it's thread safe.
     clock and sleep can be swapped out in tests
     """
 

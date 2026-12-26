@@ -15,7 +15,6 @@ Originally forked from [Hamuko/oblivionis](https://github.com/Hamuko/oblivionis)
 | DISCORD_ADMIN_CHANNEL |   | ID of the Discord admin channel. Bot posts updates and when there are things to review. |
 | IGDB_CLIENT_ID     |            | IGDB is enabled if both client ID and secret are set                                                                   |
 | IGDB_CLIENT_SECRET |            |                                                                                                                        |
-| OBLIVIONIS_DB      |            | DB that oblivionis is using. Oblivionis sync is enabled if set                                                         |
 | TIMEPLAYED_URL     |            | Base URL of the site (e.g. https://timeplayed.me). Used for links in bot commands, canonical links and the sitemap. If empty (or `http://localhost`), links use http://localhost and there is no sitemap or canonical links. |
 | S3_ENDPOINT        |            | Required. S3 API new files go to, e.g. https://nbg1.your-objectstorage.com. Browsers load files from it too           |
 | S3_REGION          |            | Required. e.g. nbg1                                                                                                    |

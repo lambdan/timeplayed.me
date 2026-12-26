@@ -27,7 +27,7 @@ class TestWhoAmI:
 
 class TestNewUser:
     def test_fresh_user_works_everywhere(self, make_game, make_platform):
-        # how the discord bot and oblivionis sync create users, used right away
+        # how the discord bot creates users, used right away
         user, created = User.get_or_create(discord_id="123", defaults={"name": "new"})
         assert created
         game = make_game()
