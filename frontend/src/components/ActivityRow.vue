@@ -72,17 +72,17 @@ const shown = () => props.seconds ?? props.activity.seconds;
       />
     </td>
     <td class="text-nowrap px-md-3" style="width: 1%">
-      <!-- only its user sees it -->
-      <i
-        v-if="activity.hidden"
-        class="bi bi-eye-slash text-warning me-1"
-        title="Hidden: not counted anywhere, and only you can see it"
-      ></i>
       <DurationBadge
         :seconds="shown()"
         :href="`/activity/${activity.id}`"
         :title="`${activity.seconds} seconds`"
       />
+      <!-- only its user sees it -->
+      <i
+        v-if="activity.hidden"
+        class="bi bi-eye-slash text-warning ms-1"
+        title="Hidden: not counted anywhere, and only you can see it"
+      ></i>
     </td>
     <td class="text-nowrap" style="width: 1%">
       <slot />
