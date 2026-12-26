@@ -56,9 +56,10 @@ def get_activities(
     game=query_id("game"),
     platform=query_id("platform"),
     sort: Literal["timestamp", "seconds"] = "timestamp",
+    include_hidden: bool = True,
 ) -> list[API_Activity]:
     """newest first, or longest first"""
-    query = ActivityQuery.base(include_hidden=True)
+    query = ActivityQuery.base(include_hidden=include_hidden)
     if user is not None:
         query = ActivityQuery.user(query, user)
     if game is not None:

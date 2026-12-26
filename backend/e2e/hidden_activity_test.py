@@ -19,10 +19,10 @@ class TestHiddenActivity:
         self.alice, self.alice_client = make_user(name="alice")
         _, self.bob_client = make_user(name="bob")
         self.overlay = make_game("Crosshair X", hidden=True, approved=False)
-        platform = make_platform()
+        self.platform = make_platform()
 
         def play(game, seconds):
-            activity, err = add_session(self.alice, game, seconds, platform)
+            activity, err = add_session(self.alice, game, seconds, self.platform)
             assert err is None
             assert activity
             return activity.get_id()
@@ -73,6 +73,18 @@ class TestHiddenActivity:
         assert r.json()["labels"] == []
         # what the recap is made from, so only there when asked for
         assert client.get(f"/activities?user={id}").json() == []
+
+    def test_admin_list(self, admin, make_game):
+        """hidden ones are included unless turned off"""
+        shown, _ = add_session(self.alice, make_game(), HOUR, self.platform)
+        assert shown
+
+        def ids(query=""):
+            r = admin.get(f"/admin/activities?sort=seconds{query}")
+            return {a["id"] for a in r.json()}
+
+        assert ids() == {self.wrong, self.overlay_activity, shown.get_id()}
+        assert ids("&include_hidden=false") == {shown.get_id()}
 
 
 def test_games_to_review(admin, make_user, make_game):
