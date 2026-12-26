@@ -35,6 +35,7 @@ const error = ref("");
 const filters = ref({ user: "", game: "", platform: "" });
 // newest or longest first
 const sort = ref<AdminActivitySort>("timestamp");
+const includeHidden = ref(false);
 const openId = ref("");
 const selectedId = ref<number>();
 
@@ -54,9 +55,14 @@ function filterQuery() {
 async function fetchActivities(append = false) {
   try {
     error.value = "";
-    const offset = append ? activities.value.length : 0;
+    // ones hidden since they were loaded no longer count towards the offset
+    const loaded = activities.value.filter(
+      (a) => includeHidden.value || !a.hidden,
+    );
+    const offset = append ? loaded.length : 0;
     const page = await AdminAPI.getActivities({
       ...filterQuery(),
+      include_hidden: includeHidden.value,
       offset,
       limit: PAGE_SIZE,
     });
@@ -78,7 +84,10 @@ async function toggleHidden(a: AdminActivity) {
 }
 
 function updateQuery(id?: number) {
-  return router.replace({ query: { tab: "activities", ...filterQuery(), id } });
+  const include_hidden = includeHidden.value ? "true" : undefined;
+  return router.replace({
+    query: { tab: "activities", ...filterQuery(), include_hidden, id },
+  });
 }
 
 async function select(id?: number) {
@@ -116,6 +125,7 @@ onMounted(() => {
     filters.value[key] = (route.query[key] as string) ?? "";
   }
   if (route.query.sort === "seconds") sort.value = "seconds";
+  includeHidden.value = route.query.include_hidden === "true";
   fetchActivities();
 });
 </script>
@@ -184,6 +194,19 @@ onMounted(() => {
           </button>
         </div>
       </div>
+    </div>
+
+    <div class="form-check mb-2">
+      <input
+        id="activities-include-hidden"
+        v-model="includeHidden"
+        class="form-check-input"
+        type="checkbox"
+        @change="applyFilters"
+      />
+      <label class="form-check-label" for="activities-include-hidden">
+        Include hidden
+      </label>
     </div>
 
     <div class="table-responsive">

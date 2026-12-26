@@ -198,7 +198,7 @@ export type IGDBGameInfo = {
   cover?: { id: number; image_id: string } | null;
 };
 
-type Query = Record<string, string | number | undefined>;
+type Query = Record<string, string | number | boolean | undefined>;
 
 const { token } = useApiToken();
 
@@ -318,6 +318,7 @@ export class AdminAPI {
     game?: number;
     platform?: number;
     sort?: AdminActivitySort;
+    include_hidden?: boolean;
     offset?: number;
     limit?: number;
   }) {
