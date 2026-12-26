@@ -81,7 +81,7 @@ const shown = () => props.seconds ?? props.activity.seconds;
       <i
         v-if="activity.hidden"
         class="bi bi-eye-slash text-warning ms-1"
-        title="Hidden: not counted anywhere, and only you can see it"
+        title="This activity is hidden and not included in stats"
       ></i>
     </td>
     <td class="text-nowrap" style="width: 1%">

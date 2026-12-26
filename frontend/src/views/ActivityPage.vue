@@ -195,10 +195,8 @@ onMounted(async () => {
       </h1>
       <div class="card-body">
         <div v-if="activity.hidden" class="alert alert-warning">
-          <i class="bi bi-eye-slash"></i> This activity is hidden and isn't
-          counted in any stats. That happens when the "game" isn't actually a
-          game, or when the duration seems unbelievable. Contact an admin if you
-          want to appeal. Only you can see it.
+          <i class="bi bi-eye-slash"></i> This activity is hidden and not
+          included in stats
         </div>
         <div class="row g-3">
           <div class="col-12 col-sm-auto text-center">
