@@ -15,7 +15,8 @@ from .storage import (
     db,
 )
 from tpbackend.game.select import GameSelect
-from tpbackend.globals import MINIMUM_SESSION_LENGTH
+from tpbackend.discord.admin_channel import announce_long
+from tpbackend.globals import LONG_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
 
 logger = logging.getLogger("operations")
 
@@ -321,6 +322,14 @@ def resolve_pc_platform(user: User, platform: Platform) -> Platform:
     return resolved
 
 
+def announce_if_long(activity: Activity, seconds_before=0):
+    """only when it becomes long, not every time it's extended"""
+    if activity.get_hidden() or seconds_before > LONG_SESSION_LENGTH:
+        return
+    if activity.get_seconds() > LONG_SESSION_LENGTH:
+        announce_long(activity)
+
+
 def add_session(
     user: User,
     game: Game,
@@ -361,6 +370,7 @@ def add_session(
             # extend the longest overlapping activity to cover all of them and this session
             keep = max(overlapping_activities, key=lambda a: a.get_seconds())
             others = [a for a in overlapping_activities if a.get_id() != keep.get_id()]
+            seconds_before = keep.get_seconds()
             keep.add_history(
                 f"Merged in an overlapping session ({seconds} seconds @ {timestamp.isoformat()})"
             )
@@ -381,7 +391,9 @@ def add_session(
                 len(others),
                 keep.get_id(),
             )
-            return trim_family_overlaps(keep), None
+            result = trim_family_overlaps(keep)
+            announce_if_long(result, seconds_before)
+            return result, None
 
         raw_activity = Activity.create(
             user=user,
@@ -406,7 +418,9 @@ def add_session(
             activity.get_datetime().isoformat(),
             activity.get_hidden(),
         )
-        return trim_family_overlaps(activity), None
+        result = trim_family_overlaps(activity)
+        announce_if_long(result)
+        return result, None
     except Exception as e:
         logger.error("Failed to add session for user %s: %s", user.id, e)
         return None, e

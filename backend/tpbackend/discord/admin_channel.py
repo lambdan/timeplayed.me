@@ -7,7 +7,7 @@ import discord
 
 from tpbackend.discord.bot import bot
 from tpbackend.globals import DISCORD_ADMIN_CHANNEL, timeplayed_url
-from tpbackend.storage import Game, Platform, User
+from tpbackend.storage import Activity, Game, Platform, User
 
 logger = logging.getLogger("admin-channel")
 
@@ -41,3 +41,11 @@ def announce_created(created: User | Game | Platform):
     link = f"{timeplayed_url()}/admin?tab={kind}s&id={created.get_id()}"
     # <> so Discord doesn't add a preview
     tell_admins(f"New {kind} created: {name} <{link}>")
+
+
+def announce_long(activity: Activity):
+    hours = activity.get_seconds() / 3600
+    game = activity.get_game().get_name()
+    user = activity.get_user().get_name()
+    link = f"{timeplayed_url()}/admin?tab=activities&id={activity.get_id()}"
+    tell_admins(f"Long activity: {hours:.1f} hours of {game} by {user} <{link}>")

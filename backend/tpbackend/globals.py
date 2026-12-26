@@ -22,6 +22,8 @@ def timeplayed_url() -> str:
 
 
 MINIMUM_SESSION_LENGTH = int(os.environ.get("MINIMUM_SESSION_LENGTH", "0"))
+# admins are told about longer ones
+LONG_SESSION_LENGTH = 16 * 60 * 60
 
 # integrations, enabled by providing their credentials
 DISCORD_TOKEN = os.environ.get("DISCORD_TOKEN", "")
