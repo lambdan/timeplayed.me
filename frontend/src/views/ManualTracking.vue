@@ -20,9 +20,6 @@ import { useLiveActivity } from "../composables/useLiveActivity";
 
 // shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
 const MIN_SECONDS = 30;
-// the backend refuses to add longer ones, and only saves this much of a live one
-// (MAXIMUM_SESSION_LENGTH)
-const MAX_HOURS = 16;
 
 // remembered between visits
 const LAST_GAME_KEY = "mt-last-game";
@@ -74,12 +71,6 @@ const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const canTrack = computed(
   () => !!authenticatedUser.value?.permissions.includes("manual_activity"),
 );
-const hasLimit = computed(
-  () => !authenticatedUser.value?.permissions.includes("long_sessions"),
-);
-function isTooLong(seconds: number) {
-  return hasLimit.value && seconds > MAX_HOURS * 60 * 60;
-}
 
 const loading = ref(true);
 const busy = ref(false);
@@ -457,9 +448,6 @@ watch(
               >{{ platform.display_name }}</a
             >
             <DurationBadge :seconds="elapsedSeconds" class="fs-2" />
-            <div v-if="isTooLong(elapsedSeconds)" class="form-text">
-              Only the first {{ MAX_HOURS }} hours are saved
-            </div>
           </div>
         </div>
         <div class="d-grid gap-2">
@@ -582,9 +570,7 @@ watch(
                   type="number"
                   inputmode="numeric"
                   min="0"
-                  :max="hasLimit ? MAX_HOURS : undefined"
                   class="form-control"
-                  :class="{ 'is-invalid': isTooLong(addSeconds) }"
                   aria-label="Hours"
                 />
                 <span class="input-group-text">h</span>
@@ -605,9 +591,6 @@ watch(
               </div>
             </div>
           </div>
-          <div v-if="isTooLong(addSeconds)" class="form-text text-danger">
-            At most {{ MAX_HOURS }} hours
-          </div>
         </div>
 
         <div class="d-grid">
@@ -622,13 +605,7 @@ watch(
           <button
             v-else
             class="btn btn-primary btn-lg"
-            :disabled="
-              busy ||
-              !game ||
-              !platform ||
-              addSeconds <= 0 ||
-              isTooLong(addSeconds)
-            "
+            :disabled="busy || !game || !platform || addSeconds <= 0"
             @click="add"
           >
             <i class="bi bi-plus-circle"></i> Add

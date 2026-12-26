@@ -53,6 +53,8 @@ async function fetchActivities(limit?: number) {
     game: props.game ? props.game.id : undefined,
     include_children: props.includeChildren,
     user: props.user ? props.user.id : undefined,
+    // only works on their own list
+    include_hidden: !!props.user,
     platform: props.platform ? props.platform.id : undefined,
     include_child_platforms: props.includeChildPlatforms,
     before: _before.value ? _before.value.getTime() : Date.now(),
@@ -87,6 +89,8 @@ async function autoRefresh() {
       game: props.game ? props.game.id : undefined,
       include_children: props.includeChildren,
       user: props.user ? props.user.id : undefined,
+      // only works on their own list
+      include_hidden: !!props.user,
       platform: props.platform ? props.platform.id : undefined,
       include_child_platforms: props.includeChildPlatforms,
       after: lastCheck,

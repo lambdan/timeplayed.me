@@ -67,6 +67,16 @@ async function fetchActivities(append = false) {
   }
 }
 
+async function toggleHidden(a: AdminActivity) {
+  try {
+    error.value = "";
+    const hidden = !a.hidden;
+    a.hidden = (await AdminAPI.patchActivity(a.id, { hidden })).hidden;
+  } catch (e: any) {
+    error.value = e.message;
+  }
+}
+
 function updateQuery(id?: number) {
   return router.replace({ query: { tab: "activities", ...filterQuery(), id } });
 }
@@ -204,6 +214,7 @@ onMounted(() => {
                 <i v-if="sort === 'seconds'" class="bi bi-caret-down-fill"></i>
               </button>
             </th>
+            <th></th>
             <th>Game</th>
             <th class="d-none d-md-table-cell">User</th>
             <th class="d-none d-md-table-cell">Platform</th>
@@ -221,8 +232,21 @@ onMounted(() => {
             <td class="text-nowrap">{{ formatDate(a.ended) }}</td>
             <td class="text-nowrap">{{ formatDuration(a.seconds, true) }}</td>
             <td>
+              <!-- the open editor would keep showing the old value -->
+              <button
+                type="button"
+                class="btn btn-sm"
+                :class="a.hidden ? 'btn-warning' : 'btn-outline-secondary'"
+                :title="a.hidden ? 'Hidden, click to show' : 'Hide'"
+                :aria-label="a.hidden ? 'Show' : 'Hide'"
+                :disabled="selectedId === a.id"
+                @click.stop="toggleHidden(a)"
+              >
+                <i :class="a.hidden ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+              </button>
+            </td>
+            <td>
               {{ gameName(a.game_id) ?? `#${a.game_id}` }}
-              <span v-if="a.hidden" class="badge text-bg-warning">hidden</span>
             </td>
             <td class="d-none d-md-table-cell">
               {{ lookups.user(a.user_id)?.display_name ?? `#${a.user_id}` }}

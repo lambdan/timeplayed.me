@@ -2,25 +2,17 @@
 import { ref } from "vue";
 import {
   AdminAPI,
-  type AdminActivity,
   type AdminFamilyOverlap,
   type AdminOverlapGroup,
 } from "../../admin.client";
-import { useLookups } from "../../composables/useLookups";
 import { formatDuration } from "../../utils";
 
 const PREVIEW_GROUPS = 20;
-// the longest the backend stores (MAXIMUM_SESSION_LENGTH)
-const MAX_HOURS = 16;
-
-const lookups = useLookups();
 
 const error = ref("");
 const overlaps = ref<AdminOverlapGroup[]>();
 const familyOverlaps = ref<AdminFamilyOverlap[]>();
 const overlapsMessage = ref("");
-const tooLong = ref<AdminActivity[]>();
-const tooLongMessage = ref("");
 const refreshMessage = ref("");
 
 async function call<T>(fn: () => Promise<T>): Promise<T | undefined> {
@@ -49,18 +41,6 @@ async function fixOverlaps() {
   if (trimmed) {
     overlapsMessage.value += `. Trimmed ${trimmed.trimmed} parent game activities by ${formatDuration(trimmed.seconds)}`;
   }
-}
-
-async function findTooLong() {
-  tooLongMessage.value = "";
-  tooLong.value = await call(() => AdminAPI.getTooLong());
-}
-
-async function cutTooLong() {
-  const result = await call(() => AdminAPI.cutTooLong());
-  if (!result) return;
-  tooLong.value = undefined;
-  tooLongMessage.value = `Cut ${result.cut} activities, ${formatDuration(result.seconds)} removed`;
 }
 
 async function refreshSearch() {
@@ -155,45 +135,6 @@ async function refreshSearch() {
           </li>
           <li v-if="familyOverlaps.length > PREVIEW_GROUPS">
             ...and {{ familyOverlaps.length - PREVIEW_GROUPS }} more
-          </li>
-        </ul>
-      </template>
-    </div>
-
-    <h5 class="mt-4">Too long activities</h5>
-    <p class="text-body-secondary small">
-      Activities longer than {{ MAX_HOURS }} hours, from before that was the
-      limit. Cutting keeps the first {{ MAX_HOURS }} hours, the old length stays
-      in the activity's history. Users with the long_sessions permission are
-      left out.
-    </p>
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-      <button class="btn btn-outline-primary btn-sm" @click="findTooLong">
-        Find too long
-      </button>
-      <button
-        v-if="tooLong?.length"
-        class="btn btn-danger btn-sm"
-        @click="cutTooLong"
-      >
-        Cut all to {{ MAX_HOURS }} hours
-      </button>
-      <span v-if="tooLongMessage" class="text-success small">{{
-        tooLongMessage
-      }}</span>
-    </div>
-    <div v-if="tooLong" class="mb-4">
-      <div v-if="tooLong.length === 0" class="text-body-secondary">
-        No activities longer than {{ MAX_HOURS }} hours
-      </div>
-      <template v-else>
-        <div class="small mb-1">{{ tooLong.length }} activities</div>
-        <ul class="small">
-          <li v-for="a in tooLong" :key="a.id">
-            <a :href="`/admin?tab=activities&id=${a.id}`">#{{ a.id }}</a>
-            {{ formatDuration(a.seconds) }},
-            {{ lookups.game(a.game_id)?.name ?? `game #${a.game_id}` }},
-            {{ lookups.user(a.user_id)?.display_name ?? `user #${a.user_id}` }}
           </li>
         </ul>
       </template>

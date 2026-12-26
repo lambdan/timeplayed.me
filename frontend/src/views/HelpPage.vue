@@ -66,15 +66,6 @@
     <p>To keep the stats fair and realistic, some rules are in place:</p>
     <ul>
       <li>
-        An activity can be at most 16 hours long
-        <ul>
-          <li>
-            If you do actually play longer than that, you can ask an admin to
-            review and remove the limit for you. Also consider sleeping more.
-          </li>
-        </ul>
-      </li>
-      <li>
         You can't manually add time that overlaps two other games
         <ul>
           <li>In other words: you can only play two games at once</li>

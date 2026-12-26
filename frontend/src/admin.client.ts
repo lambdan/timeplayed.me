@@ -48,7 +48,7 @@ export type AdminDiscordMember = {
 };
 
 export type AdminActivitySort = "timestamp" | "seconds";
-export type AdminActivity = Activity & { hidden: boolean };
+export type AdminActivity = Activity;
 export type AdminActivityDetails = AdminActivity & { history: AdminHistory[] };
 export type AdminActivityPatch = Partial<{
   game_id: number;
@@ -354,17 +354,6 @@ export class AdminAPI {
 
   static getFamilyOverlaps() {
     return request<AdminFamilyOverlap[]>("GET", "/activities/family-overlaps");
-  }
-
-  static getTooLong() {
-    return request<AdminActivity[]>("GET", "/activities/too-long");
-  }
-
-  static cutTooLong() {
-    return request<{ cut: number; seconds: number }>(
-      "POST",
-      "/activities/too-long/cut",
-    );
   }
 
   static trimFamilyOverlaps() {

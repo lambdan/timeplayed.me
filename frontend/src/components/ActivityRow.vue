@@ -40,7 +40,14 @@ const shown = () => props.seconds ?? props.activity.seconds;
       <CroppedCover :gameId="activity.game_id" thumbnail style="width: 32px" />
     </td>
     <td v-if="showGame" class="w-100 text-break">
+      <!-- a hidden game has no page -->
+      <span v-if="activity.hidden" class="text-body-secondary"
+        ><GameName
+          v-if="lookups.game(activity.game_id)"
+          :game="lookups.game(activity.game_id)!"
+      /></span>
       <a
+        v-else
         :href="`/game/${activity.game_id}`"
         class="link-underline link-underline-opacity-0"
         ><GameName
@@ -65,6 +72,12 @@ const shown = () => props.seconds ?? props.activity.seconds;
       />
     </td>
     <td class="text-nowrap px-md-3" style="width: 1%">
+      <!-- only its user sees it -->
+      <i
+        v-if="activity.hidden"
+        class="bi bi-eye-slash text-warning me-1"
+        title="Hidden: not counted anywhere, and only you can see it"
+      ></i>
       <DurationBadge
         :seconds="shown()"
         :href="`/activity/${activity.id}`"

@@ -194,6 +194,12 @@ onMounted(async () => {
         <AdminEditLink tab="activities" :id="activity.id" />
       </h1>
       <div class="card-body">
+        <div v-if="activity.hidden" class="alert alert-warning">
+          <i class="bi bi-eye-slash"></i> This activity is hidden and isn't
+          counted in any stats. That happens when the "game" isn't actually a
+          game, or when the duration seems unbelievable. Contact an admin if you
+          want to appeal. Only you can see it.
+        </div>
         <div class="row g-3">
           <div class="col-12 col-sm-auto text-center">
             <!-- keyed so a changed game loads its cover -->
@@ -265,9 +271,13 @@ onMounted(async () => {
                       </div>
                     </div>
                     <div v-else class="d-flex align-items-center gap-2">
+                      <!-- a hidden game has no page -->
+                      <span v-if="game && activity.hidden" class="me-auto"
+                        ><GameName :game="game"
+                      /></span>
                       <a
                         :href="'/game/' + activity.game_id"
-                        v-if="game"
+                        v-else-if="game"
                         class="me-auto link-underline link-underline-opacity-0"
                         ><GameName :game="game"
                       /></a>

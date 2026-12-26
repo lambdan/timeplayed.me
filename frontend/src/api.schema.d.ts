@@ -280,7 +280,7 @@ export interface paths {
         put?: never;
         /**
          * Stop Live Activity
-         * @description Stop and save it. If it's longer than 16 hours only the first 16 are saved, unless you have the long_sessions permission
+         * @description Stop and save it
          */
         post: operations["stop_live_activity_activity_live_stop_post"];
         delete?: never;
@@ -420,7 +420,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Single Game */
+        /**
+         * Get Single Game
+         * @description Hidden games are only found by users who have played them
+         */
         get: operations["get_single_game_game__game_id__get"];
         put?: never;
         post?: never;
@@ -678,6 +681,11 @@ export interface components {
             game_id: number;
             /** Platform Id */
             platform_id: number;
+            /**
+             * Hidden
+             * @description Not counted anywhere, only its user can see it. For things that aren't games (like overlays), and activity that looks wrong
+             */
+            hidden: boolean;
             /** Created */
             created: number;
             /** Updated */
@@ -986,7 +994,7 @@ export interface components {
         API_PostActivity: {
             /**
              * Seconds
-             * @description Length of the activity in seconds, at most 16 hours (unless you have the long_sessions permission). It ends now
+             * @description Length of the activity in seconds. It ends now
              */
             seconds: number;
             /**
@@ -1978,6 +1986,8 @@ export interface operations {
                 before?: number;
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
+                /** @description Also your own hidden activities, when filtering by yourself. They aren't counted in any stats */
+                include_hidden?: boolean;
             };
             header?: never;
             path?: never;
