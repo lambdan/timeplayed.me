@@ -102,11 +102,11 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
     - `commands`: the remaining Discord commands
     - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity needs no permission
     - `discord_tracking`: whether the user's Discord playtime is tracked (Oblivionis sync, now playing)
-    - `long_sessions`: lifts the 16 hour limit on activities (Discord, live and manually added). Off by default, admins give it to users who ask
 - Privacy settings are user permissions too, set in settings, all off by default. None of them affect recording (activity, history, Discord history) or the admin routes, which show everything:
     - `anonymous` / `force_anonymous` (set by admins, the user can't turn it off): "User <id>", Discord default avatar, no `discord_id` in the public API
     - `hide_playing`: left out of `/playing` for everyone, themselves too
     - `private`: left out of everything public (lists, totals, user counts, charts, game/platform stats, now playing, sitemap), even for themselves. Routes filtered to one user (`/user/{id}`, `?user=`) allow only that user and 404 for others (`check_user_filter` in `user/utils.py`, `ActivityQuery.visible_to`, `not_private_activity()` in `user/query.py`). New public routes need the same filtering
+- Activities have no length limit. Admins hide the ones that look wrong by hand (eye button in /admin, Activities, sort by duration). Hidden activity (also of hidden games, like overlays) is counted nowhere, not even for its user, but they see it in their own activity list (`include_hidden` on `/activities`, marked with an eye) and on its activity page
 - Public routes only let users change their own activity. Admins edit other users' through the admin routes.
 - The navbar's Everyone | Just Me toggle is a core feature: logged in users can see every stat as only their own. New pages with stats should follow it: `meta.onlyMe` on the route in `router/index.ts` (the toggle is only shown there), `useOnlyMe().me` as the `user` filter. On Just Me, hide what only makes sense across users (player lists, user counts). Private users get it forced to Just Me
 - NSFW is decided in the frontend: the backend gives NSFW names and covers to everyone, and `useNsfw` hides them from viewers who haven't opted in (the `show_nsfw` permission, set in settings). Names are jumbled, covers stay on the blurred preview

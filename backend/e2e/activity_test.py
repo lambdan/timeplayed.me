@@ -85,21 +85,12 @@ class TestAddActivity:
         )
         assert r.status_code == 422
 
-    def test_long_sessions_permission(self, make_user, make_game, platform_id):
-        _, client = make_user(permissions=["manual_activity", "long_sessions"])
+    def test_long(self, make_user, make_game, platform_id):
+        _, client = make_user()
         body = {"platform_id": platform_id, "game_id": make_game().get_id()}
         r = client.post("/activity", json={**body, "seconds": 20 * HOUR})
         assert r.status_code == 200, r.text
         assert r.json()["seconds"] == 20 * HOUR
-
-    def test_at_most_16_hours(self, make_user, make_game, platform_id):
-        _, client = make_user()
-        body = {"platform_id": platform_id, "game_id": make_game().get_id()}
-        r = client.post("/activity", json={**body, "seconds": 16 * HOUR + 1})
-        assert r.status_code == 400
-        assert Activity.select().count() == 0
-        r = client.post("/activity", json={**body, "seconds": 16 * HOUR})
-        assert r.status_code == 200, r.text
 
     def test_same_game_on_another_platform(self, make_user, make_game, make_platform):
         _, client = make_user()
@@ -389,7 +380,7 @@ class TestLiveActivity:
         assert r.json()["game_id"] == game.get_id()
         assert client.get("/activity/live").status_code == 404
 
-    def test_only_the_first_16_hours_are_saved(self, make_user, make_game, platform_id):
+    def test_long_session_is_saved_whole(self, make_user, make_game, platform_id):
         user, client = make_user()
         live = LiveActivity.create(
             user=user,
@@ -399,7 +390,7 @@ class TestLiveActivity:
         )
         r = client.post("/activity/live/stop")
         assert r.status_code == 200, r.text
-        assert r.json()["seconds"] == 16 * HOUR
+        assert r.json()["seconds"] == 3 * 24 * HOUR
         assert abs(r.json()["started"] - live.get_started_timestamp()) < 2000
 
 

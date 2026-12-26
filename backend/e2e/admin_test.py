@@ -398,41 +398,6 @@ class TestAdminActivities:
         assert r.json() == {"groups": 1, "removed": 1}
         assert [a.get_id() for a in Activity.select()] == [long.get_id()]
 
-    def test_too_long(self, admin, make_user, make_game, make_platform):
-        user, client = admin
-        game = make_game()
-        pc = make_platform()
-        hour = 60 * 60
-        ended = datetime.datetime(2026, 1, 9, 12, tzinfo=UTC)
-        long = add_activity(user, game, pc, seconds=20 * hour, ended=ended)
-        longest = add_activity(user, game, pc, seconds=50 * hour, ended=ended)
-        add_activity(user, game, pc, seconds=16 * hour, ended=ended)
-        add_activity(user, game, pc, seconds=30 * hour, ended=ended, hidden=True)
-        allowed, _ = make_user(name="allowed", permissions=["long_sessions"])
-        kept = add_activity(allowed, game, pc, seconds=30 * hour, ended=ended)
-
-        _, bob = make_user(name="bob")
-        assert bob.get("/admin/activities/too-long").status_code == 403
-        assert bob.post("/admin/activities/too-long/cut").status_code == 403
-
-        r = client.get("/admin/activities/too-long")
-        assert r.status_code == 200, r.text
-        assert [a["id"] for a in r.json()] == [longest.get_id(), long.get_id()]
-
-        r = client.post("/admin/activities/too-long/cut")
-        assert r.status_code == 200, r.text
-        assert r.json() == {"cut": 2, "seconds": (4 + 34) * hour}
-        assert client.get("/admin/activities/too-long").json() == []
-
-        assert Activity.get_by_id(kept.get_id()).get_seconds() == 30 * hour
-        cut = Activity.get_by_id(long.get_id())
-        assert cut.get_seconds() == 16 * hour
-        assert cut.get_started() == long.get_started()
-        # so it can be put back
-        assert any(
-            f"Seconds changed from {20 * hour} to" in h for h in cut.get_history()
-        )
-
 
 class TestAdminGames:
     def test_add(self, admin):

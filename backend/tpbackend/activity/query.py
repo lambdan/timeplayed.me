@@ -26,6 +26,15 @@ class ActivityQuery:
             return Activity.select().where(Activity.hidden == False)  # noqa: E712
 
     @staticmethod
+    def base_with_own_hidden(viewer: User | None):
+        """hidden activities too, but only the viewer's own"""
+        if viewer is None:
+            return ActivityQuery.base()
+        return Activity.select().where(
+            (Activity.hidden == False) | (Activity.user == viewer)  # noqa: E712
+        )
+
+    @staticmethod
     def visible_to(query, viewer: User | None = None):
         """
         leaves out the activity of private users, but the viewer's. Private users only see

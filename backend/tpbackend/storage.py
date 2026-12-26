@@ -915,17 +915,13 @@ class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
                     children.append(cc)
         return children
 
-    def user_has_played(self, user: User) -> bool:
-        exists = (
-            Activity.select()
-            .where(
-                (Activity.game == self)
-                & (Activity.user == user)
-                & (Activity.hidden == False)  # noqa: E712
-            )
-            .first()
+    def user_has_played(self, user: User, include_hidden=False) -> bool:
+        query = Activity.select().where(
+            (Activity.game == self) & (Activity.user == user)
         )
-        return exists is not None
+        if not include_hidden:
+            query = query.where(Activity.hidden == False)  # noqa: E712
+        return query.exists()
 
     def platform_has_played(self, platform: Platform) -> bool:
         exists = (

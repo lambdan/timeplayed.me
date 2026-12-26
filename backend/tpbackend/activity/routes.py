@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from typing import Literal
 from tpbackend.activity.controller import (
     abort_live_activity_through_api,
@@ -177,7 +177,7 @@ def start_live_activity(
     tags=["activities", "authenticated", "live"],
 )
 def stop_live_activity(user: ManualActivityUser) -> API_Activity:
-    """Stop and save it. If it's longer than 16 hours only the first 16 are saved, unless you have the long_sessions permission"""
+    """Stop and save it"""
     return stop_live_activity_through_api(user=user)
 
 
@@ -192,7 +192,8 @@ def abort_live_activity(user: ManualActivityUser):
     response_model=API_Activity,
 )
 def get_single_activity(viewer: OptionalUser, id: int) -> API_Activity:
-    query = ActivityQuery.visible_to(ActivityQuery.base(), viewer)
+    query = ActivityQuery.base_with_own_hidden(viewer)
+    query = ActivityQuery.visible_to(query, viewer)
     query = ActivityQuery.id(query, id)
     activity = query.first()
     if not activity:
@@ -253,6 +254,11 @@ def get_activities(
     include_child_platforms: bool = query_platform_include_children(),
     before=query_ts("before"),
     after=query_ts("after"),
+    include_hidden: bool = Query(
+        default=False,
+        description="Also your own hidden activities, when filtering by yourself. "
+        "They aren't counted in any stats",
+    ),
 ) -> list[API_Activity]:
     limit = clamp(int(limit), 1, 500)
     offset = max(0, int(offset))
@@ -260,7 +266,8 @@ def get_activities(
     # 404 for private users, but to themselves
     check_user_filter(user, viewer)
 
-    query = ActivityQuery.base()
+    is_own = viewer is not None and user is not None and int(user) == viewer.get_id()
+    query = ActivityQuery.base(include_hidden=include_hidden and is_own)
     if user is not None:
         query = ActivityQuery.user(query, user)
     else:

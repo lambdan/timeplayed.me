@@ -236,11 +236,16 @@ def __get_games(
     tags=["games"],
     response_model=API_Game,
 )
-def get_single_game(game_id=path_id("game")) -> API_Game:
+def get_single_game(viewer: OptionalUser, game_id=path_id("game")) -> API_Game:
+    """Hidden games are only found by users who have played them"""
     x = __get_games(ids=[int(game_id)])
-    if len(x) == 0:
-        return not_found("Game not found")
-    return x[0]
+    if len(x) > 0:
+        return x[0]
+    game = GameSelect.by_id(int(game_id))
+    if game and viewer and game.user_has_played(viewer, include_hidden=True):
+        # most were never approved, but what they played is no secret to them
+        return API_Game.from_game(game).model_copy(update={"name": game.get_name()})
+    return not_found("Game not found")
 
 
 @router.get(

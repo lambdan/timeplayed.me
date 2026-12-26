@@ -310,3 +310,24 @@ class TestEvolution25:
         assert permissions(both) == ["anonymous", "force_username", "hide_avatar"]
         assert permissions(opt_in) == ["anonymous"]
         assert permissions(empty) is None
+
+
+class TestEvolution27:
+    """long_sessions is gone"""
+
+    def test_removed(self, db):
+        def user(permissions):
+            return User.create(name="x", permissions=permissions)
+
+        long = user(["commands", "long_sessions", "manual_activity"])
+        other = user(["commands"])
+        empty = user(None)
+
+        tp_db.execute_sql((evolutions.EVOLUTIONS_DIR / "27.sql").read_text())
+
+        def permissions(u):
+            return User.get_by_id(u.get_id()).get_permissions()
+
+        assert permissions(long) == ["commands", "manual_activity"]
+        assert permissions(other) == ["commands"]
+        assert permissions(empty) is None

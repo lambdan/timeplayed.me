@@ -22,6 +22,10 @@ class API_Activity(BaseModel):
     user_id: int
     game_id: int
     platform_id: int
+    hidden: bool = Field(
+        description="Not counted anywhere, only its user can see it. For things that aren't "
+        "games (like overlays), and activity that looks wrong"
+    )
     created: int
     updated: int
 
@@ -38,6 +42,7 @@ class API_Activity(BaseModel):
             user_id=activity.get_user().get_id(),
             game_id=activity.get_game().get_id(),
             platform_id=activity.get_platform().get_id(),
+            hidden=activity.get_hidden(),
             created=dt_to_ts(activity.get_created()),
             updated=dt_to_ts(activity.get_updated()),
         )
@@ -101,7 +106,7 @@ class Total(BaseTotals):
 
 class API_PostActivity(BaseModel):
     seconds: int = Field(
-        description="Length of the activity in seconds, at most 16 hours (unless you have the long_sessions permission). It ends now",
+        description="Length of the activity in seconds. It ends now",
         gt=0,
     )
     game_id: int | None = Field(

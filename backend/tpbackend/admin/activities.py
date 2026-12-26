@@ -4,9 +4,9 @@ from typing import Literal, cast
 
 from fastapi import APIRouter
 
+from tpbackend.activity.models import API_Activity
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.admin.models import (
-    Admin_Activity,
     Admin_ActivityDetails,
     Admin_FamilyOverlap,
     Admin_FamilyOverlapsTrimmed,
@@ -15,7 +15,6 @@ from tpbackend.admin.models import (
     Admin_OverlapGroup,
     Admin_OverlapsMerged,
     Admin_PatchActivity,
-    Admin_TooLongCut,
 )
 from tpbackend.api.auth import AdminUser
 from tpbackend.api.params import limit, offset, query_id
@@ -23,11 +22,9 @@ from tpbackend.api.responses import bad_request, not_found
 from tpbackend.game.select import GameSelect
 from tpbackend.globals import MINIMUM_SESSION_LENGTH
 from tpbackend.operations import (
-    cut_too_long,
     family_overlap_seconds,
     find_family_overlaps,
     find_overlapping_groups,
-    find_too_long_activities,
     merge_overlapping_group,
     trim_around_children,
 )
@@ -51,7 +48,7 @@ def __get_activity(activity_id: int) -> Activity:
     return activity
 
 
-@router.get("/activities", response_model=list[Admin_Activity])
+@router.get("/activities", response_model=list[API_Activity])
 def get_activities(
     offset=offset(),
     limit=limit(),
@@ -59,7 +56,7 @@ def get_activities(
     game=query_id("game"),
     platform=query_id("platform"),
     sort: Literal["timestamp", "seconds"] = "timestamp",
-) -> list[Admin_Activity]:
+) -> list[API_Activity]:
     """newest first, or longest first"""
     query = ActivityQuery.base(include_hidden=True)
     if user is not None:
@@ -74,7 +71,7 @@ def get_activities(
     else:
         query = ActivityQuery.apply_sort(query, "timestamp", "desc")
     query = query.offset(max(0, int(offset))).limit(clamp(int(limit), 1, 100))
-    return [Admin_Activity.from_activity(a) for a in query]
+    return [API_Activity.from_activity(a) for a in query]
 
 
 @router.get("/activity/{activity_id}", response_model=Admin_ActivityDetails)
@@ -218,21 +215,3 @@ def trim_family_overlaps() -> Admin_FamilyOverlapsTrimmed:
         if parent:
             trim_around_children(parent)
     return Admin_FamilyOverlapsTrimmed(trimmed=len(overlaps), seconds=seconds)
-
-
-@router.get("/activities/too-long", response_model=list[Admin_Activity])
-def get_too_long() -> list[Admin_Activity]:
-    """longer than new ones can be, longest first"""
-    return [Admin_Activity.from_activity(a) for a in find_too_long_activities()]
-
-
-@router.post("/activities/too-long/cut", response_model=Admin_TooLongCut)
-def cut_all_too_long() -> Admin_TooLongCut:
-    activities = find_too_long_activities()
-    seconds = 0
-    with db.atomic():
-        for activity in activities:
-            before = activity.get_seconds()
-            cut_too_long(activity)
-            seconds += before - activity.get_seconds()
-    return Admin_TooLongCut(cut=len(activities), seconds=seconds)

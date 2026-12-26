@@ -125,24 +125,13 @@ class Admin_DiscordHistory(BaseModel):
         )
 
 
-class Admin_Activity(API_Activity):
-    hidden: bool
-
-    @classmethod
-    def from_activity(cls, activity: Activity):
-        return cls(
-            **API_Activity.from_activity(activity).model_dump(),
-            hidden=activity.get_hidden(),
-        )
-
-
-class Admin_ActivityDetails(Admin_Activity):
+class Admin_ActivityDetails(API_Activity):
     history: list[Admin_History]
 
     @classmethod
     def from_activity(cls, activity: Activity):
         return cls(
-            **Admin_Activity.from_activity(activity).model_dump(),
+            **API_Activity.from_activity(activity).model_dump(),
             history=history_of(activity),
         )
 
@@ -344,11 +333,6 @@ class Admin_FamilyOverlap(BaseModel):
 class Admin_FamilyOverlapsTrimmed(BaseModel):
     trimmed: int
     seconds: int
-
-
-class Admin_TooLongCut(BaseModel):
-    cut: int
-    seconds: int = Field(description="How much was removed in total")
 
 
 class Admin_PostGame(BaseModel):
