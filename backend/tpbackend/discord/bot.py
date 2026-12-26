@@ -147,8 +147,8 @@ def channel_command(content: str) -> str | None:
 
 
 async def channel_receive(message: discord.Message):
-    # The bot never posts in channels, they stay silent. Someone posting a command there
-    # (newcomers do) gets a 👀 on it and a DM pointing them to the DMs, nothing else.
+    # The bot never posts in channels, it stays silent (except the admin channel)
+    # But if someone posts a command in the channel, react to it and point them to DMs
     if message.author.bot:
         return
     name = channel_command(message.content)

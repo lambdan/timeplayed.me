@@ -1,14 +1,15 @@
 import asyncio
 from .oblivionis import storage as oblivionis_storage, sync as oblivionis_sync
 from .discord.bot import bot
-from .discord import presence
+from .discord import admin_channel, presence
 from tpbackend.globals import (
+    DISCORD_ADMIN_CHANNEL,
     DISCORD_ENABLED,
     DISCORD_TOKEN,
     IGDB_ENABLED,
     OBLIVIONIS_ENABLED,
 )
-from tpbackend.storage import db, clean_loop
+from tpbackend.storage import created_listeners, db, clean_loop
 from tpbackend import evolutions
 from tpbackend.files import storage as file_storage
 import tpbackend.api.api as api
@@ -53,6 +54,8 @@ def main():
     if OBLIVIONIS_ENABLED:
         oblivionis_storage.connect_db()
     db.connect()
+    if DISCORD_ENABLED and DISCORD_ADMIN_CHANNEL:
+        created_listeners.append(admin_channel.announce_created)
     asyncio.run(async_main())
 
 

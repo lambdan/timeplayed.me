@@ -12,6 +12,7 @@ Originally forked from [Hamuko/oblivionis](https://github.com/Hamuko/oblivionis)
 | DB_PASSWORD        |            |                                                                                                                        |
 | TIMEPLAYED_DB      | storage_v2 | DB that this thing is using                                                                                            |
 | DISCORD_TOKEN      |            | Discord bot is enabled if set                                                                                          |
+| DISCORD_ADMIN_CHANNEL |   | ID of the Discord admin channel. Bot posts updates and when there are things to review. |
 | IGDB_CLIENT_ID     |            | IGDB is enabled if both client ID and secret are set                                                                   |
 | IGDB_CLIENT_SECRET |            |                                                                                                                        |
 | OBLIVIONIS_DB      |            | DB that oblivionis is using. Oblivionis sync is enabled if set                                                         |

@@ -2,7 +2,7 @@ import asyncio
 import uuid
 import os
 import logging
-from typing import cast
+from typing import Callable, cast
 from datetime import datetime, timedelta
 
 from peewee import (
@@ -156,6 +156,20 @@ class HistoryMixin(BaseModel):
         )
 
 
+# called with every new user, game and platform
+created_listeners: list[Callable[["User | Game | Platform"], None]] = []
+
+
+class AnnouncedMixin(BaseModel):
+    @classmethod
+    def create(cls, **query):
+        # get_or_create ends up here too
+        created = super().create(**query)
+        for listener in created_listeners:
+            listener(created)
+        return created
+
+
 class SearchMixin(BaseModel):
     search = CharField(default="")
 
@@ -306,7 +320,7 @@ class ImageFile(File):
         return cast(str | None, self.version)
 
 
-class Platform(IdMixin, HistoryMixin, SearchMixin):
+class Platform(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
     """
     Platform (V2)
     """
@@ -401,7 +415,7 @@ class Platform(IdMixin, HistoryMixin, SearchMixin):
 LAST_ACTIVE_PRECISION = timedelta(minutes=5)
 
 
-class User(IdMixin, HistoryMixin, SearchMixin):
+class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
     """
     User (V2)
     """
@@ -624,7 +638,7 @@ class User(IdMixin, HistoryMixin, SearchMixin):
 PENDING_GAME_NAME = "<pending game>"
 
 
-class Game(IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
+class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
     """
     Game (V2)
     """
