@@ -3,6 +3,7 @@ import { ref } from "vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
+import AdminReviewBanner from "../components/Admin/AdminReviewBanner.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
@@ -10,7 +11,8 @@ import { useRecaps } from "../composables/useRecaps";
 import { useOnlyMe } from "../composables/useOnlyMe";
 
 const { announced, dismissAnnouncement } = useRecaps();
-const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
+const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
+  useAuthenticatedUser();
 const { me } = useOnlyMe();
 // date range for the top lists next to the activity card, set by their picker
 const topAfter = ref<Date>();
@@ -21,6 +23,8 @@ const topReady = ref(false);
 
 <template>
   <div class="row g-4">
+    <AdminReviewBanner v-if="isAdmin" class="col-12" />
+
     <!-- waits for the logged in user, so it doesn't flash the logged out text -->
     <div
       v-if="!loadingAuthenticatedUser && (!authenticatedUser || announced)"

@@ -47,6 +47,7 @@ export type AdminDiscordMember = {
   joined: number | null;
 };
 
+export type AdminReviewCounts = { games: number };
 export type AdminActivitySort = "timestamp" | "seconds";
 export type AdminActivity = Activity;
 export type AdminActivityDetails = AdminActivity & { history: AdminHistory[] };
@@ -505,6 +506,10 @@ export class AdminAPI {
   }
 
   /////////////// MISC //////////////////
+
+  static getReviewCounts() {
+    return request<AdminReviewCounts>("GET", "/review");
+  }
 
   static refreshSearch() {
     return request<string>("POST", "/refresh_search");

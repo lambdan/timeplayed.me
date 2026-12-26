@@ -85,6 +85,11 @@ def __check_name_and_year(game: Game, name: str, year: int | None):
         )
 
 
+def count_games_to_review() -> int:
+    games = cast(list[Game], list(GameQuery.base()))
+    return sum(__is_missing(g, "review") for g in games)
+
+
 @router.get("/games", response_model=list[Admin_Game])
 def get_games(
     offset=offset(),

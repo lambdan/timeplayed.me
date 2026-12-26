@@ -73,3 +73,14 @@ class TestHiddenActivity:
         assert r.json()["labels"] == []
         # what the recap is made from, so only there when asked for
         assert client.get(f"/activities?user={id}").json() == []
+
+
+def test_games_to_review(admin, make_user, make_game):
+    make_game("Unapproved", approved=False)
+    make_game("No cover")
+    make_game("Done", cover_disabled=True)
+    make_game("Hidden", hidden=True)
+    assert admin.get("/admin/review").json() == {"games": 2}
+
+    _, bob = make_user(name="bob")
+    assert bob.get("/admin/review").status_code == 403

@@ -305,6 +305,12 @@ class Admin_PatchActivity(BaseModel):
     hidden: bool | None = None
 
 
+class Admin_ReviewCounts(BaseModel):
+    """how much is waiting for an admin"""
+
+    games: int = Field(description="Games pending approval or missing a cover")
+
+
 class Admin_MoveActivities(BaseModel):
     from_game_id: int
     to_game_id: int
