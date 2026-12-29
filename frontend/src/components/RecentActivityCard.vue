@@ -9,6 +9,7 @@ import PlayingNowRows from "./PlayingNowRows.vue";
 
 const props = withDefaults(
   defineProps<{
+    title?: string;
     user?: User;
     game?: Game;
     /** with game: also its child games */
@@ -17,12 +18,15 @@ const props = withDefaults(
     /** with platform: also its child platforms */
     includeChildPlatforms?: boolean;
     limit?: number;
+    /** show a link to the user's profile instead of the load more button */
+    linkProfile?: boolean;
     showExpand?: boolean;
     showDateRange?: boolean;
-    /** who's playing right now at the top, for the front page (only filtered by user) */
+    /** what's being played right now at the top (only filtered by user) */
     showPlaying?: boolean;
   }>(),
   {
+    title: "Activity",
     showExpand: false,
     user: undefined,
     game: undefined,
@@ -139,15 +143,17 @@ onMounted(async () => {
 
 <template>
   <div class="card">
-    <h2 class="card-header">
-      Activity
-
+    <h2 class="card-header d-flex align-items-center gap-3">
+      <span class="me-auto">{{ title }}</span>
       <span
         v-if="fetching"
-        class="spinner-border spinner-border-sm float-end mt-3"
+        class="spinner-border spinner-border-sm"
         role="status"
         aria-hidden="true"
       ></span>
+      <a v-if="linkProfile && user" :href="`/user/${user.id}`" class="fs-6"
+        >Show all</a
+      >
     </h2>
     <div class="card-body px-2 px-md-3">
       <DateRangerPicker
@@ -196,7 +202,7 @@ onMounted(async () => {
         </tbody>
       </table>
 
-      <div class="text-center my-2">
+      <div v-if="!linkProfile" class="text-center my-2">
         <button v-if="loading" class="btn btn-primary" type="button" disabled>
           <span
             class="spinner-grow spinner-grow-sm"

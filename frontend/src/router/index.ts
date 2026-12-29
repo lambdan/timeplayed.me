@@ -25,7 +25,7 @@ import { updateDocumentTitle } from "../utils.ts";
 const routes: RouteRecordRaw[] = [
   // Static pages
 
-  { path: "/", component: HomePage, meta: { onlyMe: true, title: "Home" } },
+  { path: "/", component: HomePage, meta: { title: "Home" } },
   // the news page was removed, old links go home
   { path: "/news", redirect: "/" },
   {
