@@ -6,13 +6,13 @@ import { TimeplayedAPI } from "../api.client";
 import AdminEditLink from "../components/Misc/AdminEditLink.vue";
 import InfoStatTiles from "../components/Misc/InfoStatTiles.vue";
 import { platformIcon } from "../platformStyle";
-import TopGamesList from "../components/Games/TopGamesList.vue";
+import TopList from "../components/Lists/TopList.vue";
 import TopPlayersList from "../components/Users/TopPlayersList.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
-import ChildPlatformsCard from "../components/Platforms/ChildPlatformsCard.vue";
+import BreakdownCard from "../components/Lists/BreakdownCard.vue";
 import { usePageTitle } from "../composables/usePageTitle";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
@@ -141,8 +141,9 @@ onMounted(async () => {
       </div>
 
       <div v-if="withChildren" v-show="breakdownRows > 1" class="col-12">
-        <ChildPlatformsCard
-          :platform="platform"
+        <BreakdownCard
+          kind="platforms"
+          :parent="platform"
           @loaded="(rows) => (breakdownRows = rows)"
         />
       </div>
@@ -154,7 +155,8 @@ onMounted(async () => {
           :datePicker="!!authenticatedUser"
           v-slot="{ after, before }"
         >
-          <TopGamesList
+          <TopList
+            kind="games"
             :platform="platform"
             :includeChildPlatforms="withChildren"
             :after="after"

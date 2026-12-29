@@ -3,8 +3,8 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import GameInfoCard from "../components/GameInfoCard.vue";
 import TopPlayersList from "../components/Users/TopPlayersList.vue";
-import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
-import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
+import TopList from "../components/Lists/TopList.vue";
+import BreakdownCard from "../components/Lists/BreakdownCard.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
@@ -102,8 +102,9 @@ onMounted(async () => {
       </div>
 
       <div v-if="withChildren" v-show="breakdownRows > 1" class="col-12">
-        <ChildGamesCard
-          :game="game"
+        <BreakdownCard
+          kind="games"
+          :parent="game"
           @loaded="(rows) => (breakdownRows = rows)"
         />
       </div>
@@ -127,7 +128,8 @@ onMounted(async () => {
           :datePicker="!!authenticatedUser"
           v-slot="{ after, before }"
         >
-          <TopPlatformsList
+          <TopList
+            kind="platforms"
             :game="game"
             :includeChildren="withChildren"
             :after="after"

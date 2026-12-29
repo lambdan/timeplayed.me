@@ -5,7 +5,7 @@ import PlaytimeCell from "../Misc/PlaytimeCell.vue";
 import type { Game, Platform, UserWithStats } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 
-// compact ranked list of the players with the most playtime in a date range, like TopGamesList
+// compact ranked list of the players with the most playtime in a date range, like TopList
 const props = withDefaults(
   defineProps<{
     game?: Game;

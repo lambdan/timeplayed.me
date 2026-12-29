@@ -3,8 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import UserInfoCard from "../components/UserInfoCard.vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
-import TopGamesList from "../components/Games/TopGamesList.vue";
-import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
+import TopList from "../components/Lists/TopList.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import type { UserWithStats } from "../api.models";
@@ -75,7 +74,8 @@ onMounted(async () => {
           allLabel="All games"
           v-slot="{ after, before }"
         >
-          <TopGamesList
+          <TopList
+            kind="games"
             :user="user"
             :after="after"
             :before="before"
@@ -92,7 +92,8 @@ onMounted(async () => {
           allLabel="All platforms"
           v-slot="{ after, before }"
         >
-          <TopPlatformsList
+          <TopList
+            kind="platforms"
             :user="user"
             :after="after"
             :before="before"

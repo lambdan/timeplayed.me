@@ -3,7 +3,7 @@ import { ref } from "vue";
 import type { GameWithStats } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 import { formatDuration } from "../../utils";
-import { playedFamilyRow } from "../../utils.family";
+import { playedFamilyRows } from "../../utils.family";
 import CroppedCover from "./CroppedCover.vue";
 
 // everyone's most played games lately as covers, for the front page
@@ -21,10 +21,8 @@ async function load() {
     order: "desc",
   });
   // the child game's cover when it's the only one played, like in the lists
-  const rows = await Promise.all(
-    data.map((game) => playedFamilyRow(game, range).catch(() => ({ game }))),
-  );
-  games.value = rows.map((row) => row.game);
+  const shown = await playedFamilyRows("games", data, range);
+  games.value = shown.map((s) => s.row);
 }
 load();
 </script>
