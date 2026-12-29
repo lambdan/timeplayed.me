@@ -6,7 +6,6 @@ from typing import Callable, cast
 from datetime import datetime, timedelta
 
 from peewee import (
-    BlobField,
     fn,
     JOIN,
     BooleanField,
@@ -23,7 +22,7 @@ from playhouse.postgres_ext import PostgresqlExtDatabase, ArrayField
 from tpbackend.history_actor import get_history_actor
 from tpbackend.permissions import DEFAULT_PERMISSIONS, Permission
 
-from tpbackend.utils2 import dt_to_ts, js_iso, now_iso, assertTimezone, now
+from tpbackend.utils2 import dt_to_ts, js_iso, assertTimezone, now
 
 logger = logging.getLogger("storage_v2")
 
@@ -313,9 +312,6 @@ class ImageFile(File):
     def get_height(self) -> int:
         return cast(int, self.height)
 
-    def get_original(self) -> "ImageFile | None":
-        return cast(ImageFile | None, self.original)
-
     def get_version(self) -> str | None:
         return cast(str | None, self.version)
 
@@ -557,17 +553,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
         if not self.is_private():
             return False
         return viewer is None or viewer.get_id() != self.get_id()
-
-    def has_activity(self) -> bool:
-        # hmm should hidden be filtered here...
-        exists = (
-            Activity.select()
-            .where(
-                (Activity.user == self) & (Activity.hidden == False)  # noqa:    E712
-            )
-            .first()
-        )
-        return exists is not None
 
     def build_search(self) -> str:
         return f"{self.get_id()} {self.get_name()} {self.get_discord_id() or ''}".strip().lower()
@@ -842,18 +827,6 @@ class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
             query = query.where(Activity.hidden == False)  # noqa: E712
         return query.exists()
 
-    def platform_has_played(self, platform: Platform) -> bool:
-        exists = (
-            Activity.select()
-            .where(
-                (Activity.game == self)
-                & (Activity.platform == platform)
-                & (Activity.hidden == False)  # noqa: E712
-            )
-            .first()
-        )
-        return exists is not None
-
 
 class GameCover(BaseModel):
     """
@@ -1104,9 +1077,6 @@ class Token(IdMixin):
 
     def get_created(self) -> datetime:
         return assertTimezone(self.created)
-
-    def get_sha256(self) -> str:
-        return cast(str, self.sha256)
 
     def is_valid(self) -> bool:
         return True  # for now...

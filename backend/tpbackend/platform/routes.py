@@ -7,7 +7,7 @@ from tpbackend.platform.query import PlatformStatsQuery, PlatformQuery
 from tpbackend.utils2 import clamp, parse_csv, validateTS
 from tpbackend.api.responses import bad_request, not_found
 import logging
-from fastapi import APIRouter, Path
+from fastapi import APIRouter
 from tpbackend.api.params import (
     AscDescOrder,
     path_csv,

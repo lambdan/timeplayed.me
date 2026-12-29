@@ -22,7 +22,7 @@ from tpbackend.files.images import public_url
 from tpbackend.game.select import GameSelect
 from tpbackend.api.responses import bad_request, not_found, service_unavailable
 import logging
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Query
 from tpbackend.api.params import (
     AscDescOrder,
     offset,

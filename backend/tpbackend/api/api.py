@@ -1,5 +1,4 @@
 from fastapi import APIRouter, FastAPI
-from pydantic import BaseModel
 import uvicorn
 
 from tpbackend.__version__ import __version__
@@ -18,10 +17,6 @@ from .head import head_router
 import logging
 
 logger = logging.getLogger("api")
-
-
-class VersionInfo(BaseModel):
-    version: str
 
 
 def create_app():

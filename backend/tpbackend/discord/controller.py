@@ -1,4 +1,4 @@
-from .bot import bot, avatar_from_discord_user_id, default_avatar_url
+from .bot import avatar_from_discord_user_id, default_avatar_url
 from tpbackend.cache import cache_set, cache_get
 from tpbackend.storage import User
 

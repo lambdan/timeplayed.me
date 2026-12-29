@@ -1,6 +1,5 @@
 import datetime
 import logging
-from typing import Literal
 
 from peewee import fn
 
@@ -9,7 +8,7 @@ from tpbackend.common.query import ACTIVITY_STARTED, sort_by
 from tpbackend.game.query import GameStatsQuery
 from tpbackend.platform.query import PlatformStatsQuery
 from tpbackend.storage import Activity, User, Game, Platform
-from tpbackend.utils2 import assertTimezone, validateTS, ts_to_dt
+from tpbackend.utils2 import assertTimezone, ts_to_dt
 
 logger = logging.getLogger("activities_query")
 
@@ -132,10 +131,3 @@ class ActivityQuery:
     @staticmethod
     def max_seconds(query, seconds: int):
         return query.where(Activity.seconds <= seconds)  # type: ignore
-
-    @staticmethod
-    def count(query) -> int:
-        logger.info("Counting query: %s", query.sql())
-        res = query.count()
-        logger.info("Count result: %d", res)
-        return res

@@ -117,7 +117,7 @@ def dm_receive(message: discord.Message) -> str | None:
     if not user.has_permission(Permission.COMMANDS):
         return _ret("You don't have permission to use commands.")
 
-    content = message.content.strip()  # utils.normalizeQuotes(message.content.strip())
+    content = message.content.strip()
     in_cmd = content.split(" ")[0].lower()[1:]  # first word (command) + remove ! or .
     body = " ".join(content.split(" ")[1:])  # remove command
     cmds = [HelpCommand(), *COMMANDS]

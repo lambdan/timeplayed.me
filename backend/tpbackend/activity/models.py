@@ -2,7 +2,6 @@ from pydantic import BaseModel, Field
 
 from tpbackend.common.models import BaseTotals
 from tpbackend.utils2 import dt_to_ts
-from typing import cast
 
 
 class API_Activity(BaseModel):

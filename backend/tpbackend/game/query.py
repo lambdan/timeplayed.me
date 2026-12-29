@@ -1,5 +1,4 @@
 import logging
-from typing import Literal
 
 from peewee import (
     JOIN,
@@ -52,12 +51,6 @@ class GameQuery:
         q = query.where(Game.search.contains(search.lower()))  # type: ignore
         # logger.debug(f"GameQuery search: {q.sql()}")
         return q
-
-    @staticmethod
-    def release_year(query, release_year: int | None):
-        if release_year:
-            return query.where(Game.release_year == release_year)  # type: ignore
-        return query.where(Game.release_year.is_null())  # type: ignore
 
 
 class GameStatsQuery:

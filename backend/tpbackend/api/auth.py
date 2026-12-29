@@ -1,8 +1,6 @@
 from fastapi import Depends
-from fastapi.openapi.models import HTTPBearer
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from tpbackend.__version__ import __version__
 from tpbackend.storage import Token, User
 from tpbackend.api.responses import forbidden, unauthorized
 from tpbackend.history_actor import set_history_actor

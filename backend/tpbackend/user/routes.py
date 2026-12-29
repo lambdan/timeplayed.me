@@ -13,14 +13,12 @@ from tpbackend.permissions import Permission
 from tpbackend.user.utils import require_login
 from tpbackend.storage import Platform, User, db
 import logging
-from fastapi import APIRouter, Path
+from fastapi import APIRouter
 from tpbackend.api.params import (
     path_csv,
     query_ts,
     AscDescOrder,
-    path_id,
     query_id,
-    query_csv,
     query_search,
     query_game_include_children,
     query_platform_include_children,

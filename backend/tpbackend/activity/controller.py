@@ -32,7 +32,7 @@ from tpbackend.storage import (
     Platform_or_none,
     User,
 )
-from tpbackend.utils2 import now, ts_to_dt
+from tpbackend.utils2 import now
 import datetime
 import logging
 from typing import cast

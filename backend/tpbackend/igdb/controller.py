@@ -1,9 +1,8 @@
 import logging
 import json
-from tpbackend.game.query import GameQuery
 from tpbackend.game.select import GameSelect
 from tpbackend.igdb.client import IGDBClient
-from tpbackend.igdb.models import IGDB_Cover, IGDB_GameInfo, IGDB_SearchResult
+from tpbackend.igdb.models import IGDB_GameInfo, IGDB_SearchResult
 from typing import cast
 
 from tpbackend.storage import Game

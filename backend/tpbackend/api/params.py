@@ -1,5 +1,5 @@
 from fastapi import Query, Path
-from typing import Annotated, TypeAlias, Literal
+from typing import TypeAlias, Literal
 
 AscDescOrder: TypeAlias = Literal["asc", "desc"]
 
