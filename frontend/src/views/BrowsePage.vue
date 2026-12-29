@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import TopListCard from "../components/Misc/TopListCard.vue";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 
-// games, players and platforms in one place. most played first, a search narrows all three
+// games, platforms and players in one place. most played first, a search narrows all three
 const route = useRoute();
 const router = useRouter();
 
@@ -34,7 +35,7 @@ function searchChanged() {
             @input="searchChanged"
             type="search"
             class="form-control form-control-lg"
-            placeholder="Search games, players and platforms"
+            placeholder="Search games, platforms and players"
             autofocus
           />
         </div>
@@ -42,34 +43,23 @@ function searchChanged() {
     </div>
 
     <div class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <TopGamesList :search="search" :limit="10" />
-        </div>
-        <div class="card-footer text-end">
-          <a href="/games">All games</a>
-        </div>
-      </div>
+      <TopListCard title="Games" allHref="/games" allLabel="All games">
+        <TopGamesList :search="search" :limit="10" />
+      </TopListCard>
     </div>
     <div class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <TopPlayersCard :compact="true" :search="search" :limit="10" />
-        </div>
-        <div class="card-footer text-end">
-          <a href="/users">All players</a>
-        </div>
-      </div>
+      <TopListCard
+        title="Platforms"
+        allHref="/platforms"
+        allLabel="All platforms"
+      >
+        <TopPlatformsList :search="search" :limit="10" />
+      </TopListCard>
     </div>
     <div class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <TopPlatformsList :search="search" :limit="10" />
-        </div>
-        <div class="card-footer text-end">
-          <a href="/platforms">All platforms</a>
-        </div>
-      </div>
+      <TopListCard title="Players" allHref="/users" allLabel="All players">
+        <TopPlayersCard :compact="true" :search="search" :limit="10" />
+      </TopListCard>
     </div>
   </div>
 </template>

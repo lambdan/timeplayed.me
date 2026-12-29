@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import DateRangerPicker from "../Misc/DateRangerPicker.vue";
 import DiscordAvatar from "../DiscordAvatar.vue";
+import PlaytimeCell from "../Misc/PlaytimeCell.vue";
 import CalendarBasic from "../CalendarBasic.vue";
 import { formatDuration } from "../../utils";
 import type { Game, Platform } from "../../api.models";
@@ -21,6 +22,8 @@ const props = defineProps<{
   before?: Date;
   /** only show the top x */
   limit?: number;
+  /** with compact: playtime on bars, for when there's room */
+  bars?: boolean;
   /** only users with names matching this */
   search?: string;
 }>();
@@ -100,7 +103,6 @@ const showLastPlayed = computed(
   <!-- compact = a section in a bigger card (front page), so no card of its own -->
   <div :class="{ card: !compact }">
     <h2 v-if="!compact" class="card-header">Top players</h2>
-    <h3 v-else class="h5 mb-2">Players</h3>
     <div :class="{ 'card-body': !compact }">
       <DateRangerPicker
         v-if="!compact"
@@ -146,7 +148,12 @@ const showLastPlayed = computed(
                 >{{ user.display_name }}</a
               >
             </td>
-            <td class="text-nowrap" :class="{ 'text-end': compact }">
+            <PlaytimeCell
+              v-if="compact"
+              :seconds="user.stats.seconds"
+              :mostSeconds="bars ? shown[0].stats.seconds : undefined"
+            />
+            <td v-else class="text-nowrap">
               {{ formatDuration(user.stats.seconds) }}
             </td>
             <td

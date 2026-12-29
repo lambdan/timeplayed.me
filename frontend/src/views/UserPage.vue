@@ -5,7 +5,7 @@ import UserInfoCard from "../components/UserInfoCard.vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
-import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
+import TopListCard from "../components/Misc/TopListCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { UserWithStats } from "../api.models";
@@ -25,11 +25,6 @@ const ownPermissions = computed(() => {
   if (authenticatedUser.value?.id !== user.value?.id) return [];
   return authenticatedUser.value?.permissions ?? [];
 });
-// date range for the top lists, set by their picker
-const topAfter = ref<Date>();
-const topBefore = ref<Date>();
-// lists wait for the pickers first range
-const topReady = ref(false);
 
 onMounted(async () => {
   const userId = parseInt(route.params.id as string);
@@ -78,47 +73,38 @@ onMounted(async () => {
         <RecentActivityCard :user="user" :limit="12" />
       </div>
       <div v-if="authenticatedUser" class="col-12">
-        <!-- one card, the picker applies to everything in it -->
-        <div class="card">
-          <h2 class="card-header">Top lists</h2>
-          <div class="card-body">
-            <DateRangerPicker
-              storageKey="top"
-              :relativeMillis="-1"
-              @updated:both="
-                ({ before, after }) => {
-                  topBefore = before;
-                  topAfter = after;
-                  topReady = true;
-                }
-              "
-            />
-            <div v-if="topReady" class="row g-4">
-              <div class="col-lg">
-                <TopGamesList
-                  :user="user"
-                  :after="topAfter"
-                  :before="topBefore"
-                  :limit="10"
-                />
-                <div class="text-end mt-2">
-                  <a :href="`/user/${user.id}/games`">All games</a>
-                </div>
-              </div>
-              <div class="col-lg">
-                <TopPlatformsList
-                  :user="user"
-                  :after="topAfter"
-                  :before="topBefore"
-                  :limit="10"
-                />
-                <div class="text-end mt-2">
-                  <a :href="`/user/${user.id}/platforms`">All platforms</a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <TopListCard
+          title="Top games"
+          datePicker
+          :allHref="`/user/${user.id}/games`"
+          allLabel="All games"
+          v-slot="{ after, before }"
+        >
+          <TopGamesList
+            :user="user"
+            :after="after"
+            :before="before"
+            :limit="10"
+            bars
+          />
+        </TopListCard>
+      </div>
+      <div v-if="authenticatedUser" class="col-12">
+        <TopListCard
+          title="Top platforms"
+          datePicker
+          :allHref="`/user/${user.id}/platforms`"
+          allLabel="All platforms"
+          v-slot="{ after, before }"
+        >
+          <TopPlatformsList
+            :user="user"
+            :after="after"
+            :before="before"
+            :limit="10"
+            bars
+          />
+        </TopListCard>
       </div>
       <div v-if="authenticatedUser" class="col-12">
         <PlaytimeCharts :user="user" />

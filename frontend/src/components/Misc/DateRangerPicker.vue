@@ -389,7 +389,7 @@ onMounted(() => {
 <template>
   <div class="row">
     <div class="col">
-      <div class="input-group mb-2">
+      <div class="input-group">
         <!-- Absolute mode: start and end date inputs -->
         <template v-if="!relativeMode">
           <input

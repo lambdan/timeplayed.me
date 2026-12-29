@@ -5,6 +5,7 @@ import { TimeplayedAPI } from "../../api.client";
 import { formatDuration } from "../../utils";
 import PlatformBadge from "../Badges/PlatformBadge.vue";
 import CalendarBasic from "../CalendarBasic.vue";
+import PlaytimeCell from "../Misc/PlaytimeCell.vue";
 import ExpandToggle from "../Misc/ExpandToggle.vue";
 // rows for its children are this same component, one level deeper
 import ChildPlatformsRows from "./ChildPlatformsRows.vue";
@@ -24,6 +25,8 @@ const props = defineProps<{
   filters?: PlatformStatsFilters;
   /** for TopPlatformsList: an empty rank cell, name and playtime only */
   compact?: boolean;
+  /** the most played in the list, for bars */
+  mostSeconds?: number;
 }>();
 const emit = defineEmits<{ loaded: [rows: number] }>();
 
@@ -128,11 +131,11 @@ onMounted(async () => {
           >
         </div>
       </td>
-      <td class="text-end text-nowrap">
-        <span :class="{ 'opacity-50': expanded.has(platform.id) }">{{
-          formatDuration(platform.stats.seconds)
-        }}</span>
-      </td>
+      <PlaytimeCell
+        :seconds="platform.stats.seconds"
+        :mostSeconds="mostSeconds"
+        :faded="expanded.has(platform.id)"
+      />
       <template v-if="!compact">
         <td class="text-end">
           <span :class="{ 'opacity-50': expanded.has(platform.id) }">{{
@@ -155,6 +158,7 @@ onMounted(async () => {
       :depth="depth + 1"
       :filters="filters"
       :compact="compact"
+      :mostSeconds="mostSeconds"
     />
   </template>
 </template>

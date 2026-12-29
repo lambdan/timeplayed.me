@@ -2,9 +2,9 @@
 import { computed, ref, watch } from "vue";
 import type { GameWithStats, Platform, User } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
-import { formatDuration } from "../../utils";
 import CroppedCover from "./CroppedCover.vue";
 import GameName from "./GameName.vue";
+import PlaytimeCell from "../Misc/PlaytimeCell.vue";
 import ExpandToggle from "../Misc/ExpandToggle.vue";
 import ChildGamesRows from "./ChildGamesRows.vue";
 import { playedFamilyRow } from "../../utils.family";
@@ -21,6 +21,8 @@ const props = withDefaults(
     after?: Date;
     before?: Date;
     limit?: number;
+    /** playtime on bars, for when there's room */
+    bars?: boolean;
   }>(),
   { limit: 10 },
 );
@@ -34,6 +36,10 @@ const expanded = ref(new Set<number>());
 // games with more than themselves played, the rest have no arrow
 const expandable = ref(new Set<number>());
 let latest = 0;
+// what the bars are compared to
+const mostSeconds = computed(() =>
+  props.bars ? games.value[0]?.stats.seconds : undefined,
+);
 
 const filters = computed(() => ({
   platform: props.platform?.id,
@@ -92,7 +98,6 @@ watch(
 
 <template>
   <div>
-    <h3 class="h5 mb-2">Games</h3>
     <div v-if="loading" class="text-center">
       <div class="spinner-border spinner-border-sm" role="status"></div>
     </div>
@@ -130,11 +135,11 @@ watch(
                 /></a>
               </div>
             </td>
-            <td class="text-end text-nowrap">
-              <span :class="{ 'opacity-50': expanded.has(game.id) }">{{
-                formatDuration(game.stats.seconds)
-              }}</span>
-            </td>
+            <PlaytimeCell
+              :seconds="game.stats.seconds"
+              :mostSeconds="mostSeconds"
+              :faded="expanded.has(game.id)"
+            />
           </tr>
           <ChildGamesRows
             v-if="expanded.has(game.id)"
@@ -142,6 +147,7 @@ watch(
             :depth="1"
             :filters="filters"
             :compact="true"
+            :mostSeconds="mostSeconds"
           />
         </template>
       </tbody>

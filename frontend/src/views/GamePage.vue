@@ -5,7 +5,7 @@ import GameInfoCard from "../components/GameInfoCard.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
-import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
+import TopListCard from "../components/Misc/TopListCard.vue";
 import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
@@ -48,13 +48,8 @@ watch(
 const played = computed(() => !!myStats.value?.activity_count);
 // games with children show the combined numbers
 const headerStats = computed(() => familyStats.value ?? game.value?.stats);
-// date range for the top lists, set by their picker
-const topAfter = ref<Date>();
-const topBefore = ref<Date>();
 // the breakdown is only shown when there's something to compare
 const breakdownRows = ref(0);
-// lists wait for the pickers first range
-const topReady = ref(false);
 
 onMounted(async () => {
   const gameId = route.params.id as string;
@@ -113,47 +108,35 @@ onMounted(async () => {
         />
       </div>
 
+      <!-- visitors only get all time -->
+      <div v-if="authenticatedUser" class="col-12">
+        <TopListCard title="Top players" datePicker v-slot="{ after, before }">
+          <TopPlayersCard
+            :game="game"
+            :includeChildren="withChildren"
+            :compact="true"
+            :after="after"
+            :before="before"
+            :limit="10"
+            bars
+          />
+        </TopListCard>
+      </div>
       <div class="col-12">
-        <!-- one card, the picker applies to everything in it -->
-        <div class="card">
-          <h2 class="card-header">Top lists</h2>
-          <div class="card-body">
-            <!-- visitors only get all time -->
-            <DateRangerPicker
-              v-if="authenticatedUser"
-              storageKey="top"
-              :relativeMillis="-1"
-              @updated:both="
-                ({ before, after }) => {
-                  topBefore = before;
-                  topAfter = after;
-                  topReady = true;
-                }
-              "
-            />
-            <div v-if="topReady || !authenticatedUser" class="row g-4">
-              <div v-if="authenticatedUser" class="col-lg">
-                <TopPlayersCard
-                  :game="game"
-                  :includeChildren="withChildren"
-                  :compact="true"
-                  :after="topAfter"
-                  :before="topBefore"
-                  :limit="10"
-                />
-              </div>
-              <div class="col-lg">
-                <TopPlatformsList
-                  :game="game"
-                  :includeChildren="withChildren"
-                  :after="topAfter"
-                  :before="topBefore"
-                  :limit="10"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+        <TopListCard
+          title="Top platforms"
+          :datePicker="!!authenticatedUser"
+          v-slot="{ after, before }"
+        >
+          <TopPlatformsList
+            :game="game"
+            :includeChildren="withChildren"
+            :after="after"
+            :before="before"
+            :limit="10"
+            bars
+          />
+        </TopListCard>
       </div>
       <div class="col-12">
         <PlaytimeCharts :game="game" :includeChildren="withChildren" />

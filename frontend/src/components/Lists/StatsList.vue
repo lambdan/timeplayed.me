@@ -310,7 +310,6 @@ watch(
       <div class="row g-2 mb-3">
         <div v-if="!loadingAuthenticatedUser && !hideWhen" class="col-md">
           <DateRangerPicker
-            class="mb-n2"
             :toggleable="true"
             :preset="urlFrom && urlTo ? undefined : urlPreset"
             :after="urlFrom"
