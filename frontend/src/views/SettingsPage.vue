@@ -16,9 +16,6 @@ const platforms = ref<Platform[]>([]);
 const pcPlatform = ref<PCPlatform>();
 const anonymous = ref(false);
 const isPrivate = ref(false);
-// as "#rrggbb" for the color inputs, "" for none
-const colorPrimary = ref("");
-const colorSecondary = ref("");
 // activity still on "Unknown", offered to move when picking an OS for the first time.
 // Only what the user can see, the backend moves their hidden activity too
 const pcActivityCount = ref(0);
@@ -34,10 +31,6 @@ watch(
     pcPlatform.value = user?.pc_platform as PCPlatform | undefined;
     anonymous.value = !!user?.permissions.includes("anonymous");
     isPrivate.value = !!user?.permissions.includes("private");
-    colorPrimary.value = user?.color_primary ? "#" + user.color_primary : "";
-    colorSecondary.value = user?.color_secondary
-      ? "#" + user.color_secondary
-      : "";
   },
   { immediate: true },
 );
@@ -90,8 +83,6 @@ async function save() {
       pc_platform: pcPlatform.value,
       anonymous: anonymous.value,
       private: isPrivate.value,
-      color_primary: colorPrimary.value,
-      color_secondary: colorSecondary.value,
       move_pc_activity: canMovePcActivity.value && movePcActivity.value,
     });
     movePcActivity.value = false;
@@ -149,51 +140,6 @@ onMounted(async () => {
             {{ pcActivityCount === 1 ? "activity" : "activities" }} on Unknown
             to {{ pcPlatformName(pcPlatform) }}
           </label>
-        </div>
-      </div>
-
-      <hr />
-
-      <div class="mb-3">
-        <label class="form-label">Colors</label>
-        <div class="row g-2 align-items-end">
-          <div class="col-auto">
-            <label for="color-primary" class="form-label small mb-0"
-              >Primary</label
-            >
-            <input
-              id="color-primary"
-              v-model="colorPrimary"
-              class="form-control form-control-color"
-              type="color"
-            />
-          </div>
-          <div class="col-auto">
-            <label for="color-secondary" class="form-label small mb-0"
-              >Secondary</label
-            >
-            <input
-              id="color-secondary"
-              v-model="colorSecondary"
-              class="form-control form-control-color"
-              type="color"
-            />
-          </div>
-          <div class="col-auto">
-            <button
-              type="button"
-              class="btn btn-outline-secondary"
-              @click="
-                colorPrimary = '';
-                colorSecondary = '';
-              "
-            >
-              Default
-            </button>
-          </div>
-        </div>
-        <div class="form-text">
-          Pick your favorite colors, who knows where they will show up :)
         </div>
       </div>
 

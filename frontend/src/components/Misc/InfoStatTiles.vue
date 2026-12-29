@@ -14,9 +14,6 @@ defineProps<{
   counts: { label: string; value: number | string; sub?: string }[];
   /** two tiles per row on every screen, for narrow cards */
   narrow?: boolean;
-  /** tile colors, like a platform's */
-  background?: string;
-  color?: string;
 }>();
 </script>
 
@@ -27,8 +24,6 @@ defineProps<{
         label="Playtime"
         :value="formatDuration(stats.seconds)"
         :small="true"
-        :background="background"
-        :color="color"
       />
     </div>
     <div class="col">
@@ -41,8 +36,6 @@ defineProps<{
             : undefined
         "
         :small="true"
-        :background="background"
-        :color="color"
       />
     </div>
     <div v-for="count in counts" :key="count.label" class="col">
@@ -51,8 +44,6 @@ defineProps<{
         :value="`${count.value}`"
         :sub="count.sub"
         :small="true"
-        :background="background"
-        :color="color"
       />
     </div>
     <div v-if="stats.first_activity" class="col">
@@ -61,8 +52,6 @@ defineProps<{
         :value="timeAgo(stats.first_activity)"
         :sub="iso8601Date(stats.first_activity)"
         :small="true"
-        :background="background"
-        :color="color"
       />
     </div>
     <div v-if="stats.last_activity" class="col">
@@ -71,8 +60,6 @@ defineProps<{
         :value="timeAgo(stats.last_activity)"
         :sub="iso8601Date(stats.last_activity)"
         :small="true"
-        :background="background"
-        :color="color"
       />
     </div>
   </div>

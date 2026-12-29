@@ -6,8 +6,6 @@ import { TimeplayedAPI } from "../api.client";
 import AdminEditLink from "../components/Misc/AdminEditLink.vue";
 import InfoStatTiles from "../components/Misc/InfoStatTiles.vue";
 import { platformIcon } from "../platformStyle";
-import { themeColor } from "../pageTheme";
-import { usePageColors } from "../composables/usePageColors";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
@@ -72,14 +70,6 @@ const topBefore = ref<Date>();
 const breakdownRows = ref(0);
 // lists wait for the pickers first range
 const topReady = ref(false);
-// the platform's colors, the default ones if it has none (never the site's)
-usePageColors(() => {
-  if (!platform.value) return undefined;
-  return {
-    primary: themeColor(platform.value.color_primary),
-    secondary: themeColor(platform.value.color_secondary),
-  };
-});
 
 onMounted(async () => {
   const platformId = parseInt(route.params.id as string);

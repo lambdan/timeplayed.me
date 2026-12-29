@@ -35,9 +35,6 @@ export type SettingsPut = {
   pc_platform?: PCPlatform;
   anonymous?: boolean;
   private?: boolean;
-  // the user page's theme, hex (# optional), "" removes
-  color_primary?: string;
-  color_secondary?: string;
   // also move activity on "pc" (unknown OS) to the new pc_platform
   move_pc_activity?: boolean;
 };

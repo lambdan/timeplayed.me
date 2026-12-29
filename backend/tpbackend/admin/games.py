@@ -34,7 +34,6 @@ from tpbackend.operations import (
     merge_games,
     sync_activities_hidden,
 )
-from tpbackend.common.colors import parse_color
 from tpbackend.files.images import get_image, get_versions, store_upload
 from tpbackend.storage import Activity, Game, GameCover, ImageFile, LiveActivity
 from tpbackend.utils2 import clamp, ts_to_dt
@@ -171,17 +170,6 @@ def patch_game(game_id: int, data: Admin_PatchGame) -> Admin_GameDetails:
         if data.approved is None:
             return bad_request("approved cannot be null")
         game.set_approved(data.approved)
-
-    for field in ("color_primary", "color_secondary"):
-        if field in sent:
-            try:
-                color = parse_color(getattr(data, field))
-            except ValueError as e:
-                return bad_request(f"{field} {e}")
-            if field == "color_primary":
-                game.set_color_primary(color)
-            else:
-                game.set_color_secondary(color)
 
     if "steam_id" in sent and data.steam_id != game.steam_id:
         if data.steam_id is not None:

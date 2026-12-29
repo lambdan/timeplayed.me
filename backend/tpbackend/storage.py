@@ -425,9 +425,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
     display_name = CharField(null=True)
     pc_platform = CharField(default="pc")
     permissions = ArrayField(TextField, default=lambda: list(DEFAULT_PERMISSIONS))  # type: ignore
-    # for the user's tiles, like a game's: background and text, hex without #
-    color_primary = CharField(null=True, default=None)
-    color_secondary = CharField(null=True, default=None)
     # when they last used the API, messaged the bot or their Discord presence changed,
     # see mark_active
     last_active = DateTimeField(null=True, default=None)
@@ -582,24 +579,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
     def get_permissions(self) -> list[str]:
         return cast(list[str], self.permissions)
 
-    def get_color_primary(self) -> str | None:
-        return cast(str | None, self.color_primary)
-
-    def set_color_primary(self, color: str | None):
-        old_color = self.get_color_primary()
-        self.color_primary = color
-        if old_color != color:
-            self.add_history(f"Primary color changed from '{old_color}' to '{color}'")
-
-    def get_color_secondary(self) -> str | None:
-        return cast(str | None, self.color_secondary)
-
-    def set_color_secondary(self, color: str | None):
-        old_color = self.get_color_secondary()
-        self.color_secondary = color
-        if old_color != color:
-            self.add_history(f"Secondary color changed from '{old_color}' to '{color}'")
-
     def is_anonymous(self) -> bool:
         """name, avatar and Discord ID hidden on the site, set by the user"""
         return self.has_permission(Permission.ANONYMOUS)
@@ -655,9 +634,6 @@ class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
     aliases = ArrayField(TextField, default=lambda: [])  # type: ignore
     release_year = IntegerField(null=True, default=None)
     parent = ForeignKeyField("self", null=True, default=None, backref="children")
-    # for the game's tiles, like a platform's: background and text, hex without #
-    color_primary = CharField(null=True, default=None)
-    color_secondary = CharField(null=True, default=None)
 
     def has_cover_art(self) -> bool:
         # turned off counts too, there is nothing to look for
@@ -820,36 +796,6 @@ class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
         self.approved = cast(BooleanField, approved)
         if old_approved != approved:
             self.add_history(f"Approved changed from {old_approved} to {approved}")
-
-    def get_color_primary(self) -> str | None:
-        return cast(str | None, self.color_primary)
-
-    def set_color_primary(self, color: str | None):
-        old_color = self.get_color_primary()
-        self.color_primary = color
-        if old_color != color:
-            self.add_history(f"Primary color changed from '{old_color}' to '{color}'")
-
-    def get_color_secondary(self) -> str | None:
-        return cast(str | None, self.color_secondary)
-
-    def set_color_secondary(self, color: str | None):
-        old_color = self.get_color_secondary()
-        self.color_secondary = color
-        if old_color != color:
-            self.add_history(f"Secondary color changed from '{old_color}' to '{color}'")
-
-    def get_colors(self) -> tuple[str | None, str | None]:
-        """
-        primary and secondary color: the game's own, else the parent's. Both from the
-        same game, a game with only one of them set doesn't mix with the parent's
-        """
-        if self.get_color_primary() or self.get_color_secondary():
-            return self.get_color_primary(), self.get_color_secondary()
-        parent = self.get_parent()
-        if parent:
-            return parent.get_colors()
-        return None, None
 
     def get_aliases(self) -> list[str]:
         if not self.aliases:

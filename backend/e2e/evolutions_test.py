@@ -138,6 +138,11 @@ class TestEvolutions:
         assert scratch.execute_sql(
             "SELECT approved FROM game WHERE id = 4"
         ).fetchone() == (False,)
+        # 29.sql dropped the colors of users and games, platforms keep theirs
+        for table in ("user", "game"):
+            columns = [c.name for c in scratch.get_columns(table)]
+            assert "color_primary" not in columns
+            assert "color_secondary" not in columns
         newest = max(evolutions.numbered(evolutions.EVOLUTIONS_DIR))
         assert (
             scratch.execute_sql("SELECT max(id) FROM evolutions").fetchone()[0]

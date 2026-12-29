@@ -161,12 +161,6 @@ class Admin_Game(API_Game):
     igdb_cover: str | None = Field(
         description="IGDB image id of the stored IGDB cover, to see if IGDB has a new one"
     )
-    own_color_primary: str | None = Field(
-        description="Set on this game, not inherited from a parent"
-    )
-    own_color_secondary: str | None = Field(
-        description="Set on this game, not inherited from a parent"
-    )
 
     @classmethod
     def from_game(cls, game: Game):
@@ -181,8 +175,6 @@ class Admin_Game(API_Game):
             },
             uploaded_cover=uploaded_cover_id(cover),
             igdb_cover=igdb_cover_image_id(cover),
-            own_color_primary=game.get_color_primary(),
-            own_color_secondary=game.get_color_secondary(),
             # own hidden, not inherited from parent, that's what can be toggled
             hidden=bool(game.hidden),
             own_nsfw=bool(game.nsfw),
@@ -357,8 +349,6 @@ class Admin_PatchGame(BaseModel):
     parent_id: int | None = None
     steam_id: int | None = None
     hidden: bool | None = None
-    color_primary: str | None = Field(default=None, description="Hex, # is optional")
-    color_secondary: str | None = Field(default=None, description="Hex, # is optional")
 
 
 class Admin_CoverUrl(BaseModel):

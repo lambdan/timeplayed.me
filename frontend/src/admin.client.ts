@@ -68,9 +68,6 @@ export type AdminGame = Game & {
   uploaded_cover: string | null;
   // IGDB image id of the stored IGDB cover
   igdb_cover: string | null;
-  // set on this game, color_primary/color_secondary can be the parent's
-  own_color_primary: string | null;
-  own_color_secondary: string | null;
   activity_count: number;
   last_activity: number | null;
 };
@@ -101,8 +98,6 @@ export type AdminGamePatch = Partial<{
   parent_id: number | null;
   steam_id: number | null;
   hidden: boolean;
-  color_primary: string | null;
-  color_secondary: string | null;
 }>;
 export type AdminGameMissing =
   | "igdb"

@@ -13,8 +13,6 @@ import type { GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
-import { themeColor } from "../pageTheme";
-import { usePageColors } from "../composables/usePageColors";
 
 const route = useRoute();
 const setTitle = usePageTitle();
@@ -57,15 +55,6 @@ const topBefore = ref<Date>();
 const breakdownRows = ref(0);
 // lists wait for the pickers first range
 const topReady = ref(false);
-
-// the game's colors, the default ones if it has none (never the site's)
-usePageColors(() => {
-  if (!game.value) return undefined;
-  return {
-    primary: themeColor(game.value.color_primary),
-    secondary: themeColor(game.value.color_secondary),
-  };
-});
 
 onMounted(async () => {
   const gameId = route.params.id as string;
