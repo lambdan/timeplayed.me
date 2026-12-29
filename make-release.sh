@@ -63,7 +63,9 @@ fi
 if [ $NEW_FRONTEND -eq 1 ]; then
   echo "New frontend version: $new_frontend_version"
   # update version in package.json
-  sed -i '' "s/\"version\": \".*\"/\"version\": \"$new_frontend_version\"/" $PACKAGE_JSON_PATH
+  # -i with a suffix is the only form both GNU (Linux) and BSD (macOS) sed accept
+  sed -i.bak "s/\"version\": \".*\"/\"version\": \"$new_frontend_version\"/" $PACKAGE_JSON_PATH
+  rm $PACKAGE_JSON_PATH.bak
   git add $PACKAGE_JSON_PATH
   COMMIT_MESSAGE="$COMMIT_MESSAGE frontend@$new_frontend_version"
 fi
