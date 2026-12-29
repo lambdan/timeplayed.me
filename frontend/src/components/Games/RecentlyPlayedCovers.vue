@@ -2,7 +2,6 @@
 import { ref } from "vue";
 import type { GameWithStats } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
-import { timeAgo } from "../../utils";
 import CroppedCover from "./CroppedCover.vue";
 
 // the games everyone played last as covers, for the front page
@@ -27,9 +26,6 @@ load();
     <div class="row g-2">
       <div v-for="game in games" :key="game.id" class="col-4 col-lg">
         <CroppedCover :gameId="game.id" :title="game.name" />
-        <div class="small text-center text-body-secondary mt-1">
-          {{ timeAgo(game.stats.last_activity ?? undefined) }}
-        </div>
       </div>
     </div>
   </div>
