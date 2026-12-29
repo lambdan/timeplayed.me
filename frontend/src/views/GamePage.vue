@@ -2,19 +2,17 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import GameInfoCard from "../components/GameInfoCard.vue";
-import InfoStatTiles from "../components/Misc/InfoStatTiles.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
-import DiscordAvatar from "../components/DiscordAvatar.vue";
+import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
-import { useOnlyMe } from "../composables/useOnlyMe";
 import { themeColor } from "../pageTheme";
 import { usePageColors } from "../composables/usePageColors";
 
@@ -22,14 +20,12 @@ const route = useRoute();
 const setTitle = usePageTitle();
 // visitors don't see who played, so no top players for them
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
-// the navbar toggle: the heatmap, charts and top lists can be only the user's own
-const { me } = useOnlyMe();
 const game = ref<GameWithStats>();
 // stats including all child games, only fetched for games with children
 const familyStats = ref<GameWithStats["stats"]>();
 // the whole page includes the child games
 const withChildren = computed(() => (game.value?.children_ids.length ?? 0) > 0);
-// the user's own numbers, for the header on Me and to know if they've played it
+// the user's own numbers, shown if they've played it
 const myStats = ref<GameWithStats["stats"]>();
 watch(
   [authenticatedUser, game],
@@ -53,10 +49,7 @@ watch(
 );
 const played = computed(() => !!myStats.value?.activity_count);
 // games with children show the combined numbers
-const headerStats = computed(() => {
-  if (me.value) return myStats.value;
-  return familyStats.value ?? game.value?.stats;
-});
+const headerStats = computed(() => familyStats.value ?? game.value?.stats);
 // date range for the top lists, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
@@ -108,41 +101,25 @@ onMounted(async () => {
   >
     <div class="row g-4">
       <div class="col-12">
-        <GameInfoCard :game="game" :stats="headerStats" :hideUsers="!!me" />
+        <GameInfoCard :game="game" :stats="headerStats" />
       </div>
 
-      <!-- on Me the header already has these numbers -->
-      <div v-if="authenticatedUser && myStats && played && !me" class="col-12">
-        <div class="card border-primary">
-          <h2
-            class="card-header d-flex align-items-center gap-2 border-primary bg-primary-subtle"
-          >
-            <DiscordAvatar :user="authenticatedUser" :maxWidth="40" />
-            Your stats
-          </h2>
-          <div class="card-body">
-            <InfoStatTiles
-              :stats="myStats"
-              :counts="[{ label: 'Platforms', value: myStats.platform_count }]"
-            />
-          </div>
-        </div>
+      <div v-if="authenticatedUser && myStats && played" class="col-12">
+        <YourStatsCard
+          :user="authenticatedUser"
+          :stats="myStats"
+          :counts="[{ label: 'Platforms', value: myStats.platform_count }]"
+          :filter="{ game: game.id }"
+        />
       </div>
 
       <div class="col-12">
-        <PlaytimeHeatmap
-          :key="me?.id"
-          :user="me"
-          :game="game"
-          :includeChildren="withChildren"
-        />
+        <PlaytimeHeatmap :game="game" :includeChildren="withChildren" />
       </div>
 
       <div v-if="withChildren" v-show="breakdownRows > 1" class="col-12">
         <ChildGamesCard
-          :key="me?.id"
           :game="game"
-          :user="me"
           @loaded="(rows) => (breakdownRows = rows)"
         />
       </div>
@@ -166,7 +143,7 @@ onMounted(async () => {
               "
             />
             <div v-if="topReady || !authenticatedUser" class="row g-4">
-              <div v-if="authenticatedUser && !me" class="col-lg">
+              <div v-if="authenticatedUser" class="col-lg">
                 <TopPlayersCard
                   :game="game"
                   :includeChildren="withChildren"
@@ -178,7 +155,6 @@ onMounted(async () => {
               </div>
               <div class="col-lg">
                 <TopPlatformsList
-                  :user="me"
                   :game="game"
                   :includeChildren="withChildren"
                   :after="topAfter"
@@ -191,12 +167,7 @@ onMounted(async () => {
         </div>
       </div>
       <div class="col-12">
-        <PlaytimeCharts
-          :key="me?.id"
-          :user="me"
-          :game="game"
-          :includeChildren="withChildren"
-        />
+        <PlaytimeCharts :game="game" :includeChildren="withChildren" />
       </div>
     </div>
   </template>

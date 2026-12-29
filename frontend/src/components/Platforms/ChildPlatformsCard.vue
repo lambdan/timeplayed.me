@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import type { PlatformWithStats, User } from "../../api.models";
+import type { PlatformWithStats } from "../../api.models";
 import ChildPlatformsRows from "./ChildPlatformsRows.vue";
 
 // the children of a platform as a tree, each with the playtime of its own children included
 defineProps<{
   platform: PlatformWithStats;
-  /** only this user's playtime, without the Users column */
-  user?: User;
 }>();
 defineEmits<{ loaded: [rows: number] }>();
 </script>
@@ -20,7 +18,7 @@ defineEmits<{ loaded: [rows: number] }>();
           <tr>
             <th>Platform</th>
             <th class="text-end">Playtime</th>
-            <th v-if="!user" class="text-end">Users</th>
+            <th class="text-end">Users</th>
             <th class="text-end d-none d-md-table-cell">Last played</th>
           </tr>
         </thead>
@@ -29,7 +27,6 @@ defineEmits<{ loaded: [rows: number] }>();
             :parent="platform"
             :depth="0"
             @loaded="(rows) => $emit('loaded', rows)"
-            :filters="user ? { user: user.id } : undefined"
           />
         </tbody>
       </table>

@@ -44,13 +44,8 @@ function setExpanded(id: number, value: boolean) {
 }
 
 const error = ref(false);
-// one user's numbers have no Users column, it's always 1
-const oneUser = computed(() => !!props.filters?.user);
-// compact: rank, name, playtime. otherwise name, playtime, (users), last played
-const columns = computed(() => {
-  if (props.compact) return 3;
-  return oneUser.value ? 3 : 4;
-});
+// compact: rank, name, playtime. otherwise name, playtime, users, last played
+const columns = computed(() => (props.compact ? 3 : 4));
 
 onMounted(async () => {
   try {
@@ -139,7 +134,7 @@ onMounted(async () => {
         }}</span>
       </td>
       <template v-if="!compact">
-        <td v-if="!oneUser" class="text-end">
+        <td class="text-end">
           <span :class="{ 'opacity-50': expanded.has(platform.id) }">{{
             platform.stats.user_count
           }}</span>

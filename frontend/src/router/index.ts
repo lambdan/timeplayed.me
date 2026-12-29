@@ -3,6 +3,9 @@ import { createRouter, createWebHistory, START_LOCATION } from "vue-router";
 import type { RouteRecordRaw } from "vue-router";
 import HomePage from "../views/HomePage.vue";
 import UserPage from "../views/UserPage.vue";
+import UserActivitiesPage from "../views/UserActivitiesPage.vue";
+import UserGamesPage from "../views/UserGamesPage.vue";
+import UserPlatformsPage from "../views/UserPlatformsPage.vue";
 import UserListPage from "../views/UserListPage.vue";
 import GameListPage from "../views/GameListPage.vue";
 import PlatformListPage from "../views/PlatformListPage.vue";
@@ -21,7 +24,6 @@ import AdminPage from "../views/AdminPage.vue";
 import SettingsPage from "../views/SettingsPage.vue";
 import { updateDocumentTitle } from "../utils.ts";
 
-// meta.onlyMe: the page follows the navbar's Everyone | Me toggle, which is only shown there
 const routes: RouteRecordRaw[] = [
   // Static pages
 
@@ -31,12 +33,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/stats",
     component: StatsPage,
-    meta: { onlyMe: true, title: "Stats" },
+    meta: { title: "Stats" },
   },
   {
     path: "/browse",
     component: BrowsePage,
-    meta: { onlyMe: true, title: "Browse" },
+    meta: { title: "Browse" },
   },
   { path: "/help", component: HelpPage, meta: { title: "Help" } },
   { path: "/privacy", component: PrivacyPage, meta: { title: "Privacy" } },
@@ -51,12 +53,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/games",
     component: GameListPage,
-    meta: { onlyMe: true, title: "Games" },
+    meta: { title: "Games" },
   },
   {
     path: "/platforms",
     component: PlatformListPage,
-    meta: { onlyMe: true, title: "Platforms" },
+    meta: { title: "Platforms" },
   },
   {
     path: "/manual-tracking",
@@ -86,10 +88,25 @@ const routes: RouteRecordRaw[] = [
     meta: { ownColors: true, title: "User" },
   },
   {
+    path: "/user/:id/activities",
+    component: UserActivitiesPage,
+    meta: { title: "Activities" },
+  },
+  {
+    path: "/user/:id/games",
+    component: UserGamesPage,
+    meta: { title: "Games" },
+  },
+  {
+    path: "/user/:id/platforms",
+    component: UserPlatformsPage,
+    meta: { title: "Platforms" },
+  },
+  {
     path: "/game/:id",
     name: "GamePage",
     component: GamePage,
-    meta: { ownColors: true, onlyMe: true, title: "Game" },
+    meta: { ownColors: true, title: "Game" },
   },
   {
     path: "/game_igdb/:id",
@@ -101,7 +118,7 @@ const routes: RouteRecordRaw[] = [
     path: "/platform/:id",
     name: "PlatformPage",
     component: PlatformPage,
-    meta: { ownColors: true, onlyMe: true, title: "Platform" },
+    meta: { ownColors: true, title: "Platform" },
   },
   {
     path: "/user/:id/recap/:year",
@@ -129,8 +146,10 @@ router.afterEach((to, from) => {
       .forEach((el) => el.remove());
   }
 
-  // Pages with a more specific title (e.g. game name) set it after loading
-  if (typeof to.meta?.title === "string") {
+  // Pages with a more specific title (e.g. game name) set it after loading, so keep it
+  // when only the query changes (like a list's sort)
+  const samePage = from !== START_LOCATION && from.path === to.path;
+  if (!samePage && typeof to.meta?.title === "string") {
     updateDocumentTitle(to.meta.title);
   }
 });

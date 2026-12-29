@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import UserInfoCard from "../components/UserInfoCard.vue";
 import RecentActivityCard from "../components/RecentActivityCard.vue";
@@ -22,6 +22,11 @@ const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const user = ref<UserWithStats>();
 // also private users, to everyone but themselves
 const notFound = ref(false);
+// their own profile says why they're missing in everyone's stats
+const ownPermissions = computed(() => {
+  if (authenticatedUser.value?.id !== user.value?.id) return [];
+  return authenticatedUser.value?.permissions ?? [];
+});
 // date range for the top lists, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
@@ -58,6 +63,21 @@ onMounted(async () => {
 
   <template v-else>
     <div class="row g-4">
+      <div v-if="ownPermissions.includes('quarantined')" class="col-12">
+        <div class="alert alert-warning mb-0">
+          You have been quarantined by an admin, likely due to unrealistic
+          stats. Only you can see your profile, and you're not included in
+          everyone's stats. Contact an admin if you believe this is a mistake.
+        </div>
+      </div>
+      <div v-else-if="ownPermissions.includes('private')" class="col-12">
+        <div class="alert alert-secondary mb-0">
+          <i class="bi bi-lock-fill"></i> Your account is private. Only you can
+          see your profile, and you're not included in everyone's stats. You can
+          change it in <a href="/settings" class="alert-link">Settings</a>.
+        </div>
+      </div>
+
       <div class="col-12">
         <UserInfoCard :user="user" />
       </div>
@@ -93,6 +113,9 @@ onMounted(async () => {
                   :before="topBefore"
                   :limit="10"
                 />
+                <div class="text-end mt-2">
+                  <a :href="`/user/${user.id}/games`">All games</a>
+                </div>
               </div>
               <div class="col-lg">
                 <TopPlatformsList
@@ -101,6 +124,9 @@ onMounted(async () => {
                   :before="topBefore"
                   :limit="10"
                 />
+                <div class="text-end mt-2">
+                  <a :href="`/user/${user.id}/platforms`">All platforms</a>
+                </div>
               </div>
             </div>
           </div>

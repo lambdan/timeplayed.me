@@ -1,24 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRoute } from "vue-router";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import DiscordAvatar from "./DiscordAvatar.vue";
-import OnlyMeToggle from "./Misc/OnlyMeToggle.vue";
 
 const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
-// only on the pages that follow it (meta.onlyMe in the router)
-const route = useRoute();
-const showOnlyMe = computed(
-  () => !!authenticatedUser.value && !!route.meta.onlyMe,
-);
 </script>
 
 <template>
   <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container">
       <a href="/" class="navbar-brand">timeplayed.me</a>
-      <!-- in the bar on phones, so it doesn't hide in the collapsed menu -->
-      <OnlyMeToggle v-if="showOnlyMe" class="d-lg-none ms-auto me-2" />
       <button
         class="navbar-toggler"
         type="button"
@@ -74,16 +64,8 @@ const showOnlyMe = computed(
           </li>
         </ul>
 
-        <!-- on phones it's in the bar instead, next to the menu button -->
-        <OnlyMeToggle v-if="showOnlyMe" class="d-none d-lg-flex ms-auto me-2" />
-
         <!-- a navbar-nav dropdown: on phones the menu opens inline in the collapsed navbar -->
-        <!-- pushed right, unless the toggle already is -->
-        <ul
-          v-if="authenticatedUser"
-          class="navbar-nav"
-          :class="{ 'ms-lg-auto': !showOnlyMe }"
-        >
+        <ul v-if="authenticatedUser" class="navbar-nav ms-lg-auto">
           <li class="nav-item dropdown">
             <button
               class="nav-link d-flex align-items-center gap-2 rounded-pill py-lg-0"

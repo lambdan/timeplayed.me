@@ -11,19 +11,16 @@ import GameIds from "./Games/GameIds.vue";
 
 const props = defineProps<{
   game: GameWithStats;
-  /** the numbers to show instead of the game's own, like with its child games or one user's */
+  /** the numbers to show instead of the game's own, like with its child games */
   stats?: GameWithStats["stats"];
-  /** without the Users tile, for one user's numbers */
-  hideUsers?: boolean;
 }>();
 const parent = ref<Game>();
 
 const stats = computed(() => props.stats ?? props.game.stats);
-const counts = computed(() => {
-  const platforms = { label: "Platforms", value: stats.value.platform_count };
-  if (props.hideUsers) return [platforms];
-  return [{ label: "Users", value: stats.value.user_count }, platforms];
-});
+const counts = computed(() => [
+  { label: "Users", value: stats.value.user_count },
+  { label: "Platforms", value: stats.value.platform_count },
+]);
 
 onMounted(async () => {
   if (props.game.parent_id) {

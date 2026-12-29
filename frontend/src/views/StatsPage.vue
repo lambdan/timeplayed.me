@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref } from "vue";
 import type { GameWithStats, UserWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import {
@@ -15,12 +15,6 @@ import {
 } from "../utils.stats";
 import StatsChart from "../components/Charts/StatsChart.vue";
 import StatsNumbersCard from "../components/Stats/StatsNumbersCard.vue";
-import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
-import { useOnlyMe } from "../composables/useOnlyMe";
-
-const { loadingAuthenticatedUser } = useAuthenticatedUser();
-// the navbar toggle: only the user's own playtime, without the per player numbers
-const { me } = useOnlyMe();
 
 const days = ref<DaySeconds[]>([]);
 const users = ref<UserWithStats[]>([]);
@@ -44,54 +38,29 @@ async function everything<T>(
   }
 }
 
-// to ignore answers from before the toggle was switched
-let latest = 0;
-
-function load() {
-  const request = ++latest;
-  const user = me.value?.id;
-  daysLoaded.value = false;
-  usersLoaded.value = false;
-  gamesLoaded.value = false;
-
-  TimeplayedAPI.getChartsPlaytimeByDay({ user }).then((byDay) => {
-    if (request !== latest) return;
+onMounted(() => {
+  TimeplayedAPI.getChartsPlaytimeByDay({}).then((byDay) => {
     days.value = toDays(byDay);
     daysLoaded.value = true;
   });
-  if (!user) {
-    everything((offset) =>
-      TimeplayedAPI.getUsersStats({ offset, limit: 100 }),
-    ).then((u) => {
-      if (request !== latest) return;
-      users.value = u;
-      usersLoaded.value = true;
-    });
-  }
-  // with a user, their first activity is when they started playing it
+  everything((offset) =>
+    TimeplayedAPI.getUsersStats({ offset, limit: 100 }),
+  ).then((u) => {
+    users.value = u;
+    usersLoaded.value = true;
+  });
   everything((offset) =>
     TimeplayedAPI.getGamesStats({
       offset,
       limit: 100,
       sort: "id",
       order: "asc",
-      user,
     }),
   ).then((g) => {
-    if (request !== latest) return;
     games.value = g;
     gamesLoaded.value = true;
   });
-}
-
-// waits for the logged in user, it may only want their own
-watch(
-  [me, loadingAuthenticatedUser],
-  () => {
-    if (!loadingAuthenticatedUser.value) load();
-  },
-  { immediate: true },
-);
+});
 
 const months = computed(() => {
   if (days.value.length === 0) return [];
@@ -122,12 +91,9 @@ const weekdayHours = computed(() => hoursPerWeekday(days.value));
 <template>
   <div class="row g-4">
     <div class="col-12">
-      <!-- waits for the logged in user, like the charts -->
       <StatsNumbersCard
-        v-if="!loadingAuthenticatedUser"
         title="Stats"
         heading="h1"
-        :user="me"
         :days="daysLoaded ? days : undefined"
       />
     </div>
@@ -162,7 +128,7 @@ const weekdayHours = computed(() => hoursPerWeekday(days.value));
         unit="hours"
       />
     </div>
-    <div v-if="!me" class="col-lg-6">
+    <div class="col-lg-6">
       <StatsChart
         title="New players per month"
         :loading="!daysLoaded || !usersLoaded"
@@ -174,7 +140,7 @@ const weekdayHours = computed(() => hoursPerWeekday(days.value));
     </div>
     <div class="col-lg-6">
       <StatsChart
-        :title="me ? 'Games started per month' : 'New games per month'"
+        title="New games per month"
         :loading="!daysLoaded || !gamesLoaded"
         :labels="monthLabels"
         :values="newGamesPerMonth"

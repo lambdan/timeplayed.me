@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import type {
   GameWithStats,
   PlatformWithStats,
+  User,
   UserWithStats,
 } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
@@ -15,11 +16,12 @@ import DiscordAvatar from "../DiscordAvatar.vue";
 import PlatformBadge from "../Badges/PlatformBadge.vue";
 import CalendarBasic from "../CalendarBasic.vue";
 import { useAuthenticatedUser } from "../../composables/useAuthenticatedUser";
-import { useOnlyMe } from "../../composables/useOnlyMe";
 
 // every game, user or platform with its stats. sort, range and search are in the url
 const props = defineProps<{
   kind: "games" | "users" | "platforms";
+  /** only the games or platforms of this user, with their stats */
+  user?: User;
 }>();
 
 const PAGE_SIZE = 50;
@@ -86,11 +88,10 @@ const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const hideWhen = computed(
   () => props.kind === "users" && !authenticatedUser.value,
 );
-// the navbar toggle: games and platforms can be only the user's own, where Users is always 1
-const { me } = useOnlyMe();
+// for one user, Users is always 1
 const countColumns = computed(() =>
   COUNT_COLUMNS[props.kind].filter(
-    (c) => !(me.value && c.sort === "user_count"),
+    (c) => !(props.user && c.sort === "user_count"),
   ),
 );
 
@@ -206,7 +207,7 @@ async function fetchPage(offset: number): Promise<Row[]> {
   if (props.kind === "games") {
     const games = await TimeplayedAPI.getGamesStats({
       ...query,
-      user: me.value?.id,
+      user: props.user?.id,
       include_children: children.value,
     });
     return games.map((g) => ({
@@ -239,7 +240,7 @@ async function fetchPage(offset: number): Promise<Row[]> {
   }
   const platforms = await TimeplayedAPI.getPlatformsStats({
     ...query,
-    user: me.value?.id,
+    user: props.user?.id,
     include_child_platforms: children.value,
   });
   return platforms.map((p) => ({
@@ -268,7 +269,7 @@ async function load(more = false) {
   loading.value = false;
 }
 
-// waits for the pickers first range, and the logged in user (the toggle)
+// waits for the pickers first range, and the logged in user (hideWhen)
 watch(
   [
     sort,
@@ -278,7 +279,6 @@ watch(
     after,
     before,
     rangeReady,
-    me,
     loadingAuthenticatedUser,
   ],
   () => {
@@ -302,7 +302,10 @@ watch(
 
 <template>
   <div class="card">
-    <h1 class="card-header">{{ TITLES[kind] }}</h1>
+    <!-- a user's page has their name as its title -->
+    <component :is="user ? 'h2' : 'h1'" class="card-header">{{
+      TITLES[kind]
+    }}</component>
     <div class="card-body">
       <div class="row g-2 mb-3">
         <div v-if="!loadingAuthenticatedUser && !hideWhen" class="col-md">

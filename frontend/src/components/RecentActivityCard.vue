@@ -17,12 +17,11 @@ const props = withDefaults(
     /** with platform: also its child platforms */
     includeChildPlatforms?: boolean;
     limit?: number;
-    showExpand?: boolean;
+    /** the whole list with a date range, instead of the latest with a link to all */
     showDateRange?: boolean;
   }>(),
   {
     title: "Activity",
-    showExpand: false,
     game: undefined,
     platform: undefined,
   },
@@ -39,9 +38,11 @@ const _before = ref<Date | undefined>();
 const _after = ref<Date | undefined>();
 
 const total = ref(0);
-const seen = ref(new Set<number>());
+// to ignore answers from before the range changed
+let latest = 0;
 
 async function fetchActivities(limit?: number) {
+  const request = ++latest;
   loading.value = true;
   fetching.value = true;
   const data = await TimeplayedAPI.getActivities({
@@ -57,6 +58,7 @@ async function fetchActivities(limit?: number) {
     before: _before.value ? _before.value.getTime() : Date.now(),
     after: _after.value ? _after.value.getTime() : undefined,
   });
+  if (request !== latest) return;
 
   const newActivities = data.map((activity: any) => ({
     ...activity,
@@ -73,9 +75,6 @@ async function fetchActivities(limit?: number) {
 }
 
 async function autoRefresh() {
-  for (const a of activities.value) {
-    seen.value.add(a.id);
-  }
   let lastCheck = Date.now();
   while (!unmounted) {
     await new Promise((resolve) => setTimeout(resolve, 5000));
@@ -94,13 +93,13 @@ async function autoRefresh() {
       order: "desc",
     });
     for (const activity of data) {
-      if (seen.value.has(activity.id)) {
-        continue;
-      }
+      const known = activities.value.some((a) => a.id === activity.id);
+      const afterRange =
+        _before.value && activity.timestamp > _before.value.getTime();
+      if (known || afterRange) continue;
       activities.value.unshift({
         ...activity,
       });
-      seen.value.add(activity.id);
     }
     total.value += data.length;
     lastCheck = Date.now();
@@ -125,7 +124,8 @@ onUnmounted(() => {
 });
 
 onMounted(async () => {
-  await fetchActivities(props.limit);
+  // with a date range, the picker's first range loads them
+  if (!props.showDateRange) await fetchActivities(props.limit);
   autoRefresh();
 });
 </script>
@@ -153,7 +153,8 @@ onMounted(async () => {
             fetchActivities(props.limit);
           }
         "
-        :relative-days="7"
+        :toggleable="true"
+        :preset="-1"
       />
 
       <table class="table table-sm table-hover table-responsive align-middle">
@@ -196,6 +197,9 @@ onMounted(async () => {
           {{ activities.length }} activities loaded
         </small>
       </div>
+    </div>
+    <div v-if="!showDateRange" class="card-footer text-end">
+      <a :href="`/user/${user.id}/activities`">All activities</a>
     </div>
   </div>
 </template>

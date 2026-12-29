@@ -4,13 +4,10 @@ import { useRoute, useRouter } from "vue-router";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
-import { useOnlyMe } from "../composables/useOnlyMe";
 
 // games, players and platforms in one place. most played first, a search narrows all three
 const route = useRoute();
 const router = useRouter();
-// the navbar toggle: games and platforms can be only the user's own. players stay, to find people
-const { me } = useOnlyMe();
 
 const input = ref((route.query.q as string) ?? "");
 const search = ref(input.value.trim());
@@ -47,7 +44,7 @@ function searchChanged() {
     <div class="col-lg-4">
       <div class="card h-100">
         <div class="card-body">
-          <TopGamesList :user="me" :search="search" :limit="10" />
+          <TopGamesList :search="search" :limit="10" />
         </div>
         <div class="card-footer text-end">
           <a href="/games">All games</a>
@@ -67,7 +64,7 @@ function searchChanged() {
     <div class="col-lg-4">
       <div class="card h-100">
         <div class="card-body">
-          <TopPlatformsList :user="me" :search="search" :limit="10" />
+          <TopPlatformsList :search="search" :limit="10" />
         </div>
         <div class="card-footer text-end">
           <a href="/platforms">All platforms</a>
