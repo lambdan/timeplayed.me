@@ -48,7 +48,7 @@ function logoutCurrentSession() {
     <div v-if="authenticatedUser" class="alert alert-success mb-3">
       Signed in as
       <a class="text-decoration-none" :href="'/user/' + authenticatedUser.id">
-        {{ authenticatedUser.display_name }}
+        {{ authenticatedUser.name }}
       </a>
     </div>
 

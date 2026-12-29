@@ -94,11 +94,10 @@ class TestAdminUsers:
 
     def test_add(self, admin):
         _, client = admin
-        r = client.post("/admin/user", json={"name": "test", "display_name": "Test"})
+        r = client.post("/admin/user", json={"name": "test"})
         assert r.status_code == 200, r.text
         user = User.get_by_id(r.json()["id"])
         assert user.get_name() == "test"
-        assert user.get_display_name() == "Test"
         assert user.get_discord_id() is None
         assert user.get_permissions() == DEFAULT_PERMISSIONS
         added = r.json()["history"][-1]

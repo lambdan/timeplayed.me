@@ -90,7 +90,6 @@ class Admin_User(API_AuthenticatedUser):
             **API_AuthenticatedUser.from_user(user).model_dump()
             | {
                 "name": user.get_name(),
-                "display_name": user.get_display_name(),
                 "discord_id": user.get_discord_id(),
             },
             activity_count=activity_count(user=user),
@@ -251,7 +250,6 @@ class Admin_Permission(BaseModel):
 
 class Admin_PostUser(BaseModel):
     name: str
-    display_name: str | None = None
 
 
 class Admin_Token(BaseModel):

@@ -26,17 +26,15 @@ def play(user, game, platform, seconds=3600, hours_ago=1):
 
 class TestAnonymous:
     def test_shown_by_default(self, api, make_user):
-        user, _ = make_user(name="alice", display_name="Alice", discord_id="1234")
+        user, _ = make_user(name="alice", discord_id="1234")
         r = api.get(f"/user/{user.get_id()}")
         assert r.status_code == 200
         assert r.json()["name"] == "alice"
-        assert r.json()["display_name"] == "Alice"
         assert r.json()["discord_id"] == "1234"
 
     def test_hidden(self, api, make_user, make_game, make_platform):
         user, client = make_user(
             name="badname",
-            display_name="Bad Name",
             discord_id="1234",
             permissions=with_permission(Permission.ANONYMOUS),
         )
@@ -50,7 +48,6 @@ class TestAnonymous:
         ):
             assert r.status_code == 200
             assert r.json()["name"] == hidden
-            assert r.json()["display_name"] == hidden
             assert r.json()["discord_id"] is None
 
         r = api.get("/users")
@@ -64,28 +61,6 @@ class TestAnonymous:
         play(user, make_game(), make_platform())
         assert api.get("/users", params={"search": "badname"}).json() == []
         assert api.get("/users-stats", params={"search": "badname"}).json() == []
-
-    def test_force_username(self, api, make_user, make_game, make_platform):
-        user, client = make_user(
-            name="goodname",
-            display_name="Bad Name",
-            discord_id="1234",
-            permissions=with_permission(Permission.FORCE_USERNAME),
-        )
-        play(user, make_game(), make_platform())
-
-        for r in (
-            api.get(f"/user/{user.get_id()}"),
-            api.get(f"/user-stats/{user.get_id()}"),
-            client.get("/who_am_i"),
-        ):
-            assert r.status_code == 200
-            assert r.json()["name"] == "goodname"
-            assert r.json()["display_name"] == "goodname"
-            assert r.json()["discord_id"] == "1234"
-
-        r = api.get("/users", params={"sort": "name"})
-        assert [u["display_name"] for u in r.json()] == ["goodname"]
 
     def test_admin_sees_everything(self, make_user):
         user, _ = make_user(
@@ -164,15 +139,10 @@ class TestSettings:
         assert r.status_code == 200, r.text
         assert User.get_by_id(user.get_id()).has_permission(Permission.PRIVATE)
 
-    def test_admin_overrides_stay(self, make_user):
-        user, client = make_user(
-            permissions=with_permission(
-                Permission.FORCE_USERNAME, Permission.HIDE_AVATAR
-            )
-        )
+    def test_hidden_avatar_stays(self, make_user):
+        user, client = make_user(permissions=with_permission(Permission.HIDE_AVATAR))
         r = client.put("/settings", json={"anonymous": False})
         assert r.status_code == 200, r.text
-        assert Permission.FORCE_USERNAME in r.json()["permissions"]
         assert Permission.HIDE_AVATAR in r.json()["permissions"]
 
     def test_quarantined_stays(self, make_user):
@@ -194,7 +164,6 @@ class TestPrivate:
         public, public_client = make_user(name="public")
         private, client = make_user(
             name="secret",
-            display_name="Secret",
             permissions=with_permission(request.param),
         )
         public_activity = play(public, game, platform, seconds=600, hours_ago=3)

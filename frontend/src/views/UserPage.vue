@@ -34,7 +34,7 @@ onMounted(async () => {
     notFound.value = true;
     return;
   }
-  setTitle(`${user.value.display_name} playtime`);
+  setTitle(`${user.value.name} playtime`);
 });
 </script>
 

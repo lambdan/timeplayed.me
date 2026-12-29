@@ -92,7 +92,7 @@ const discordHistoryCount = computed(() =>
 const deleteArmed = ref(false);
 const message = ref("");
 const section = ref("details");
-const newUser = ref({ name: "", display_name: "" });
+const newUser = ref("");
 // only shown once, like !token in Discord
 const generatedToken = ref("");
 const tokens = ref<AdminTokenInfo[]>([]);
@@ -147,15 +147,12 @@ async function select(id?: number) {
 }
 
 async function addUser() {
-  const name = newUser.value.name.trim();
+  const name = newUser.value.trim();
   if (!name) return;
   try {
     error.value = "";
-    const user = await AdminAPI.addUser(
-      name,
-      newUser.value.display_name.trim() || null,
-    );
-    newUser.value = { name: "", display_name: "" };
+    const user = await AdminAPI.addUser(name);
+    newUser.value = "";
     fetchUsers();
     select(user.id);
   } catch (e: any) {
@@ -314,8 +311,7 @@ onMounted(async () => {
     <div v-if="selected" class="card mb-3">
       <div class="card-header d-flex align-items-center gap-2">
         <strong class="me-auto">
-          {{ selected.display_name }}
-          <span class="text-body-secondary">({{ selected.name }})</span>
+          {{ selected.name }}
         </strong>
         <button class="btn-close" @click="select(undefined)"></button>
       </div>
@@ -602,15 +598,9 @@ onMounted(async () => {
       <div class="col-12 col-md-7">
         <div class="input-group">
           <input
-            v-model="newUser.name"
+            v-model="newUser"
             class="form-control"
             placeholder="New user name"
-            @keydown.enter.prevent="addUser"
-          />
-          <input
-            v-model="newUser.display_name"
-            class="form-control"
-            placeholder="Display name (optional)"
             @keydown.enter.prevent="addUser"
           />
           <button class="btn btn-outline-primary" @click="addUser">Add</button>
@@ -639,8 +629,7 @@ onMounted(async () => {
           >
             <td>{{ u.id }}</td>
             <td>
-              {{ u.display_name }}
-              <span class="text-body-secondary small">{{ u.name }}</span>
+              {{ u.name }}
             </td>
             <td class="d-none d-md-table-cell">{{ u.discord_id ?? "-" }}</td>
             <td class="d-none d-sm-table-cell">

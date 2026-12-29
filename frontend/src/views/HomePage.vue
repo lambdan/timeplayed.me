@@ -19,7 +19,7 @@ const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
         <div class="col-12">
           <div class="alert alert-primary mb-0">
             <i class="bi bi-person-check"></i> Logged in as
-            {{ authenticatedUser.display_name }}:
+            {{ authenticatedUser.name }}:
             <a :href="`/user/${authenticatedUser.id}`" class="alert-link"
               >see your profile</a
             >

@@ -72,7 +72,7 @@ const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
               type="button"
               data-bs-toggle="dropdown"
               aria-expanded="false"
-              :aria-label="authenticatedUser.display_name"
+              :aria-label="authenticatedUser.name"
             >
               <DiscordAvatar
                 :user="authenticatedUser"
@@ -81,9 +81,7 @@ const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
                 :classes="['rounded-circle']"
               />
               <!-- in the collapsed menu on phones the avatar alone would look lost -->
-              <span class="d-lg-none">{{
-                authenticatedUser.display_name
-              }}</span>
+              <span class="d-lg-none">{{ authenticatedUser.name }}</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-lg-end">
               <li>
@@ -92,7 +90,7 @@ const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
                   :href="'/user/' + authenticatedUser.id"
                 >
                   <i class="bi bi-person"></i>
-                  {{ authenticatedUser.display_name }}
+                  {{ authenticatedUser.name }}
                 </a>
               </li>
               <li>

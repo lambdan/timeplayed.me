@@ -15,7 +15,6 @@ from tpbackend.storage import DiscordHistory, User
 class FakeAuthor:
     id: int = 1234
     name: str = "discordguy"
-    display_name: str = "Discord Guy"
 
 
 @dataclass

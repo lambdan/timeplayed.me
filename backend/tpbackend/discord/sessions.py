@@ -97,17 +97,16 @@ def store_session(
             user.add_history(f"Created during {SOURCE} sync")
             user.save()
 
-        # maybe sync names
+        # maybe sync the name
         try:
             user_discord_id = user.get_discord_id()
             if user_discord_id:
                 user_info = bot.get_discord_user(user_discord_id)
                 if user_info:
                     user.sync_name(user_info.name)
-                    user.sync_display_name(user_info.display_name)
         except Exception as e:
             logger.warning(
-                "Failed to sync names for user '%s' (id: %s) while storing a session: %s",
+                "Failed to sync the name of user '%s' (id: %s) while storing a session: %s",
                 user.name,
                 user.id,
                 e,

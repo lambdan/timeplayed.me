@@ -36,9 +36,6 @@ watch(
 );
 
 // set by an admin, the user can't turn them off
-const forcedUsername = computed(
-  () => !!authenticatedUser.value?.permissions.includes("force_username"),
-);
 const hiddenAvatar = computed(
   () => !!authenticatedUser.value?.permissions.includes("hide_avatar"),
 );
@@ -170,17 +167,9 @@ onMounted(async () => {
         <div class="form-text">
           Replace your name and avatar with generic ones.
         </div>
-        <div v-if="forcedUsername || hiddenAvatar" class="form-text">
-          An admin has replaced your
-          {{
-            forcedUsername && hiddenAvatar
-              ? "display name and avatar"
-              : forcedUsername
-                ? "display name"
-                : "avatar"
-          }}
-          due to it being inappropriate. Contact an admin if you believe this is
-          a mistake.
+        <div v-if="hiddenAvatar" class="form-text">
+          An admin has replaced your avatar due to it being inappropriate.
+          Contact an admin if you believe this is a mistake.
         </div>
       </div>
 

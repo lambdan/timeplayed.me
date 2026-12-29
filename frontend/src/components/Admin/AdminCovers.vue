@@ -305,7 +305,7 @@ onMounted(loadQueue);
         >
           <PlatformBadge v-for="p in platforms" :key="p.id" :platform="p" />
           <span v-for="u in players" :key="u.id" class="text-body-secondary">
-            · {{ u.display_name }} {{ formatDuration(u.stats.seconds) }}
+            · {{ u.name }} {{ formatDuration(u.stats.seconds) }}
           </span>
         </div>
 

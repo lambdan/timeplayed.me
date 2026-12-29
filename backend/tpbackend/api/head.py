@@ -105,7 +105,7 @@ def user_head(user_id: int) -> str:
         return ""
     api_user = API_UserWithStats.from_user(user)
 
-    name = api_user.display_name
+    name = api_user.name
     stats = api_user.stats
     description = (
         f"{name}: {format_playtime(stats.seconds)} played across "

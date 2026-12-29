@@ -399,7 +399,7 @@ watch(
                     :user="row.user"
                     :maxWidth="32"
                   />
-                  {{ row.user.display_name }}
+                  {{ row.user.name }}
                 </a>
                 <a
                   v-else-if="row.platform"

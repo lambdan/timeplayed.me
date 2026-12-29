@@ -13,16 +13,7 @@ const { authenticatedUser } = useAuthenticatedUser();
 <template>
   <div class="card">
     <h1 class="card-header d-flex align-items-center gap-2">
-      <div class="me-auto">
-        {{ user.display_name }}
-        <!-- the display name is the title already -->
-        <span
-          v-if="user.name !== user.display_name"
-          class="text-muted d-block"
-          style="font-size: 0.5em"
-          >{{ user.name }}</span
-        >
-      </div>
+      <span class="me-auto text-break">{{ user.name }}</span>
       <AdminEditLink tab="users" :id="user.id" />
     </h1>
     <div class="card-body">

@@ -26,9 +26,8 @@ SHOWN_NAME = Case(
     None,
     [
         (anonymous_condition(), fn.CONCAT("User ", User.id)),
-        (User.permissions.contains(str(Permission.FORCE_USERNAME)), User.name),  # type: ignore
     ],
-    fn.COALESCE(User.display_name, User.name),
+    User.name,
 )
 
 

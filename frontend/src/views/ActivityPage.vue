@@ -365,7 +365,7 @@ onMounted(async () => {
                       :href="'/user/' + user.id"
                       v-if="user"
                       class="link-underline link-underline-opacity-0"
-                      >{{ user.display_name }}</a
+                      >{{ user.name }}</a
                     >
                     <span v-else>Loading...</span>
                   </td>

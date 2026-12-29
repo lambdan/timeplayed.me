@@ -705,11 +705,6 @@ export interface components {
              * @description Discord username typically, 'User <id>' for anonymous users
              */
             name: string;
-            /**
-             * Display Name
-             * @description Discord display name
-             */
-            display_name: string;
             /** Created */
             created: number;
             /** Updated */
@@ -1015,11 +1010,6 @@ export interface components {
              * @description Discord username typically, 'User <id>' for anonymous users
              */
             name: string;
-            /**
-             * Display Name
-             * @description Discord display name
-             */
-            display_name: string;
             /** Created */
             created: number;
             /** Updated */
@@ -1039,11 +1029,6 @@ export interface components {
              * @description Discord username typically, 'User <id>' for anonymous users
              */
             name: string;
-            /**
-             * Display Name
-             * @description Discord display name
-             */
-            display_name: string;
             /** Created */
             created: number;
             /** Updated */

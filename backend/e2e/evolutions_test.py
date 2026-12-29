@@ -77,7 +77,7 @@ class TestEvolutions:
             "INSERT INTO game (id, image_url) VALUES (1, '-'), (2, 'http://x/a.png'), (3, NULL)"
         )
         scratch.execute_sql(
-            "CREATE TABLE \"user\" (id integer PRIMARY KEY, name varchar, permissions text[] DEFAULT '{commands}', default_platform_id integer, pc_platform varchar DEFAULT 'win')"
+            "CREATE TABLE \"user\" (id integer PRIMARY KEY, name varchar, display_name varchar, discord_id varchar, search varchar, permissions text[] DEFAULT '{commands}', default_platform_id integer, pc_platform varchar DEFAULT 'win')"
         )
         scratch.execute_sql(
             "CREATE TABLE platform (id serial PRIMARY KEY, abbreviation varchar UNIQUE, name varchar, icon varchar, search varchar)"
@@ -357,3 +357,31 @@ class TestEvolution28:
         assert permissions(both) == ["commands", "private"]
         assert permissions(other) == ["commands"]
         assert permissions(empty) is None
+
+
+class TestEvolution30:
+    """display names and force_username are gone, also from the search"""
+
+    def test_removed(self, db):
+        def user(**kwargs):
+            return User.create(name="Alice", **kwargs)
+
+        forced = user(discord_id="1234", permissions=["commands", "force_username"])
+        no_discord = user(permissions=["commands"])
+        empty = user(permissions=None)
+        tp_db.execute_sql('ALTER TABLE "user" ADD COLUMN display_name varchar(255)')
+        tp_db.execute_sql(
+            """UPDATE "user" SET display_name = 'Old', search = 'has old in it'"""
+        )
+
+        tp_db.execute_sql((evolutions.EVOLUTIONS_DIR / "30.sql").read_text())
+
+        def reloaded(u):
+            return User.get_by_id(u.get_id())
+
+        assert reloaded(forced).get_permissions() == ["commands"]
+        assert reloaded(no_discord).get_permissions() == ["commands"]
+        assert reloaded(empty).get_permissions() is None
+        for u in (forced, no_discord, empty):
+            assert reloaded(u).search == u.build_search()
+        assert "display_name" not in [c.name for c in tp_db.get_columns("user")]

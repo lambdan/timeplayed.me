@@ -272,7 +272,7 @@ onMounted(() => {
               {{ gameName(a.game_id) ?? `#${a.game_id}` }}
             </td>
             <td class="d-none d-md-table-cell">
-              {{ lookups.user(a.user_id)?.display_name ?? `#${a.user_id}` }}
+              {{ lookups.user(a.user_id)?.name ?? `#${a.user_id}` }}
             </td>
             <td class="d-none d-md-table-cell">
               {{

@@ -39,7 +39,7 @@ onMounted(async () => {
       :src="avatarUrl"
       :class="[...props.classes]"
       :style="{ maxWidth: props.maxWidth + 'px' }"
-      :title="props.user.display_name"
+      :title="props.user.name"
     />
   </component>
 </template>

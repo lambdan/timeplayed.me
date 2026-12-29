@@ -23,7 +23,7 @@ from playhouse.postgres_ext import PostgresqlExtDatabase, ArrayField
 from tpbackend.history_actor import get_history_actor
 from tpbackend.permissions import DEFAULT_PERMISSIONS, Permission
 
-from tpbackend.utils2 import dt_to_ts, is_blank, js_iso, now_iso, assertTimezone, now
+from tpbackend.utils2 import dt_to_ts, js_iso, now_iso, assertTimezone, now
 
 logger = logging.getLogger("storage_v2")
 
@@ -422,7 +422,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
 
     discord_id = CharField(unique=True, null=True)
     name = CharField()
-    display_name = CharField(null=True)
     pc_platform = CharField(default="pc")
     permissions = ArrayField(TextField, default=lambda: list(DEFAULT_PERMISSIONS))  # type: ignore
     # when they last used the API, messaged the bot or their Discord presence changed,
@@ -488,21 +487,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
         self.name = name
         self.add_history(f"Name changed from '{old_name}' to '{name}'")
 
-    def get_display_name(self) -> str:
-        """
-        Returns display name if set, otherwise regular name
-        """
-        if self.display_name:
-            return cast(str, self.display_name)
-        return self.get_name()
-
-    def set_display_name(self, display_name: str | None):
-        old_display_name = self.get_display_name()
-        self.display_name = display_name
-        self.add_history(
-            f"Display name changed from '{old_display_name}' to '{display_name}'"
-        )
-
     def sync_name(self, new_name: str):
         """Keeps the name the same as the Discord username, which can be changed"""
         new_name = new_name.strip()
@@ -517,31 +501,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
             old_name,
             new_name,
         )
-
-    def sync_display_name(self, new_display_name: str):
-        new_display_name = new_display_name.strip()
-        if is_blank(new_display_name):
-            # shown as nothing on the site, so the username is shown instead
-            if self.display_name is not None:
-                self.set_display_name(None)
-                self.save()
-            return
-        if new_display_name != self.get_display_name():
-            self.set_display_name(new_display_name)
-            self.save()
-            logger.info(
-                "Synced new display name for user %s %s: '%s'",
-                self.get_id(),
-                self.get_name(),
-                new_display_name,
-            )
-        else:
-            logger.info(
-                "Display name for user %s %s is already up to date: '%s'",
-                self.get_id(),
-                self.get_name(),
-                new_display_name,
-            )
 
     def get_pc_platform(self) -> str:
         return cast(str, self.pc_platform)
@@ -611,7 +570,7 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
         return exists is not None
 
     def build_search(self) -> str:
-        return f"{self.get_id()} {self.get_name()} {self.get_display_name()} {self.get_discord_id() or ''}".strip().lower()
+        return f"{self.get_id()} {self.get_name()} {self.get_discord_id() or ''}".strip().lower()
 
 
 PENDING_GAME_NAME = "<pending game>"

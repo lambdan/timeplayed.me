@@ -71,8 +71,7 @@ def add_user(data: Admin_PostUser) -> Admin_UserDetails:
     name = data.name.strip()
     if not name:
         return bad_request("Name cannot be empty")
-    display_name = (data.display_name or "").strip() or None
-    user = cast(User, User.create(name=name, display_name=display_name))
+    user = cast(User, User.create(name=name))
     user.add_history("User added")
     user.save()
     return Admin_UserDetails.from_user(user)

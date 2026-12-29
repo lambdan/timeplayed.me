@@ -102,6 +102,7 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
     - `commands`: the remaining Discord commands
     - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity needs no permission
     - `discord_tracking`: whether the user's Discord playtime is tracked
+- Users are only known by their Discord username, display names aren't stored or shown (only in the Discord ID lookup in `/admin`)
 - Logged out, the site never says who played what, or when. Every new page and API route has to follow it. Existing clients without a token get a 401 (`require_login` in `user/utils.py`, or `AuthenticatedUser` on the route)
     - Never when logged out: any activity (`/activities`, `/activity/*`), a user combined with a game, platform or `before`/`after` on any route (also the lists: `/games-stats?user=`, `/users-stats?game=`), a user's `last_activity`, recaps
     - Public: a user's name, all time totals and playtime per day (the heatmap, a deliberate choice). Per day is always in UTC for a user, since comparing time zones gives away the time of day
@@ -112,7 +113,7 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
         - User list, Players on Browse: names and all time playtime
         - Activity pages, recaps and a user's full lists (`/user/<id>/games` etc): `LoginPrompt.vue`
 - Privacy settings are user permissions too, set in settings, all off by default. None of them affect recording (activity, history, Discord history) or the admin routes, which show everything:
-    - `anonymous` / `force_anonymous` (set by admins, the user can't turn it off): "User <id>", Discord default avatar, no `discord_id` in the public API
+    - `anonymous`: "User <id>", Discord default avatar, no `discord_id` in the public API. Admins can set `hide_avatar` (only the default avatar), the user can't turn it off
     - `private`: left out of everything public (lists, totals, user counts, charts, game/platform stats, now playing, sitemap), even for themselves. Routes filtered to one user (`/user/{id}`, `?user=`) allow only that user and 404 for others (`check_user_filter` in `user/utils.py`, `visible_activity()` in `activity/visibility.py`). New public routes need the same filtering
 - Now playing is only a number for everyone (`/playing`, the stats card), never who or what. Users see their own running sessions, manual and Discord, in the banner under the navbar (`PlayingBanner.vue`). Only `/admin` lists who's playing
 - Activities have no length limit. Admins hide the ones that look wrong by hand (eye button in /admin, Activities, sort by duration). Hidden activity (also of hidden games, like overlays) is counted nowhere, not even for its user, but they see it in their own activity list (`include_hidden` on `/activities`, marked with an eye) and on its activity page

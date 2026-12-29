@@ -250,9 +250,9 @@ export class AdminAPI {
     return request<AdminUser[]>("GET", "/users", { query });
   }
 
-  static addUser(name: string, display_name: string | null) {
+  static addUser(name: string) {
     return request<AdminUserDetails>("POST", "/user", {
-      body: { name, display_name },
+      body: { name },
     });
   }
 

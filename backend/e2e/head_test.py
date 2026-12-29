@@ -61,22 +61,21 @@ class TestHead:
         assert "GTA V: 2.0 hours played by 1 player." in r.text
 
     def test_user(self, api, make_user, make_game, make_platform):
-        user, _ = make_user(name="alice", display_name="Alice")
+        user, _ = make_user(name="alice")
         add_activity(user, make_game(), make_platform(), seconds=600)
 
         r = api.get(f"/head/user/{user.get_id()}")
-        assert "<title>Alice playtime - Timeplayed.me</title>" in r.text
-        assert "Alice: 10 minutes played across 1 game." in r.text
+        assert "<title>alice playtime - Timeplayed.me</title>" in r.text
+        assert "alice: 10 minutes played across 1 game." in r.text
 
     def test_user_name_hidden(self, api, make_user):
         user, _ = make_user(
             name="secret",
-            display_name="Secret",
             permissions=[*DEFAULT_PERMISSIONS, Permission.ANONYMOUS],
         )
         r = api.get(f"/head/user/{user.get_id()}")
         assert f"<title>User {user.get_id()} playtime - Timeplayed.me</title>" in r.text
-        assert "Secret" not in r.text
+        assert "secret" not in r.text
 
     def test_private_user(self, api, make_user, make_game, make_platform):
         user, _ = make_user(

@@ -37,7 +37,7 @@ onMounted(async () => {
     notFound.value = true;
     return;
   }
-  setTitle(`${user.value.display_name}'s ${props.what}`);
+  setTitle(`${user.value.name}'s ${props.what}`);
 });
 </script>
 
@@ -53,7 +53,7 @@ onMounted(async () => {
       <a
         :href="`/user/${user.id}`"
         class="link-underline link-underline-opacity-0 text-break"
-        >{{ user.display_name }}</a
+        >{{ user.name }}</a
       >
     </h1>
     <slot :user="user" />

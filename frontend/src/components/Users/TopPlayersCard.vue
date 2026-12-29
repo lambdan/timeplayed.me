@@ -145,7 +145,7 @@ const showLastPlayed = computed(
               <a
                 :href="`/user/${user.id}`"
                 class="link-underline link-underline-opacity-0"
-                >{{ user.display_name }}</a
+                >{{ user.name }}</a
               >
             </td>
             <PlaytimeCell
