@@ -12,16 +12,73 @@ import type {
   Recap,
   SettingsPut,
 } from "./api.models.ts";
-
-type SingleGame =
-  paths["/game/{game_id}"]["get"]["responses"]["200"]["content"]["application/json"];
 import { getCached, setCached } from "./utils.cache.ts";
 import { useApiToken } from "./composables/useApiToken.ts";
+
+/** the query parameters of a GET route */
+type Query<Path extends keyof paths> = paths[Path] extends {
+  get: { parameters: { query?: infer Q } };
+}
+  ? Q
+  : never;
 
 /** private users see themselves on the site, so the token goes with every request */
 function viewerHeaders(): Record<string, string> {
   const { token } = useApiToken();
   return token.value ? { Authorization: `Bearer ${token.value}` } : {};
+}
+
+function authHeaders(token: string) {
+  return {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
+}
+
+/** what the API answered, throws its error if it failed */
+async function unwrap<T>(
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await request;
+  if (!response.ok) {
+    console.error(`${response.status} from ${response.url}:`, error);
+    throw error || new Error(`${response.status} ${response.statusText}`);
+  }
+  return data as T;
+}
+
+/** like unwrap, for the routes that aren't in the OpenAPI schema, so the typed client can't call them */
+async function unlisted<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, init);
+  const body = await response.json().catch(() => undefined);
+  return unwrap<T>(
+    Promise.resolve(
+      response.ok ? { data: body, response } : { error: body, response },
+    ),
+  );
+}
+
+// a page can have the same game many times (like activity rows), they share one request
+const requests = new Map<string, Promise<unknown>>();
+
+/** from the cache if it's there, otherwise fetched and cached */
+async function cached<T>(key: string, fetch: () => Promise<T>): Promise<T> {
+  const found = getCached<T>(key);
+  if (found) return found;
+
+  let request = requests.get(key) as Promise<T> | undefined;
+  if (!request) {
+    request = fetch().then((data) => {
+      setCached(key, data);
+      return data;
+    });
+    requests.set(key, request);
+  }
+  try {
+    return await request;
+  } finally {
+    requests.delete(key);
+  }
 }
 
 export class TimeplayedAPI {
@@ -38,592 +95,273 @@ export class TimeplayedAPI {
     });
   }
 
-  private static getAuthHeaders(token: string) {
-    return {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    };
-  }
-
   /////////////// AUTH /////////////////
-  static async whoAmI(token: string) {
-    const { data, error } = await this.client.GET("/who_am_i", {
-      headers: this.getAuthHeaders(token),
-    });
 
-    if (error) {
-      console.error("Error fetching current user:", error);
-      throw error;
-    }
-
-    return data;
+  static whoAmI(token: string) {
+    return unwrap(
+      this.client.GET("/who_am_i", { headers: authHeaders(token) }),
+    );
   }
 
-  // not in the OpenAPI schema, so no typed client
-  static async updateSettings(
-    token: string,
-    settings: SettingsPut,
-  ): Promise<AuthenticatedUser> {
-    const response = await fetch("/api/settings", {
+  static updateSettings(token: string, settings: SettingsPut) {
+    return unlisted<AuthenticatedUser>("/settings", {
       method: "PUT",
-      headers: this.getAuthHeaders(token),
+      headers: authHeaders(token),
       body: JSON.stringify(settings),
     });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      console.error("Error saving settings:", data);
-      throw data ?? new Error(`${response.status} ${response.statusText}`);
-    }
-    return data as AuthenticatedUser;
   }
 
   /////////////// USERS //////////////////
 
-  static async getUser(user_id: number) {
-    const key = `api_getUser_${user_id}`;
-    const cached =
-      getCached<
-        paths["/user/{user_id}"]["get"]["responses"]["200"]["content"]["application/json"]
-      >(key);
-    if (cached) {
-      return cached as paths["/user/{user_id}"]["get"]["responses"]["200"]["content"]["application/json"];
-    }
-    const { data, error } = await this.client.GET("/user/{user_id}", {
-      params: {
-        path: {
-          user_id,
-        },
-      },
-    });
-    if (error) {
-      console.error("Error fetching user:", error);
-      throw error;
-    }
-    setCached(key, data);
-    return data;
+  static getUser(user_id: number) {
+    return cached(`api_getUser_${user_id}`, () =>
+      unwrap(
+        this.client.GET("/user/{user_id}", { params: { path: { user_id } } }),
+      ),
+    );
   }
 
-  static async getUsers(query: paths["/users"]["get"]["parameters"]["query"]) {
-    const { data, error } = await this.client.GET("/users", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching users:", error);
-      throw error;
-    }
-    return data;
+  static getUsers(query: Query<"/users">) {
+    return unwrap(this.client.GET("/users", { params: { query } }));
   }
 
-  static async getUserStats(user_id: number) {
-    const { data, error } = await this.client.GET("/user-stats/{user_id}", {
-      params: {
-        path: {
-          user_id,
-        },
-      },
-    });
-    if (error) {
-      console.error("Error fetching user stats:", error);
-      throw error;
-    }
-    return data;
+  static getUserStats(user_id: number) {
+    return unwrap(
+      this.client.GET("/user-stats/{user_id}", {
+        params: { path: { user_id } },
+      }),
+    );
   }
 
-  static async getUsersStats(
-    query: paths["/users-stats"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/users-stats", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching users stats:", error);
-      throw error;
-    }
-    return data;
+  static getUsersStats(query: Query<"/users-stats">) {
+    return unwrap(this.client.GET("/users-stats", { params: { query } }));
   }
 
   ///////////////// PLATFORMS ////////////////
 
-  static async getPlatform(platform_id: number) {
-    const key = `api_getPlatform_${platform_id}`;
-    const cached =
-      getCached<
-        paths["/platform/{platform_id}"]["get"]["responses"]["200"]["content"]["application/json"]
-      >(key);
-    if (cached) {
-      return cached as paths["/platform/{platform_id}"]["get"]["responses"]["200"]["content"]["application/json"];
-    }
-    const { data, error } = await this.client.GET("/platform/{platform_id}", {
-      params: {
-        path: {
-          platform_id,
-        },
-      },
-    });
-    if (error) {
-      console.error("Error fetching platform:", error);
-      throw error;
-    }
-    setCached(key, data);
-    return data;
+  static getPlatform(platform_id: number) {
+    return cached(`api_getPlatform_${platform_id}`, () =>
+      unwrap(
+        this.client.GET("/platform/{platform_id}", {
+          params: { path: { platform_id } },
+        }),
+      ),
+    );
   }
 
-  static async getPlatforms(
-    query: paths["/platforms"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/platforms", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching platforms:", error);
-      throw error;
-    }
-    return data;
+  static getPlatforms(query: Query<"/platforms">) {
+    return unwrap(this.client.GET("/platforms", { params: { query } }));
   }
 
-  static async getPlatformStats(
+  static getPlatformStats(
     platform_id: number,
-    query?: paths["/platform-stats/{platform_id}"]["get"]["parameters"]["query"],
+    query?: Query<"/platform-stats/{platform_id}">,
   ) {
-    const { data, error } = await this.client.GET(
-      "/platform-stats/{platform_id}",
-      {
-        params: {
-          path: {
-            platform_id,
-          },
-          query,
-        },
-      },
+    return unwrap(
+      this.client.GET("/platform-stats/{platform_id}", {
+        params: { path: { platform_id }, query },
+      }),
     );
-    if (error) {
-      console.error("Error fetching platform:", error);
-      throw error;
-    }
-    return data;
   }
 
-  static async getPlatformStatsMany(
+  static getPlatformStatsMany(
     platform_ids: number[],
-    query?: paths["/platforms-stats/{platform_ids}"]["get"]["parameters"]["query"],
+    query?: Query<"/platforms-stats/{platform_ids}">,
   ) {
-    const { data, error } = await this.client.GET(
-      "/platforms-stats/{platform_ids}",
-      {
-        params: {
-          path: {
-            platform_ids: platform_ids.join(","),
-          },
-          query,
-        },
-      },
+    return unwrap(
+      this.client.GET("/platforms-stats/{platform_ids}", {
+        params: { path: { platform_ids: platform_ids.join(",") }, query },
+      }),
     );
-    if (error) {
-      console.error("Error fetching platform stats:", error);
-      throw error;
-    }
-    return data;
   }
 
-  static async getPlatformsStats(
-    query: paths["/platforms-stats"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/platforms-stats", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching games stats:", error);
-      throw error;
-    }
-    return data;
+  static getPlatformsStats(query: Query<"/platforms-stats">) {
+    return unwrap(this.client.GET("/platforms-stats", { params: { query } }));
   }
 
   //////////////// GAMES /////////////
 
-  // a page can have the same game many times (like activity rows), they share one request
-  private static requests = new Map<string, Promise<unknown>>();
-
-  private static async shared<T>(
-    key: string,
-    fetch: () => Promise<T>,
-  ): Promise<T> {
-    let request = this.requests.get(key) as Promise<T> | undefined;
-    if (!request) {
-      request = fetch();
-      this.requests.set(key, request);
-    }
-    try {
-      return await request;
-    } finally {
-      this.requests.delete(key);
-    }
-  }
-
-  static async getGame(game_id: number): Promise<SingleGame> {
-    const key = `api_getGame_${game_id}`;
-    const cached = getCached<SingleGame>(key);
-    if (cached) {
-      return cached;
-    }
-    return this.shared(key, async () => {
-      const { data, error } = await this.client.GET("/game/{game_id}", {
-        params: { path: { game_id } },
-      });
-      if (error) {
-        console.error("Error fetching game:", error);
-        throw error;
-      }
-      setCached(key, data);
-      return data;
-    });
+  static getGame(game_id: number) {
+    return cached(`api_getGame_${game_id}`, () =>
+      unwrap(
+        this.client.GET("/game/{game_id}", { params: { path: { game_id } } }),
+      ),
+    );
   }
 
   /** where the cover is from, and the URLs of its versions */
-  static async getGameCover(game_id: number): Promise<GameCover> {
+  static getGameCover(game_id: number): Promise<GameCover> {
     // starts with gameCover_{id}_ so clearCachedGame clears it
-    const key = `gameCover_${game_id}_info`;
-    const cached = getCached<GameCover>(key);
-    if (cached) {
-      return cached;
-    }
-    return this.shared(key, async () => {
-      const { data, error } = await this.client.GET("/game/{game_id}/cover", {
-        params: { path: { game_id } },
-      });
-      if (error) {
-        console.error("Error fetching game cover:", error);
-        throw error;
-      }
-      setCached(key, data);
-      return data;
-    });
+    return cached(`gameCover_${game_id}_info`, () =>
+      unwrap(
+        this.client.GET("/game/{game_id}/cover", {
+          params: { path: { game_id } },
+        }),
+      ),
+    );
   }
 
-  static async searchIGDB(token: string, q: string) {
-    const { data, error } = await this.client.GET("/igdb/search", {
-      headers: this.getAuthHeaders(token),
-      params: { query: { q } },
-    });
-    if (error) {
-      console.error("Error searching IGDB:", error);
-      throw error;
-    }
-    return data;
+  static searchIGDB(token: string, q: string) {
+    return unwrap(
+      this.client.GET("/igdb/search", {
+        headers: authHeaders(token),
+        params: { query: { q } },
+      }),
+    );
   }
 
-  static async getGameByIGDB(igdb_id: number) {
-    const { data, error } = await this.client.GET("/game_igdb/{igdb_id}", {
-      params: {
-        path: {
-          igdb_id,
-        },
-      },
-    });
-    if (error) {
-      console.error("Error fetching game by IGDB:", error);
-      throw error;
-    }
-    return data;
+  static getGameByIGDB(igdb_id: number) {
+    return unwrap(
+      this.client.GET("/game_igdb/{igdb_id}", {
+        params: { path: { igdb_id } },
+      }),
+    );
   }
 
-  static async getGames(query: paths["/games"]["get"]["parameters"]["query"]) {
-    const { data, error } = await this.client.GET("/games", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching games:", error);
-      throw error;
-    }
-    return data;
+  static getGames(query: Query<"/games">) {
+    return unwrap(this.client.GET("/games", { params: { query } }));
   }
 
-  static async getGameStats(
-    game_id: number,
-    query?: paths["/game-stats/{game_id}"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/game-stats/{game_id}", {
-      params: {
-        path: {
-          game_id,
-        },
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching game stats:", error);
-      throw error;
-    }
-    return data;
+  static getGameStats(game_id: number, query?: Query<"/game-stats/{game_id}">) {
+    return unwrap(
+      this.client.GET("/game-stats/{game_id}", {
+        params: { path: { game_id }, query },
+      }),
+    );
   }
 
-  static async getGameStatsMany(
+  static getGameStatsMany(
     game_ids: number[],
-    query?: paths["/games-stats/{game_ids}"]["get"]["parameters"]["query"],
+    query?: Query<"/games-stats/{game_ids}">,
   ) {
-    //console.log("Executing with", game_ids, game_ids.join(","));
-    const { data, error } = await this.client.GET("/games-stats/{game_ids}", {
-      params: {
-        path: {
-          game_ids: game_ids.join(","),
-        },
-        query,
-      },
-    });
-
-    if (error) {
-      console.error("Error fetching game stats:", error);
-      throw error;
-    }
-    return data;
+    return unwrap(
+      this.client.GET("/games-stats/{game_ids}", {
+        params: { path: { game_ids: game_ids.join(",") }, query },
+      }),
+    );
   }
 
-  static async getGamesStats(
-    query: paths["/games-stats"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/games-stats", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching games stats:", error);
-      throw error;
-    }
-    return data;
+  static getGamesStats(query: Query<"/games-stats">) {
+    return unwrap(this.client.GET("/games-stats", { params: { query } }));
   }
 
   ////////////////// ACTIVITIES //////////////////
 
-  static async getActivity(id: number) {
-    const { data, error } = await this.client.GET("/activity/{id}", {
-      params: { path: { id } },
-    });
-    if (error) {
-      console.error("Error fetching activity:", error);
-      throw error;
-    }
-    return data;
+  static getActivity(id: number) {
+    return unwrap(
+      this.client.GET("/activity/{id}", { params: { path: { id } } }),
+    );
   }
 
   /** only the fields that are given are changed */
-  static async patchActivity(
+  static patchActivity(
     token: string,
-    activityId: number,
-    patch: components["schemas"]["API_PatchActivity"],
+    id: number,
+    body: components["schemas"]["API_PatchActivity"],
   ) {
-    const { data, error } = await this.client.PATCH("/activity/{id}", {
-      headers: this.getAuthHeaders(token),
-      params: { path: { id: activityId } },
-      body: patch,
-    });
-    if (error) {
-      console.error("Error changing activity:", error);
-      throw error;
-    }
-    return data;
+    return unwrap(
+      this.client.PATCH("/activity/{id}", {
+        headers: authHeaders(token),
+        params: { path: { id } },
+        body,
+      }),
+    );
   }
 
-  static async deleteActivity(token: string, activityId: number) {
-    const { data, error } = await this.client.DELETE("/activity/{id}", {
-      headers: this.getAuthHeaders(token),
-      params: {
-        path: {
-          id: activityId,
-        },
-      },
-    });
-
-    if (error) {
-      console.error("Error deleting activity:", error);
-      throw error;
-    }
+  static deleteActivity(token: string, id: number) {
+    return unwrap(
+      this.client.DELETE("/activity/{id}", {
+        headers: authHeaders(token),
+        params: { path: { id } },
+      }),
+    );
   }
 
-  static async getActivities(
-    query: paths["/activities"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/activities", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching activities:", error);
-      throw error;
-    }
-    return data;
+  static getActivities(query: Query<"/activities">) {
+    return unwrap(this.client.GET("/activities", { params: { query } }));
   }
 
   /** how many are playing right now */
-  static async getPlaying() {
-    const { data, error } = await this.client.GET("/playing");
-    if (error) {
-      console.error("Error fetching how many are playing:", error);
-      throw error;
-    }
-    return data;
+  static getPlaying() {
+    return unwrap(this.client.GET("/playing"));
+  }
+
+  static getTotals(query?: Query<"/total">) {
+    return unwrap(this.client.GET("/total", { params: { query } }));
   }
 
   /** years whose recap is out, newest first */
-  static async getRecaps() {
-    return this.getUnlisted<Recap[]>("/recap");
+  static getRecaps() {
+    return unlisted<Recap[]>("/recap", { headers: viewerHeaders() });
   }
 
-  static async getTotals(
-    query?: paths["/total"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/total", {
-      params: {
-        query,
-      },
+  static getChartsPlaytimeByDay(query: PlaytimeChartQuery) {
+    const params = new URLSearchParams({
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    if (error) {
-      console.error("Error fetching total:", error);
-      throw error;
-    }
-    return data;
-  }
-
-  /** for the routes that aren't in the OpenAPI schema, so the typed client can't call them */
-  private static async getUnlisted<T>(
-    path: string,
-    query: Record<string, string | number | boolean | undefined> = {},
-  ): Promise<T> {
-    const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) params.set(key, String(value));
     }
-    const qs = params.toString();
-    const response = await fetch(`/api${path}${qs ? "?" + qs : ""}`, {
+    return unlisted<PlaytimeChart>(`/charts/playtime/by_day?${params}`, {
       headers: viewerHeaders(),
     });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw data ?? new Error(`${response.status} ${response.statusText}`);
-    }
-    return data as T;
   }
 
-  ////////////////// CHART /////////////////////
-  static async getChartsPlaytimeByDay(
-    query: PlaytimeChartQuery,
-  ): Promise<PlaytimeChart> {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return this.getUnlisted<PlaytimeChart>("/charts/playtime/by_day", {
-      tz,
-      ...query,
-    });
-  }
+  /////////////// MISC /////////////////
 
-  /////////////// DISCORD /////////////////
   static getDiscordAvatarUrl(discord_id: string) {
     return `/api/discord/${discord_id}/avatar`;
   }
 
-  ////////////// MISC ///////////////
-  static async info() {
-    const { data, error } = await this.client.GET("/info");
-    if (error) {
-      console.error("Error fetching API info:", error);
-      throw error;
-    }
-    return data;
+  static info() {
+    return unwrap(this.client.GET("/info"));
   }
 
   /////////// MANUAL TRACKING ////////////
-  static async getLiveActivity(
-    token: string,
-  ): Promise<
-    | paths["/activity/live"]["get"]["responses"]["200"]["content"]["application/json"]
-    | null
-  > {
-    const { data, error, response } = await this.client.GET("/activity/live", {
-      headers: this.getAuthHeaders(token),
+
+  static async getLiveActivity(token: string): Promise<LiveActivity | null> {
+    const request = this.client.GET("/activity/live", {
+      headers: authHeaders(token),
     });
-
-    if (response.status === 404) {
-      // nothing running
-      return null;
-    }
-
-    if (error) {
-      console.error("Error fetching live activity:", error);
-      throw error;
-    }
-
-    return data;
+    // nothing running
+    if ((await request).response.status === 404) return null;
+    return unwrap(request);
   }
 
   /** what the user's own Discord presence is tracking right now */
-  static async getOwnDiscordPlaying(token: string): Promise<DiscordPlaying[]> {
-    const { data, error } = await this.client.GET("/activity/live/discord", {
-      headers: this.getAuthHeaders(token),
-    });
-    if (error) {
-      console.error("Error fetching Discord playing:", error);
-      throw error;
-    }
-    return data;
+  static getOwnDiscordPlaying(token: string): Promise<DiscordPlaying[]> {
+    return unwrap(
+      this.client.GET("/activity/live/discord", {
+        headers: authHeaders(token),
+      }),
+    );
   }
 
   /** a finished activity, ending now */
-  static async addActivity(token: string, body: ActivityPost) {
-    const { data, error } = await this.client.POST("/activity", {
-      headers: this.getAuthHeaders(token),
-      body,
-    });
-    if (error) {
-      console.error("Error adding activity:", error);
-      throw error;
-    }
-    return data;
+  static addActivity(token: string, body: ActivityPost) {
+    return unwrap(
+      this.client.POST("/activity", { headers: authHeaders(token), body }),
+    );
   }
 
-  static async startLiveActivity(token: string, body: LiveActivityPost) {
-    const { data, error } = await this.client.POST("/activity/live", {
-      headers: this.getAuthHeaders(token),
-      body,
-    });
-
-    if (error) {
-      console.error("Error starting live activity:", error);
-      throw error;
-    }
-
-    return data;
+  static startLiveActivity(token: string, body: LiveActivityPost) {
+    return unwrap(
+      this.client.POST("/activity/live", {
+        headers: authHeaders(token),
+        body,
+      }),
+    );
   }
 
-  static async stopLiveActivity(token: string) {
-    const { data, error } = await this.client.POST("/activity/live/stop", {
-      headers: this.getAuthHeaders(token),
-    });
-
-    if (error) {
-      console.error("Error stopping live activity:", error);
-      throw error;
-    }
-
-    return data;
+  static stopLiveActivity(token: string) {
+    return unwrap(
+      this.client.POST("/activity/live/stop", { headers: authHeaders(token) }),
+    );
   }
 
-  static async abortLiveActivity(token: string) {
-    const { error } = await this.client.DELETE("/activity/live", {
-      headers: this.getAuthHeaders(token),
-    });
-
-    if (error) {
-      console.error("Error aborting live activity:", error);
-      throw error;
-    }
+  static abortLiveActivity(token: string) {
+    return unwrap(
+      this.client.DELETE("/activity/live", { headers: authHeaders(token) }),
+    );
   }
 }
