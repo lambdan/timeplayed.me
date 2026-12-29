@@ -30,8 +30,10 @@ onMounted(async () => {
   <div v-if="years.length > 0" class="small text-muted">
     {{ years.length === 1 ? "Recap" : "Recaps" }}:
     <template v-for="(year, i) in years" :key="year">
-      <a :href="`/user/${userId}/recap/${year}`">{{ year }}</a
-      ><template v-if="i < years.length - 1">, </template>
+      <a :href="`/user/${userId}/recap/${year}`">{{ year }}</a><template
+        v-if="i < years.length - 1"
+        >,
+      </template>
     </template>
   </div>
 </template>
