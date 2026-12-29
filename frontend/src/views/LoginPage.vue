@@ -36,17 +36,12 @@ function logoutCurrentSession() {
 <template>
   <div class="mx-auto" style="max-width: 840px">
     <h1 class="mb-3">Log in</h1>
-    <p>
-      Logging in is <strong>optional</strong>. Joining the
-      <a href="https://discord.gg/YyhX6KHE27">Discord server</a> is all it takes
-      to get your playtime tracked.
-    </p>
-    <p class="mb-1">But if you log in, you can:</p>
+    <p class="mb-1">Logging in lets you:</p>
     <ul>
-      <li>See what others have played: activity, top players and recaps</li>
-      <li>Track playtime manually, live or afterwards</li>
+      <li>See your own stats in detail</li>
+      <li>See what everyone else has played</li>
+      <li>Track playtime manually</li>
       <li>Edit or delete your activities</li>
-      <li>Show everyone's stats or just yours</li>
       <li>Adjust settings and privacy</li>
     </ul>
 
