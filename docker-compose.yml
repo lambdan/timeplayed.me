@@ -19,7 +19,6 @@ services:
       DB_PASSWORD: x
       DISCORD_TOKEN: x # Discord bot is disabled if not set
       ADMINS: "x,y" # Discord user id of admins
-      SGDB_TOKEN: x # SteamGridDB is disabled if not set
       IGDB_CLIENT_ID: x # IGDB is disabled if client id/secret not set
       IGDB_CLIENT_SECRET: x
       REDIS_HOST: redis

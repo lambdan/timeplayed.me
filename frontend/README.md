@@ -1,5 +1,7 @@
-# Vue 3 + TypeScript + Vite
+The website: Vue 3, TypeScript and Bootstrap 5, built with Vite.
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
-
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+- `npm ci`: install dependencies
+- `npm run dev`: start it locally, API calls go to the backend in `vite.config.ts`
+- `npm run build`: type check and build
+- `npm run format`: format the code
+- `npm run generate-schema`: update `src/api.schema.d.ts` after API changes, needs the backend running on `localhost:8000`
