@@ -4,5 +4,6 @@ Disallow: /authenticate
 Disallow: /login
 Disallow: /settings
 Disallow: /activity/
+Disallow: /user/*/
 
 Sitemap: https://timeplayed.me/sitemap.xml
