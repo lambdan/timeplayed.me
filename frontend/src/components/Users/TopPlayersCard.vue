@@ -118,7 +118,7 @@ const showLastPlayed = computed(
         :toggleable="true"
       />
       <table
-        class="table table-sm table-hover table-responsive"
+        class="table table-sm table-hover table-responsive mb-0"
         v-if="_users.length > 0"
       >
         <!-- compact version is a plain ranked list like TopGamesList -->
@@ -138,7 +138,8 @@ const showLastPlayed = computed(
             <td v-if="compact" class="text-body-secondary" style="width: 1%">
               {{ i + 1 }}
             </td>
-            <td style="width: 50px">
+            <!-- same height as the rows of the other top lists -->
+            <td style="width: 50px; height: 50px">
               <DiscordAvatar :user="user" :maxWidth="40" />
             </td>
             <td class="text-break">

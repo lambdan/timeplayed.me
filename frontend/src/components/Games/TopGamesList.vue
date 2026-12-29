@@ -109,7 +109,8 @@ watch(
         <template v-for="(game, i) in games" :key="game.id">
           <tr>
             <td class="text-body-secondary" style="width: 1%">{{ i + 1 }}</td>
-            <td>
+            <!-- same height as the rows of the other top lists -->
+            <td style="height: 50px">
               <div class="d-flex align-items-center gap-2">
                 <template v-if="grouped">
                   <ExpandToggle

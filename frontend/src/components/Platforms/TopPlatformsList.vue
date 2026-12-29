@@ -114,7 +114,7 @@ watch(
         <template v-for="(platform, i) in platforms" :key="platform.id">
           <tr>
             <td class="text-body-secondary" style="width: 1%">{{ i + 1 }}</td>
-            <!-- same height as the cover/avatar rows of the other lists -->
+            <!-- same height as the rows of the other top lists -->
             <td style="height: 50px">
               <div class="d-flex align-items-center gap-2">
                 <template v-if="grouped">

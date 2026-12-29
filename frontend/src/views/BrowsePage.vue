@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import TopListCard from "../components/Misc/TopListCard.vue";
 import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
@@ -25,41 +24,40 @@ function searchChanged() {
 </script>
 
 <template>
-  <div class="row g-4">
-    <div class="col-12">
-      <div class="card">
-        <h1 class="card-header">Browse</h1>
-        <div class="card-body">
-          <input
-            v-model="input"
-            @input="searchChanged"
-            type="search"
-            class="form-control form-control-lg"
-            placeholder="Search games, platforms and players"
-            autofocus
-          />
+  <div class="card">
+    <h1 class="card-header">Browse</h1>
+    <div class="card-body">
+      <input
+        v-model="input"
+        @input="searchChanged"
+        type="search"
+        class="form-control form-control-lg mb-4"
+        placeholder="Search games, platforms and players"
+        autofocus
+      />
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-baseline justify-content-between">
+            <h2 class="h4">Games</h2>
+            <a href="/games">All games</a>
+          </div>
+          <TopGamesList :search="search" :limit="10" />
+        </div>
+        <div class="col-lg-4">
+          <div class="d-flex align-items-baseline justify-content-between">
+            <h2 class="h4">Platforms</h2>
+            <a href="/platforms">All platforms</a>
+          </div>
+          <TopPlatformsList :search="search" :limit="10" />
+        </div>
+        <div class="col-lg-4">
+          <div class="d-flex align-items-baseline justify-content-between">
+            <h2 class="h4">Players</h2>
+            <a href="/users">All players</a>
+          </div>
+          <TopPlayersCard :compact="true" :search="search" :limit="10" />
         </div>
       </div>
-    </div>
-
-    <div class="col-lg-4">
-      <TopListCard title="Games" allHref="/games" allLabel="All games">
-        <TopGamesList :search="search" :limit="10" />
-      </TopListCard>
-    </div>
-    <div class="col-lg-4">
-      <TopListCard
-        title="Platforms"
-        allHref="/platforms"
-        allLabel="All platforms"
-      >
-        <TopPlatformsList :search="search" :limit="10" />
-      </TopListCard>
-    </div>
-    <div class="col-lg-4">
-      <TopListCard title="Players" allHref="/users" allLabel="All players">
-        <TopPlayersCard :compact="true" :search="search" :limit="10" />
-      </TopListCard>
     </div>
   </div>
 </template>
