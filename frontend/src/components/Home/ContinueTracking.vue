@@ -52,51 +52,38 @@ async function start(gameId: number, platformId: number) {
 </script>
 
 <template>
-  <div class="card border-primary h-100">
-    <h2
-      class="card-header d-flex align-items-center border-primary bg-primary-subtle"
-    >
-      Continue tracking
-    </h2>
-    <div class="card-body">
-      <div v-if="error" class="alert alert-danger">{{ error }}</div>
-      <ul class="list-group list-group-flush">
-        <li
-          v-for="{ game, platform } in rows"
-          :key="`${game.id}-${platform.id}`"
-          class="list-group-item d-flex align-items-center gap-3 px-0"
-        >
-          <CroppedCover
-            :gameId="game.id"
-            thumbnail
-            class="flex-shrink-0"
-            style="width: 40px"
-          />
-          <div class="me-auto" style="min-width: 0">
-            <a
-              :href="`/game/${game.id}`"
-              class="d-block text-truncate link-underline link-underline-opacity-0"
-              ><GameName :game="game"
-            /></a>
-            <small class="text-body-secondary">{{
-              platform.display_name
-            }}</small>
-          </div>
-          <button
-            type="button"
-            class="btn btn-primary flex-shrink-0"
-            :disabled="busy || !!liveActivity"
-            :title="liveActivity ? 'Already tracking a game' : undefined"
-            :aria-label="`Start tracking ${game.name}`"
-            @click="start(game.id, platform.id)"
-          >
-            <i class="bi bi-play-circle"></i> Start
-          </button>
-        </li>
-      </ul>
-    </div>
-    <div class="card-footer text-end">
+  <div v-if="rows.length">
+    <div class="d-flex align-items-baseline justify-content-between">
+      <h2 class="h4">Continue tracking</h2>
       <a href="/manual-tracking">Manual tracking</a>
+    </div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <div class="row row-cols-3 row-cols-lg-6 g-3">
+      <div
+        v-for="{ game, platform } in rows"
+        :key="`${game.id}-${platform.id}`"
+      >
+        <CroppedCover :gameId="game.id" />
+        <div class="small text-truncate mt-1" :title="game.name">
+          <GameName :game="game" />
+        </div>
+        <div
+          class="small text-body-secondary text-truncate"
+          :title="platform.display_name"
+        >
+          {{ platform.display_name }}
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary w-100 mt-2"
+          :disabled="busy || !!liveActivity"
+          :title="liveActivity ? 'Already tracking a game' : undefined"
+          :aria-label="`Start tracking ${game.name}`"
+          @click="start(game.id, platform.id)"
+        >
+          <i class="bi bi-play-circle"></i> Start
+        </button>
+      </div>
     </div>
   </div>
 </template>

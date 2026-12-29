@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import AdminReviewBanner from "../components/Admin/AdminReviewBanner.vue";
-import ContinueTrackingCard from "../components/Home/ContinueTrackingCard.vue";
+import ContinueTracking from "../components/Home/ContinueTracking.vue";
+import RecentlyPlayed from "../components/Home/RecentlyPlayed.vue";
 import VisitorIntro from "../components/Home/VisitorIntro.vue";
-import YourWeekCard from "../components/Home/YourWeekCard.vue";
+import Welcome from "../components/Home/Welcome.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import { usePreviousGames } from "../composables/usePreviousGames";
 import { useRecaps } from "../composables/useRecaps";
 
-const MAX_CONTINUE_GAMES = 5;
+const MAX_CONTINUE_GAMES = 6;
 
 const { announced, dismissAnnouncement } = useRecaps();
 const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
@@ -47,12 +48,14 @@ const continueGames = computed(() => {
             ></button>
           </div>
         </div>
-        <!-- on phones tracking is first, that's where it's used the most -->
-        <div v-if="continueGames.length" class="col-12 col-lg-5 order-lg-last">
-          <ContinueTrackingCard :games="continueGames" />
+        <div class="col-12">
+          <Welcome :user="authenticatedUser" />
         </div>
-        <div :class="continueGames.length ? 'col-lg-7' : 'col-12'">
-          <YourWeekCard :user="authenticatedUser" />
+        <div class="col-12">
+          <RecentlyPlayed :user="authenticatedUser" />
+        </div>
+        <div v-if="continueGames.length" class="col-12">
+          <ContinueTracking :games="continueGames" />
         </div>
       </template>
 
