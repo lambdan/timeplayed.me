@@ -421,7 +421,8 @@ export interface paths {
         };
         /**
          * Get Single Game
-         * @description Hidden games are only found by users who have played them
+         * @description Hidden games are only found by users who have played them, NSFW ones by everyone
+         *     logged in
          */
         get: operations["get_single_game_game__game_id__get"];
         put?: never;
@@ -441,7 +442,7 @@ export interface paths {
         };
         /**
          * Get Game Cover
-         * @description What's available of a game's cover art (uploaded by an admin, or from IGDB): its versions, and where it's from. None for games an admin hasn't approved yet. NSFW covers are given to everyone, the site decides whether to show them
+         * @description What's available of a game's cover art (uploaded by an admin, or from IGDB): its versions, and where it's from. None for games an admin hasn't approved yet. NSFW games are only found when logged in
          */
         get: operations["get_game_cover_game__game_id__cover_get"];
         put?: never;
@@ -461,7 +462,7 @@ export interface paths {
         };
         /**
          * Get Game Cover Image
-         * @description Redirects to that version of the cover (see /game/{game_id}/cover). 404 if the game has no cover (or it's disabled). NSFW covers are given to everyone, the site decides whether to show them
+         * @description Redirects to that version of the cover (see /game/{game_id}/cover). 404 if the game has no cover (or it's disabled). NSFW games are only found when logged in
          */
         get: operations["get_game_cover_image_game__game_id__cover__version__get"];
         put?: never;
@@ -481,7 +482,7 @@ export interface paths {
         };
         /**
          * Get Single Game By Igdb Id
-         * @description Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data.
+         * @description Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data. NSFW games are only found when logged in
          */
         get: operations["get_single_game_by_igdb_id_game_igdb__igdb_id__get"];
         put?: never;
@@ -789,7 +790,7 @@ export interface components {
             cover_disabled: boolean;
             /**
              * Nsfw
-             * @description This game or a parent is NSFW
+             * @description This game or a parent is NSFW, only those who have played it see it
              */
             nsfw: boolean;
             /**
@@ -861,7 +862,7 @@ export interface components {
             cover_disabled: boolean;
             /**
              * Nsfw
-             * @description This game or a parent is NSFW
+             * @description This game or a parent is NSFW, only those who have played it see it
              */
             nsfw: boolean;
             /**

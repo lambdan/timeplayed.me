@@ -55,11 +55,9 @@ def __get_newest_or_oldest(
 ) -> API_Activity | None:
     # 404 for private users, but to themselves
     check_user_filter(user, viewer)
-    query = ActivityQuery.base()
+    query = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=bool(user))
     if user:
         query = ActivityQuery.user(query, user)
-    else:
-        query = ActivityQuery.visible_to(query)
     if game:
         query = ActivityQuery.game(query, game, include_children)
     if platform:
@@ -188,7 +186,7 @@ def abort_live_activity(user: ManualActivityUser):
 )
 def get_single_activity(viewer: OptionalUser, id: int) -> API_Activity:
     query = ActivityQuery.base_with_own_hidden(viewer)
-    query = ActivityQuery.visible_to(query, viewer)
+    query = ActivityQuery.visible_to(query, viewer, one_user=True)
     query = ActivityQuery.id(query, id)
     activity = query.first()
     if not activity:
@@ -226,7 +224,7 @@ def get_many_activities(
     if len(aids) > 100:
         return bad_request("Cannot request more than 100 activities at once")
 
-    activities = ActivityQuery.visible_to(ActivityQuery.base(), viewer)
+    activities = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=True)
     activities = ActivityQuery.ids(activities, aids)
     return [API_Activity.from_activity(a) for a in activities]
 
@@ -263,10 +261,9 @@ def get_activities(
 
     is_own = viewer is not None and user is not None and int(user) == viewer.get_id()
     query = ActivityQuery.base(include_hidden=include_hidden and is_own)
+    query = ActivityQuery.visible_to(query, viewer, one_user=user is not None)
     if user is not None:
         query = ActivityQuery.user(query, user)
-    else:
-        query = ActivityQuery.visible_to(query)
     if game is not None:
         query = ActivityQuery.game(query, game, include_children)
     if platform is not None:
@@ -290,13 +287,11 @@ def get_total(
     after=query_ts("after"),
 ) -> Total:
     before, after = validateTS(before), validateTS(after)
-    query = ActivityQuery.base(include_hidden=False)
+    query = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=bool(users))
     if users:
         # 404 for private users, but to themselves
         check_user_filter(parse_csv(users), viewer)
         query = ActivityQuery.users(query, parse_csv(users))
-    else:
-        query = ActivityQuery.visible_to(query)
     if games:
         query = ActivityQuery.games(query, parse_csv(games))
     if platforms:

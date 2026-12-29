@@ -73,9 +73,6 @@ class API_PutSettings(BaseModel):
     pc_platform: PCPlatform | None = Field(
         default=None, description="What PC activity counts as"
     )
-    show_nsfw: bool | None = Field(
-        default=None, description="Show NSFW game titles and covers"
-    )
     anonymous: bool | None = Field(
         default=None,
         description="Hide name, avatar and Discord ID on the site",

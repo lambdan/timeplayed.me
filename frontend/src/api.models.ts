@@ -33,7 +33,6 @@ export type PCPlatform = (typeof PC_PLATFORMS)[number];
 // only the fields that are given are changed
 export type SettingsPut = {
   pc_platform?: PCPlatform;
-  show_nsfw?: boolean;
   anonymous?: boolean;
   private?: boolean;
   // the user page's theme, hex (# optional), "" removes

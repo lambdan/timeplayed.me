@@ -7,31 +7,10 @@ from peewee import (
     fn,
     Case,
 )
+from tpbackend.activity.visibility import not_nsfw_activity, private_condition
 from tpbackend.common.query import in_range, seconds_in_range, sort_by
 from tpbackend.permissions import Permission
 from tpbackend.storage import User, Activity
-
-
-def private_condition(viewer: User | None = None):
-    """
-    the private users, but the viewer. Private users' activity is only on their own
-    user page, so pass the viewer only for routes that are about one user
-    """
-    private = User.permissions.contains_any(  # type: ignore
-        str(Permission.PRIVATE), str(Permission.QUARANTINED)
-    )
-    if viewer:
-        private = private & (User.id != viewer.get_id())
-    return private
-
-
-def not_private_activity():
-    """
-    activity of users who aren't private. Private users' activity is only on their own
-    user page, it's left out of everything else (totals, lists, charts...)
-    """
-    private_users = User.select(User.id).where(private_condition())
-    return Activity.user.not_in(private_users)  # type: ignore
 
 
 def anonymous_condition():
@@ -146,11 +125,22 @@ class UserStatsQuery:
         return {**UserStatsQuery.AGGREGATES, "playtime": total.alias("total_seconds")}
 
     @staticmethod
-    def base(after: int | None = None, before: int | None = None):
-        """after/before (ms): only the activity played between them, and only that part of it"""
+    def base(
+        viewer: User | None = None,
+        after: int | None = None,
+        before: int | None = None,
+    ):
+        """
+        after/before (ms): only the activity played between them, and only that part of
+        it. Private users are in it, see UserQuery.not_private
+        """
         query = (
             User.select(User, *UserStatsQuery.aggregates(after, before).values())
-            .join(Activity, JOIN.LEFT_OUTER)
+            .join(
+                Activity,
+                JOIN.LEFT_OUTER,
+                on=(Activity.user == User.id) & not_nsfw_activity(viewer),
+            )
             .group_by(User.id)
         )
         return in_range(query, after, before)

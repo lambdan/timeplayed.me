@@ -4,13 +4,13 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, Response
 from peewee import fn
 
+from tpbackend.activity.visibility import visible_activity
 from tpbackend.api.responses import not_found
 from tpbackend.cache import cache_get, cache_set
 from tpbackend.game.utils import game_url
 from tpbackend.globals import FALLBACK_URL, timeplayed_url
 from tpbackend.platform.utils import platform_url
 from tpbackend.storage import Activity, Game
-from tpbackend.user.query import not_private_activity
 from tpbackend.user.utils import user_url
 
 sitemap_router = APIRouter()
@@ -36,8 +36,8 @@ def __last_activity_per(field) -> dict[int, datetime.datetime]:
     query = (
         Activity.select(field, fn.MAX(Activity.timestamp).alias("last"))
         .where(Activity.hidden == False)  # noqa: E712
-        # private users' activity, and so their pages, are only for themselves
-        .where(not_private_activity())
+        # private users' and NSFW games' pages are only for the players themselves
+        .where(visible_activity())
         .group_by(field)
         .tuples()
     )
@@ -46,14 +46,14 @@ def __last_activity_per(field) -> dict[int, datetime.datetime]:
 
 def __excluded_game_ids() -> set[int]:
     """
-    Ids of hidden, nsfw and unapproved games. Same as Game.get_hidden(), Game.get_nsfw()
-    and Game.get_approved(), but with one query instead of one per parent: hidden or nsfw
-    anywhere up the parents excludes, approved anywhere up the parents approves
+    Ids of hidden and unapproved games. Same as Game.get_hidden() and
+    Game.get_approved(), but with one query instead of one per parent: hidden anywhere up
+    the parents excludes, approved anywhere up the parents approves
     """
     games = {
-        id: (hidden or nsfw, approved, parent_id)
-        for id, hidden, nsfw, approved, parent_id in Game.select(
-            Game.id, Game.hidden, Game.nsfw, Game.approved, Game.parent
+        id: (hidden, approved, parent_id)
+        for id, hidden, approved, parent_id in Game.select(
+            Game.id, Game.hidden, Game.approved, Game.parent
         ).tuples()
     }
     excluded_ids = set()
@@ -64,8 +64,8 @@ def __excluded_game_ids() -> set[int]:
         approved = False
         while current is not None and current not in seen:
             seen.add(current)
-            hidden_or_nsfw, own_approved, parent_id = games[current]
-            excluded = excluded or hidden_or_nsfw
+            hidden, own_approved, parent_id = games[current]
+            excluded = excluded or hidden
             approved = approved or own_approved
             current = parent_id
         if excluded or not approved:

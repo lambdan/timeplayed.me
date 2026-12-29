@@ -11,7 +11,7 @@ from tpbackend.discord import sessions
 from tpbackend.discord.presence import STALE_AFTER
 from tpbackend.game.select import GameSelect
 from tpbackend.permissions import Permission
-from tpbackend.storage import DiscordPresence, LiveActivity, Platform, User
+from tpbackend.storage import DiscordPresence, Game, LiveActivity, Platform, User
 from tpbackend.utils2 import dt_to_ts
 
 # a manual session is left out when neither it started nor the user did anything within
@@ -27,16 +27,20 @@ def is_inactive(live: LiveActivity, now: datetime.datetime) -> bool:
     return now - last_sign > MANUAL_INACTIVE_AFTER
 
 
+def is_counted(game: Game) -> bool:
+    return not game.get_hidden() and not game.get_nsfw()
+
+
 def players_now(now: datetime.datetime) -> int:
     """
     how many users are playing something. Only what would be stored and counted: same
-    permissions, no hidden games and no private users
+    permissions, no hidden or NSFW games and no private users
     """
     players = set()
 
     for live in LiveActivity.select():
         user = live.get_user()
-        if user.is_private() or live.get_game().get_hidden():
+        if user.is_private() or not is_counted(live.get_game()):
             continue
         if user.has_permission(Permission.MANUAL_ACTIVITY) and not is_inactive(
             live, now
@@ -61,7 +65,7 @@ def players_now(now: datetime.datetime) -> int:
             continue
         # unknown games are created when the session is stored
         game = GameSelect.by_name_or_alias(sessions.game_name(presence.get_game_name()))
-        if game and not game.get_hidden():
+        if game and is_counted(game):
             players.add(user.get_id())
 
     return len(players)

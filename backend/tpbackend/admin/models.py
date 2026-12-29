@@ -173,7 +173,8 @@ class Admin_Game(API_Game):
         cover = game.get_cover()
         return cls(
             **{
-                **API_Game.from_game(game).model_dump(),
+                **API_Game.from_game(game, None).model_dump(),
+                "children_ids": [child.id for child in game.children],
                 # admins approve them, so they see what they are
                 "name": game.get_name(),
                 "aliases": game.get_aliases(),

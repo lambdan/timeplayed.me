@@ -44,7 +44,7 @@ def plural(count: int, word: str) -> str:
     return f"{count} {word}s"
 
 
-def head_tags(title: str, description: str, url: str, noindex=False) -> str:
+def head_tags(title: str, description: str, url: str) -> str:
     title = escape(f"{title} - Timeplayed.me")
     description = escape(description)
     url = escape(url)
@@ -56,8 +56,6 @@ def head_tags(title: str, description: str, url: str, noindex=False) -> str:
         f'<meta property="og:title" content="{title}" />',
         f'<meta property="og:description" content="{description}" />',
     ]
-    if noindex:
-        tags.append('<meta name="robots" content="noindex" />')
     # Without TIMEPLAYED_URL the url would be on localhost, which is worse than none
     if timeplayed_url() != FALLBACK_URL:
         tags.append(f'<link rel="canonical" href="{url}" />')
@@ -79,7 +77,7 @@ def parse_id(value: str) -> int | None:
 
 
 def game_head(game_id: int) -> str:
-    # same as the game page, which includes the children
+    # same as the game page, which includes the children. NSFW games aren't found
     query = GameStatsQuery.apply_ids(GameStatsQuery.base_with_children(), [game_id])
     game = query.get_or_none()
     # base() leaves out hidden games, get_hidden() also checks the parents.
@@ -95,10 +93,7 @@ def game_head(game_id: int) -> str:
         f"{plural(game.user_count, 'player')}. "
         "Top players, recent sessions and playtime history."
     )
-    # nsfw games stay out of search results
-    return head_tags(
-        f"{name} playtime", description, game_url(game_id), noindex=game.get_nsfw()
-    )
+    return head_tags(f"{name} playtime", description, game_url(game_id))
 
 
 def user_head(user_id: int) -> str:

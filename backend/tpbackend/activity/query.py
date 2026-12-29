@@ -2,11 +2,11 @@ import datetime
 import logging
 from typing import Literal
 
+from tpbackend.activity.visibility import visible_activity
 from tpbackend.common.query import sort_by
 from tpbackend.game.query import GameStatsQuery
 from tpbackend.platform.query import PlatformStatsQuery
 from tpbackend.storage import Activity, User, Game, Platform
-from tpbackend.user.query import private_condition
 from tpbackend.utils2 import assertTimezone, validateTS, ts_to_dt
 
 logger = logging.getLogger("activities_query")
@@ -35,13 +35,9 @@ class ActivityQuery:
         )
 
     @staticmethod
-    def visible_to(query, viewer: User | None = None):
-        """
-        leaves out the activity of private users, but the viewer's. Private users only see
-        their activity on their own user page, so pass the viewer only for that
-        """
-        private_users = User.select(User.id).where(private_condition(viewer))
-        return query.where(Activity.user.not_in(private_users))  # type: ignore
+    def visible_to(query, viewer: User | None, one_user=False):
+        """only what the viewer may see. one_user: it's also filtered to one user"""
+        return query.where(visible_activity(viewer, one_user))
 
     @staticmethod
     def apply_sort(query, sort, order):

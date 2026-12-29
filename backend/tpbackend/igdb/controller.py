@@ -12,6 +12,9 @@ from tpbackend.utils2 import ts_to_dt
 logger = logging.getLogger("IGDBController")
 igdb = IGDBClient()
 
+# IGDB's theme "Erotic"
+EROTIC_THEME = 42
+
 # theres a toooon of stuff: https://api-docs.igdb.com/#game
 
 
@@ -62,6 +65,7 @@ def get_game_info(igdb_game_id: int) -> IGDB_GameInfo | None:
         cover.image_id,
         cover.id,
         similar_games,
+        themes,
         expanded_games, expansions, parent_game, ports, remakes, remasters, standalone_expansions
         ; 
     where id = {igdb_game_id};
@@ -122,6 +126,10 @@ def get_or_create_game(igdb_game_id: int, history_create_msg: str) -> Game | Non
     )
     new_game = cast(Game, new_game)
     new_game.add_history(history_create_msg)
+    # admins can double-check these with the NSFW filter in /admin
+    if EROTIC_THEME in igdb_game.themes:
+        new_game.set_nsfw(True)
+        new_game.add_history("IGDB has it as erotic")
     new_game.save()
     return new_game
 

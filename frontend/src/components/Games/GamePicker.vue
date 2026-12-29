@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import type { Game } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 import { AdminAPI, type AdminGame } from "../../admin.client";
-import { useNsfw } from "../../composables/useNsfw";
+import GameName from "./GameName.vue";
 
 /**
  * Search for a game and pick one. The value is the picked game's id (null when none),
@@ -33,7 +33,6 @@ const props = withDefaults(
 const gameId = defineModel<number | null>({ default: null });
 const emit = defineEmits<{ picked: [game: Game | AdminGame] }>();
 
-const { isCensored } = useNsfw();
 const query = ref(props.initialQuery);
 const results = ref<(Game | AdminGame)[]>([]);
 const error = ref("");
@@ -41,10 +40,7 @@ const error = ref("");
 let picked: { id: number; name: string } | undefined;
 
 const visibleResults = computed(() =>
-  results.value.filter(
-    // nsfw games are left out unless the viewer opted in, admins see everything
-    (g) => !props.exclude.includes(g.id) && (props.admin || !isCensored(g)),
-  ),
+  results.value.filter((g) => !props.exclude.includes(g.id)),
 );
 
 async function fetchGame(id: number) {
@@ -150,8 +146,10 @@ watch(
         class="list-group-item list-group-item-action"
         @click="pick(g)"
       >
-        {{ g.name }}
-        <span v-if="g.release_year" class="text-body-secondary"
+        <!-- admins see everyone's NSFW games, the icon says it's their own -->
+        <template v-if="admin">{{ g.name }}</template>
+        <GameName v-else :game="g" />
+        <span v-if="g.release_year" class="text-body-secondary ms-1"
           >({{ g.release_year }})</span
         >
         <div v-if="admin" class="small text-body-secondary">

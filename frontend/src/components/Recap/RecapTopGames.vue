@@ -4,14 +4,12 @@ import { formatDuration } from "../../utils";
 import { shortDate, type RecapGame } from "../../utils.recap";
 import CroppedCover from "../Games/CroppedCover.vue";
 import GameName from "../Games/GameName.vue";
-import { useNsfw } from "../../composables/useNsfw";
 
 const props = defineProps<{ games: RecapGame[]; showNew: boolean }>();
 
 const podium = computed(() => props.games.slice(0, 4));
 const rest = computed(() => props.games.slice(4, 10));
 const showAll = ref(false);
-const { gameName } = useNsfw();
 
 function average(game: RecapGame): string {
   return formatDuration(game.seconds / game.sessions);
@@ -55,7 +53,7 @@ function average(game: RecapGame): string {
         <a
           :href="`/game/${game.game_id}`"
           class="link-body-emphasis text-decoration-none"
-          :title="gameName(game)"
+          :title="game.name"
           ><GameName :game="game"
         /></a>
       </div>

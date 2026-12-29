@@ -25,7 +25,7 @@ class TestUserColors:
 
     def test_left_out_stays(self, api, make_user):
         user, client = make_user(color_primary="1a2b3c", color_secondary="ffffff")
-        client.put("/settings", json={"show_nsfw": True})
+        client.put("/settings", json={"anonymous": True})
         assert colors(api, user) == ("1a2b3c", "ffffff")
 
     def test_empty_removes(self, api, make_user):
@@ -36,10 +36,10 @@ class TestUserColors:
 
     def test_not_a_color_changes_nothing(self, api, make_user):
         user, client = make_user(color_primary="1a2b3c")
-        r = client.put("/settings", json={"color_primary": "red", "show_nsfw": True})
+        r = client.put("/settings", json={"color_primary": "red", "anonymous": True})
         assert r.status_code == 400
         assert colors(api, user) == ("1a2b3c", None)
-        assert "show_nsfw" not in User.get_by_id(user.get_id()).get_permissions()
+        assert "anonymous" not in User.get_by_id(user.get_id()).get_permissions()
 
     def test_in_user_lists(self, api, make_user):
         make_user(color_primary="1a2b3c", color_secondary="ffffff")

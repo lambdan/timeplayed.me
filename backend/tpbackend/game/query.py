@@ -7,9 +7,9 @@ from peewee import (
     fn,
     Case,
 )
+from tpbackend.activity.visibility import visible_activity, visible_games
 from tpbackend.common.query import in_range, seconds_in_range, sort_by
-from tpbackend.user.query import not_private_activity
-from tpbackend.storage import Activity, Game
+from tpbackend.storage import Activity, Game, User
 
 logger = logging.getLogger("game_query")
 
@@ -29,6 +29,10 @@ class GameQuery:
             return Game.select()
         else:
             return Game.select().where(Game.hidden == False)  # noqa: E712
+
+    @staticmethod
+    def visible_to(query, viewer: User | None):
+        return query.where(visible_games(viewer))
 
     @staticmethod
     def apply_ids(
@@ -105,35 +109,34 @@ class GameStatsQuery:
         return {**GameStatsQuery.AGGREGATES, "playtime": total.alias("total_seconds")}
 
     @staticmethod
-    def activity_join(game_id, private: bool):
-        """
-        the activity to join for the game id. private: also private users' activity,
-        only for when it's filtered to one user (who can see it)
-        """
-        on = Activity.game == game_id
-        if not private:
-            on = on & not_private_activity()
-        return on
+    def activity_join(game_id, viewer: User | None, one_user: bool):
+        """the activity to join for the game id, only what the viewer may see"""
+        return (Activity.game == game_id) & visible_activity(viewer, one_user)
 
     @staticmethod
     def base(
         include_hidden=False,
-        private=False,
+        viewer: User | None = None,
+        one_user=False,
         after: int | None = None,
         before: int | None = None,
     ):
-        """after/before (ms): only the activity played between them, and only that part of it"""
+        """
+        after/before (ms): only the activity played between them, and only that part of
+        it. one_user: it's also filtered to one user
+        """
         query = (
             Game.select(Game, *GameStatsQuery.aggregates(after, before).values())
             .join(
                 Activity,
                 JOIN.LEFT_OUTER,
-                on=GameStatsQuery.activity_join(Game.id, private),
+                on=GameStatsQuery.activity_join(Game.id, viewer, one_user),
             )
             .group_by(Game.id)
         )
         if not include_hidden:
             query = query.where(Game.hidden == False)  # noqa: E712
+        query = query.where(visible_games(viewer))
         return in_range(query, after, before)
 
     @staticmethod
@@ -162,7 +165,8 @@ class GameStatsQuery:
     @staticmethod
     def base_with_children(
         include_hidden=False,
-        private=False,
+        viewer: User | None = None,
+        one_user=False,
         after: int | None = None,
         before: int | None = None,
     ):
@@ -176,13 +180,14 @@ class GameStatsQuery:
             .join(
                 Activity,
                 JOIN.LEFT_OUTER,
-                on=GameStatsQuery.activity_join(family.c.game_id, private),
+                on=GameStatsQuery.activity_join(family.c.game_id, viewer, one_user),
             )
             .group_by(Game.id)
             .with_cte(family)
         )
         if not include_hidden:
             query = query.where(Game.hidden == False)  # noqa: E712
+        query = query.where(visible_games(viewer))
         return in_range(query, after, before)
 
     @staticmethod

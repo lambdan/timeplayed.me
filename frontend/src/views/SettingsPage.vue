@@ -14,7 +14,6 @@ const {
 
 const platforms = ref<Platform[]>([]);
 const pcPlatform = ref<PCPlatform>();
-const showNsfw = ref(false);
 const anonymous = ref(false);
 const isPrivate = ref(false);
 // as "#rrggbb" for the color inputs, "" for none
@@ -33,7 +32,6 @@ watch(
   authenticatedUser,
   (user) => {
     pcPlatform.value = user?.pc_platform as PCPlatform | undefined;
-    showNsfw.value = !!user?.permissions.includes("show_nsfw");
     anonymous.value = !!user?.permissions.includes("anonymous");
     isPrivate.value = !!user?.permissions.includes("private");
     colorPrimary.value = user?.color_primary ? "#" + user.color_primary : "";
@@ -90,7 +88,6 @@ async function save() {
   try {
     await TimeplayedAPI.updateSettings(token.value, {
       pc_platform: pcPlatform.value,
-      show_nsfw: showNsfw.value,
       anonymous: anonymous.value,
       private: isPrivate.value,
       color_primary: colorPrimary.value,
@@ -152,25 +149,6 @@ onMounted(async () => {
             {{ pcActivityCount === 1 ? "activity" : "activities" }} on Unknown
             to {{ pcPlatformName(pcPlatform) }}
           </label>
-        </div>
-      </div>
-
-      <hr />
-
-      <div class="mb-3">
-        <label for="show-nsfw" class="form-label">NSFW games</label>
-        <div class="form-check form-switch">
-          <input
-            id="show-nsfw"
-            v-model="showNsfw"
-            class="form-check-input"
-            type="checkbox"
-            role="switch"
-          />
-        </div>
-        <div class="form-text">
-          Show titles and covers of NSFW games. When off, titles are scrambled
-          and covers are blurred.
         </div>
       </div>
 

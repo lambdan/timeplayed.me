@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from tpbackend.igdb import controller
 
 
@@ -17,6 +19,8 @@ class FakeIGDB:
         self.queries.append(query)
         if "where id = 1942" in query:
             return json.dumps([game(1942, "The Witcher 3")])
+        if "where id = 6969" in query:
+            return json.dumps([game(6969, "Naughty") | {"themes": [17, 42]}])
         if 'search "1942"' in query:
             return json.dumps([game(6075, "1942"), game(1942, "The Witcher 3")])
         return json.dumps([])
@@ -46,14 +50,19 @@ class TestSearchGame:
 
 
 class TestGetOrCreateGame:
-    def test_created_approved(self, monkeypatch):
-        created = {}
-
+    @pytest.fixture(autouse=True)
+    def no_db(self, monkeypatch):
         class FakeGame:
+            def __init__(self, **kwargs):
+                self.created_with = kwargs
+                self.nsfw = False
+
             @staticmethod
             def create(**kwargs):
-                created.update(kwargs)
-                return FakeGame()
+                return FakeGame(**kwargs)
+
+            def set_nsfw(self, nsfw):
+                self.nsfw = nsfw
 
             def add_history(self, message):
                 pass
@@ -65,6 +74,13 @@ class TestGetOrCreateGame:
         monkeypatch.setattr(controller, "Game", FakeGame)
         monkeypatch.setattr(controller.GameSelect, "by_igdb_id", lambda _: None)
 
-        assert controller.get_or_create_game(1942, "test")
-        assert created["name"] == "The Witcher 3"
-        assert created["approved"] is True
+    def test_created_approved(self):
+        game = controller.get_or_create_game(1942, "test")
+        assert game.created_with["name"] == "The Witcher 3"
+        assert game.created_with["approved"] is True
+        assert game.nsfw is False
+
+    def test_erotic_is_nsfw(self):
+        game = controller.get_or_create_game(6969, "test")
+        assert game.created_with["approved"] is True
+        assert game.nsfw is True

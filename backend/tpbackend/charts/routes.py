@@ -45,16 +45,14 @@ def get_playtime_by_day(
         zone = ZoneInfo(tz)
     except (ZoneInfoNotFoundError, ValueError):
         return bad_request(f"Unknown time zone: {tz}")
-    query = ActivityQuery.base()
     before = validateTS(before)
     after = validateTS(after)
 
     # 404 for private users, but to themselves
     check_user_filter(user, viewer)
+    query = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=bool(user))
     if user:
         query = ActivityQuery.user(query, user)
-    else:
-        query = ActivityQuery.visible_to(query)
     if game:
         query = ActivityQuery.game(query, game, include_children)
     if platform:

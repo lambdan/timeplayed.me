@@ -48,6 +48,10 @@
         Your profile and playtime are public by default. You can change that in
         <RouterLink to="/settings">Settings</RouterLink>.
       </li>
+      <li>
+        NSFW games are only visible to those who have played them, and each only
+        sees their own playtime.
+      </li>
     </ul>
 
     <h4 class="mt-4">Cookies and storage</h4>

@@ -90,7 +90,7 @@ class TestAdminUsers:
         r = client.get("/admin/permissions")
         assert r.status_code == 200, r.text
         user_settings = [p["name"] for p in r.json() if p["user_setting"]]
-        assert user_settings == ["anonymous", "private", "show_nsfw"]
+        assert user_settings == ["anonymous", "private"]
 
     def test_add(self, admin):
         _, client = admin
@@ -496,6 +496,15 @@ class TestAdminGames:
         r = client.patch(f"/admin/game/{game.get_id()}", json={"nsfw": None})
         assert r.status_code == 400
 
+    def test_nsfw_filter(self, admin, make_game):
+        _, client = admin
+        make_game("Normal")
+        parent = make_game("Parent", nsfw=True)
+        child = make_game("Child", parent=parent)
+        r = client.get("/admin/games", params={"nsfw": True})
+        assert r.status_code == 200, r.text
+        assert {g["id"] for g in r.json()} == {parent.get_id(), child.get_id()}
+
     def test_nsfw_parent_makes_children_nsfw(self, admin, make_game):
         _, client = admin
         parent = make_game("Parent", nsfw=True)
@@ -510,8 +519,6 @@ class TestAdminGames:
 
         r = client.get(f"/game/{parent.get_id()}")
         assert r.json()["nsfw"] is True
-        r = client.get("/games", params={"search": "child"})
-        assert [g["nsfw"] for g in r.json()] == [True]
 
     def test_clear_igdb_id(self, admin, make_game):
         _, client = admin

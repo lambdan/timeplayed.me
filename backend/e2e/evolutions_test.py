@@ -334,13 +334,13 @@ class TestEvolution27:
 
 
 class TestEvolution28:
-    """hide_playing is gone"""
+    """hide_playing and show_nsfw are gone"""
 
     def test_removed(self, db):
         def user(permissions):
             return User.create(name="x", permissions=permissions)
 
-        hiding = user(["commands", "hide_playing", "private"])
+        both = user(["commands", "hide_playing", "private", "show_nsfw"])
         other = user(["commands"])
         empty = user(None)
 
@@ -349,6 +349,6 @@ class TestEvolution28:
         def permissions(u):
             return User.get_by_id(u.get_id()).get_permissions()
 
-        assert permissions(hiding) == ["commands", "private"]
+        assert permissions(both) == ["commands", "private"]
         assert permissions(other) == ["commands"]
         assert permissions(empty) is None

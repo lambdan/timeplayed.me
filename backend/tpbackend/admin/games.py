@@ -23,6 +23,7 @@ from tpbackend.api.auth import AdminUser
 from tpbackend.api.params import limit, offset, query_search
 from tpbackend.api.responses import bad_request, not_found, service_unavailable
 from tpbackend.game.cover import refresh_igdb_cover
+from tpbackend.activity.visibility import nsfw_game_ids
 from tpbackend.game.query import GameQuery
 from tpbackend.game.select import GameSelect
 from tpbackend.igdb import controller as igdb
@@ -96,11 +97,14 @@ def get_games(
     limit=limit(),
     search=query_search("games"),
     missing: Missing | None = None,
+    nsfw: bool = Query(default=False, description="Only NSFW games"),
 ) -> list[Admin_Game]:
     offset = max(0, int(offset))
     limit = clamp(int(limit), 1, 100)
     query = GameQuery.base(include_hidden=True)
     query = GameQuery.search(query, search=search)
+    if nsfw:
+        query = query.where(Game.id.in_(nsfw_game_ids()))
     query = by_last_activity(query, Game, Activity.game)
     if missing:
         # some of these are inherited from the parent, so filter in python

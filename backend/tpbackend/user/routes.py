@@ -34,7 +34,6 @@ router = APIRouter()
 
 
 def __get_users_stats(
-    # only matters for users asked for by id, private users see themselves
     viewer: User | None,
     uids: list[int] | None = None,
     before: int | None = None,
@@ -51,7 +50,7 @@ def __get_users_stats(
 ) -> list[API_UserWithStats]:
     before, after = validateTS(before), validateTS(after)
 
-    query = UserStatsQuery.base(after=after, before=before)
+    query = UserStatsQuery.base(viewer=viewer, after=after, before=before)
     if uids and len(uids) > 0:
         if len(uids) > 100:
             return bad_request("Cannot request more than 100 users at once")
@@ -149,6 +148,7 @@ def get_many_users_stats(
     response_model=list[API_UserWithStats],
 )
 def get_users_stats(
+    viewer: OptionalUser,
     offset=offset(),
     limit=limit(),
     game=query_id("game"),
@@ -165,7 +165,7 @@ def get_users_stats(
     offset = max(0, int(offset))
 
     return __get_users_stats(
-        None,
+        viewer,
         before=before,
         after=after,
         game_id=game,
@@ -315,7 +315,6 @@ def update_settings(
 
     # quarantined is up to admins, so it stays when the user turns private off
     for permission, value in [
-        (Permission.SHOW_NSFW, data.show_nsfw),
         (Permission.ANONYMOUS, data.anonymous),
         (Permission.PRIVATE, data.private),
     ]:

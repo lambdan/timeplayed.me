@@ -10,7 +10,6 @@ import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import type { Game, IGDBSearchResult, Platform } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import GameName from "../components/Games/GameName.vue";
-import { useNsfw } from "../composables/useNsfw";
 import { useLiveActivity } from "../composables/useLiveActivity";
 
 // shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
@@ -129,9 +128,6 @@ const addSeconds = computed(
     (Number(addHours.value) || 0) * 3600 + (Number(addMinutes.value) || 0) * 60,
 );
 
-// nsfw games are left out unless the user opted in
-const { isCensored } = useNsfw();
-
 // the picked game, GamePicker hands over the whole game before the id
 const gameId = computed<number | null>({
   get: () => game.value?.id ?? null,
@@ -181,9 +177,7 @@ async function useIGDB(igdbId: number) {
 // previous games, most recent first
 const previousGames = ref<PreviousGame[]>(readPreviousGames());
 const sortedPreviousGames = computed(() =>
-  [...previousGames.value]
-    .filter((pg) => !isCensored(games.value[pg.gameId]))
-    .sort((a, b) => b.date - a.date),
+  [...previousGames.value].sort((a, b) => b.date - a.date),
 );
 
 function forgetPreviousGame(gameId: number) {
@@ -323,8 +317,7 @@ async function load() {
     // the running game, or the last used one
     const gameId = live?.game_id ?? Number(readStorage(LAST_GAME_KEY));
     const g = gameId ? await getGame(gameId) : undefined;
-    // a live nsfw game is still shown, just not preselected
-    if (g && (live || !isCensored(g))) {
+    if (g) {
       selectGame(g);
     }
     const lastPlatformId = Number(readStorage(LAST_PLATFORM_KEY)) || undefined;
@@ -383,8 +376,7 @@ watch(
         <div class="spinner-border" role="status"></div>
       </div>
 
-      <!-- playing right now, the name isn't censored since they know what they're playing.
-           the cover still is, the backend only gives NSFW covers to users that opted in -->
+      <!-- playing right now -->
       <template v-else-if="liveActivity">
         <div class="d-flex gap-3 align-items-center mb-4">
           <GameCover
@@ -396,7 +388,10 @@ watch(
             <a
               class="d-block h5 mb-1 text-break"
               :href="`/game/${liveActivity.game_id}`"
-              >{{ games[liveActivity.game_id]?.name ?? "..." }}</a
+              ><GameName
+                v-if="games[liveActivity.game_id]"
+                :game="games[liveActivity.game_id]!"
+              /><template v-else>...</template></a
             >
             <a
               v-if="platform"

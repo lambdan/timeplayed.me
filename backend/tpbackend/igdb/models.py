@@ -26,6 +26,8 @@ class IGDB_GameInfo(BaseModel):
     # IGDB Company IDs
     involved_companies: list[int] | None = None
     similar_games: list[int] = []
+    # IGDB theme IDs
+    themes: list[int] = []
     expanded_games: list[int] = []
     expansions: list[int] = []
     parent_game: int | None = None

@@ -2,12 +2,10 @@
 import { ref } from "vue";
 import type { Game } from "../../api.models";
 import ExpandToggle from "../Misc/ExpandToggle.vue";
-import { censor, useNsfw } from "../../composables/useNsfw";
 
 // the game's aliases, collapsed to a count
 defineProps<{ game: Game }>();
 
-const { isCensored } = useNsfw();
 const showAliases = ref(false);
 </script>
 
@@ -18,7 +16,7 @@ const showAliases = ref(false);
     {{ game.aliases.length === 1 ? "alias" : "aliases" }}
     <div v-if="showAliases" class="text-break">
       <div v-for="alias in game.aliases" :key="alias">
-        {{ isCensored(game) ? censor(alias) : alias }}
+        {{ alias }}
       </div>
     </div>
   </div>

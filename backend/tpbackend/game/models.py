@@ -1,5 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field
+from tpbackend.activity.visibility import visible_children_ids
+from tpbackend.storage import User
 from tpbackend.utils2 import dt_to_ts
 from tpbackend.common.models import BaseTotals
 from tpbackend.files.images import public_url
@@ -17,7 +19,9 @@ class API_Game(BaseModel):
     igdb_url: str | None = Field(description="The game's page on IGDB")
     steam_id: int | None
     cover_disabled: bool
-    nsfw: bool = Field(description="This game or a parent is NSFW")
+    nsfw: bool = Field(
+        description="This game or a parent is NSFW, only those who have played it see it"
+    )
     approved: bool = Field(
         description="Looked at by an admin. Games added from Discord aren't until then, "
         "name is <pending game> and aliases are empty"
@@ -35,7 +39,7 @@ class API_Game(BaseModel):
     color_secondary: str | None = Field(description="Text on color_primary")
 
     @classmethod
-    def from_game(cls, game):
+    def from_game(cls, game, viewer: User | None):
         color_primary, color_secondary = game.get_colors()
         return cls(
             id=game.id,
@@ -50,7 +54,7 @@ class API_Game(BaseModel):
             release_year=game.release_year,
             created=dt_to_ts(game.created),
             updated=dt_to_ts(game.updated),
-            children_ids=[child.id for child in game.children],
+            children_ids=visible_children_ids(game, viewer),
             parent_id=game.parent_id,
             color_primary=color_primary,
             color_secondary=color_secondary,
@@ -61,7 +65,7 @@ class API_GameWithStats(API_Game):
     stats: GameStats
 
     @classmethod
-    def from_game(cls, game):
+    def from_game(cls, game, viewer: User | None):
         color_primary, color_secondary = game.get_colors()
         return cls(
             id=game.id,
@@ -76,7 +80,7 @@ class API_GameWithStats(API_Game):
             release_year=game.release_year,
             created=dt_to_ts(game.created),
             updated=dt_to_ts(game.updated),
-            children_ids=[child.id for child in game.children],
+            children_ids=visible_children_ids(game, viewer),
             parent_id=game.parent_id,
             color_primary=color_primary,
             color_secondary=color_secondary,

@@ -17,7 +17,7 @@ const router = useRouter();
 const games = ref<AdminGame[]>([]);
 const hasMore = ref(false);
 const search = ref("");
-const missing = ref<AdminGameMissing | "">("");
+const filter = ref<AdminGameMissing | "nsfw" | "">("");
 const newGameName = ref("");
 const error = ref("");
 
@@ -29,7 +29,9 @@ async function fetchGames(append = false) {
     const offset = append ? games.value.length : 0;
     const page = await AdminAPI.getGames({
       search: search.value.trim(),
-      missing: missing.value || undefined,
+      ...(filter.value === "nsfw"
+        ? { nsfw: true }
+        : { missing: filter.value || undefined }),
       offset,
       limit: PAGE_SIZE,
     });
@@ -71,7 +73,7 @@ watch(search, () => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => fetchGames(), 200);
 });
-watch(missing, () => fetchGames());
+watch(filter, () => fetchGames());
 watch(
   () => route.query.id,
   () => {
@@ -108,12 +110,13 @@ onMounted(() => fetchGames());
         />
       </div>
       <div class="col-12 col-md-3">
-        <select v-model="missing" class="form-select">
+        <select v-model="filter" class="form-select">
           <option value="">All games</option>
           <option value="igdb">Missing IGDB ID</option>
           <option value="cover">Missing cover</option>
           <option value="release_year">Missing release year</option>
           <option value="activity">Without activity</option>
+          <option value="nsfw">NSFW</option>
         </select>
       </div>
       <div class="col-12 col-md-4">

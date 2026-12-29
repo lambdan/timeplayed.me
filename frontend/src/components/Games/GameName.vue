@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { useNsfw } from "../../composables/useNsfw";
-
 defineProps<{ game: { name: string; nsfw?: boolean } }>();
-
-const { gameName } = useNsfw();
 </script>
 
 <template>
-  {{ gameName(game) }}
+  <span
+    >{{ game.name
+    }}<i
+      v-if="game.nsfw"
+      class="bi bi-incognito text-warning ms-1"
+      title="NSFW, only you can see this"
+    ></i
+  ></span>
 </template>

@@ -22,7 +22,7 @@ import RecapMonthStack from "../components/Recap/RecapMonthStack.vue";
 import RecapReleaseYears from "../components/Recap/RecapReleaseYears.vue";
 import RecapActivityLengths from "../components/Recap/RecapActivityLengths.vue";
 import RecapPlatforms from "../components/Recap/RecapPlatforms.vue";
-import { useNsfw } from "../composables/useNsfw";
+import GameName from "../components/Games/GameName.vue";
 import { useRecaps } from "../composables/useRecaps";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
@@ -43,10 +43,9 @@ const failed = ref(false);
 const user = ref<User>();
 const recap = ref<Recap>();
 
-const { gameName } = useNsfw();
-// censored for nsfw games, these are plain strings in the cards
+// plain strings for the cards
 const gameNames = computed(
-  () => new Map(recap.value?.games.map((g) => [g.game_id, gameName(g)])),
+  () => new Map(recap.value?.games.map((g) => [g.game_id, g.name])),
 );
 const totals = computed(() => recap.value!.totals);
 const prev = computed(() => recap.value!.previous_year);
@@ -167,8 +166,8 @@ onMounted(async () => {
                 <a
                   :href="`/game/${oldestGame.game_id}`"
                   class="link-body-emphasis text-decoration-none"
-                  >{{ oldestGame.name }}</a
-                >
+                  ><GameName :game="oldestGame"
+                /></a>
                 · {{ formatDuration(oldestGame.seconds) }}
               </RecapStatTile>
             </div>
@@ -291,7 +290,7 @@ onMounted(async () => {
                 :daySessions="recap.daySessions"
                 :year="year"
                 :items="
-                  recap.games.map((g) => ({ id: g.game_id, name: gameName(g) }))
+                  recap.games.map((g) => ({ id: g.game_id, name: g.name }))
                 "
                 :keyOf="(a) => a.game_id"
               />

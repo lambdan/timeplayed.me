@@ -38,7 +38,7 @@ class Version:
 DISPLAY = Version("display", (600, 900), "WEBP")
 # small covers in lists, 3x their size on the page so they're sharp on phones too
 THUMBNAIL = Version("thumbnail", (120, 180), "WEBP")
-# a few pixels, shown blurred while loading (or instead of the image, for NSFW)
+# a few pixels, shown blurred while loading
 PREVIEW = Version("preview", (8, 12), "PNG")
 VERSIONS = {v.name: v for v in [DISPLAY, THUMBNAIL, PREVIEW]}
 WEBP_QUALITY = 85

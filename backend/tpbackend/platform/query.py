@@ -7,9 +7,9 @@ from peewee import (
     fn,
     Case,
 )
+from tpbackend.activity.visibility import visible_activity
 from tpbackend.common.query import in_range, seconds_in_range, sort_by
-from tpbackend.user.query import not_private_activity
-from tpbackend.storage import Activity, Platform
+from tpbackend.storage import Activity, Platform, User
 
 logger = logging.getLogger("platform_query")
 
@@ -97,19 +97,21 @@ class PlatformStatsQuery:
         }
 
     @staticmethod
-    def activity_join(platform_id, private: bool):
-        """
-        the activity to join for the platform id. private: also private users' activity,
-        only for when it's filtered to one user (who can see it)
-        """
-        on = Activity.platform == platform_id
-        if not private:
-            on = on & not_private_activity()
-        return on
+    def activity_join(platform_id, viewer: User | None, one_user: bool):
+        """the activity to join for the platform id, only what the viewer may see"""
+        return (Activity.platform == platform_id) & visible_activity(viewer, one_user)
 
     @staticmethod
-    def base(private=False, after: int | None = None, before: int | None = None):
-        """after/before (ms): only the activity played between them, and only that part of it"""
+    def base(
+        viewer: User | None = None,
+        one_user=False,
+        after: int | None = None,
+        before: int | None = None,
+    ):
+        """
+        after/before (ms): only the activity played between them, and only that part of
+        it. one_user: it's also filtered to one user
+        """
         query = (
             Platform.select(
                 Platform, *PlatformStatsQuery.aggregates(after, before).values()
@@ -117,7 +119,7 @@ class PlatformStatsQuery:
             .join(
                 Activity,
                 JOIN.LEFT_OUTER,
-                on=PlatformStatsQuery.activity_join(Platform.id, private),
+                on=PlatformStatsQuery.activity_join(Platform.id, viewer, one_user),
             )
             .group_by(Platform.id)
         )
@@ -150,7 +152,10 @@ class PlatformStatsQuery:
 
     @staticmethod
     def base_with_children(
-        private=False, after: int | None = None, before: int | None = None
+        viewer: User | None = None,
+        one_user=False,
+        after: int | None = None,
+        before: int | None = None,
     ):
         """
         Like base(), but the stats of every platform include all its children (any depth)
@@ -164,7 +169,9 @@ class PlatformStatsQuery:
             .join(
                 Activity,
                 JOIN.LEFT_OUTER,
-                on=PlatformStatsQuery.activity_join(family.c.platform_id, private),
+                on=PlatformStatsQuery.activity_join(
+                    family.c.platform_id, viewer, one_user
+                ),
             )
             .group_by(Platform.id)
             .with_cte(family)

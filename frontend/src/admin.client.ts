@@ -378,6 +378,7 @@ export class AdminAPI {
   static getGames(query: {
     search?: string;
     missing?: AdminGameMissing;
+    nsfw?: boolean;
     offset?: number;
     limit?: number;
   }) {

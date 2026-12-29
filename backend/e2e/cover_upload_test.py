@@ -199,13 +199,15 @@ class TestCoverUpload:
         _, client = make_user()
         assert upload(client, make_game(), png_bytes()).status_code == 403
 
-    def test_nsfw_given_to_everyone(self, admin, api, make_game):
-        # the site decides whether to show it
+    def test_nsfw_only_when_logged_in(self, admin, api, make_user, make_game):
         _, client = admin
         game = make_game(nsfw=True)
         upload(client, game, png_bytes())
-        r = api.get(f"/game/{game.get_id()}/cover/display", allow_redirects=False)
-        assert r.status_code == 302
+        _, user = make_user(name="someone")
+        for path, found in (("cover", 200), ("cover/display", 302)):
+            path = f"/game/{game.get_id()}/{path}"
+            assert api.get(path, allow_redirects=False).status_code == 404
+            assert user.get(path, allow_redirects=False).status_code == found
 
     def test_hidden_until_approved(self, admin, api, make_game):
         # like its name, a pending game's cover could be anything
