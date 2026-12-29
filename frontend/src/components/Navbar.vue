@@ -39,7 +39,7 @@ const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
               ><i class="bi bi-bar-chart-fill"></i> Stats</a
             >
           </li>
-          <li class="nav-item">
+          <li v-if="authenticatedUser" class="nav-item">
             <a class="nav-link" href="/manual-tracking"
               ><i class="bi bi-stopwatch"></i> Manual Tracking</a
             >
