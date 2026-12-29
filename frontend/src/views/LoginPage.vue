@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { DISCORD_INVITE_URL } from "../utils";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
 const { authenticatedUser, authenticateWithToken, logoutSession } =
@@ -72,7 +73,8 @@ function logoutCurrentSession() {
 
       <p class="text-secondary mt-3 mb-0">
         Get a token by sending <code>!token</code> as a
-        <strong>direct message to the bot</strong> in Discord.
+        <strong>direct message to the bot</strong> in the
+        <a :href="DISCORD_INVITE_URL">Discord server</a>.
       </p>
       <div v-if="authError" class="alert alert-danger mt-3 mb-0">
         {{ authError }}
