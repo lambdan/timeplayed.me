@@ -17,8 +17,6 @@ const props = withDefaults(
     /** with platform: also its child platforms */
     includeChildPlatforms?: boolean;
     limit?: number;
-    /** show a link to the user's profile instead of the load more button */
-    linkProfile?: boolean;
     showExpand?: boolean;
     showDateRange?: boolean;
   }>(),
@@ -142,7 +140,6 @@ onMounted(async () => {
         role="status"
         aria-hidden="true"
       ></span>
-      <a v-if="linkProfile" :href="`/user/${user.id}`" class="fs-6">Show all</a>
     </h2>
     <div class="card-body px-2 px-md-3">
       <DateRangerPicker
@@ -178,7 +175,7 @@ onMounted(async () => {
         </tbody>
       </table>
 
-      <div v-if="!linkProfile" class="text-center my-2">
+      <div class="text-center my-2">
         <button v-if="loading" class="btn btn-primary" type="button" disabled>
           <span
             class="spinner-grow spinner-grow-sm"

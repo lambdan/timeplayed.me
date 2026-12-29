@@ -6,7 +6,7 @@ import { formatDuration } from "../../utils";
 import { playedFamilyRow } from "../../utils.family";
 import CroppedCover from "./CroppedCover.vue";
 
-// everyone's most played games lately as covers, for visitors
+// everyone's most played games lately as covers, for the front page
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 const games = ref<GameWithStats[]>([]);
