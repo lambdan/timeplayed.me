@@ -11,6 +11,7 @@ from tpbackend.api.responses import bad_request, forbidden, not_found
 from tpbackend.common.colors import parse_color
 from tpbackend.api.auth import AuthenticatedUser, OptionalUser
 from tpbackend.permissions import Permission
+from tpbackend.user.utils import require_login
 from tpbackend.storage import Platform, User, db
 import logging
 from fastapi import APIRouter, Path
@@ -48,6 +49,8 @@ def __get_users_stats(
     limit=None,
     search="",
 ) -> list[API_UserWithStats]:
+    if game_id or platform_id or before or after or sort == "last_activity":
+        require_login(viewer)
     before, after = validateTS(before), validateTS(after)
 
     query = UserStatsQuery.base(viewer=viewer, after=after, before=before)
@@ -77,7 +80,7 @@ def __get_users_stats(
     if limit:
         query = query.limit(clamp(limit, 1, 100))
 
-    return [API_UserWithStats.from_user(user) for user in query]
+    return [API_UserWithStats.from_user(user, viewer) for user in query]
 
 
 @router.get(

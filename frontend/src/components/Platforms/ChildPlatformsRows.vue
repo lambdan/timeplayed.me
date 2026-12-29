@@ -13,7 +13,7 @@ import {
   type PlatformStatsFilters,
 } from "../../utils.family";
 
-// table rows for the children of a platform, each with the playtime of its own children
+// table rows for the played children of a platform, each with the playtime of its own children
 // included, and a row for the platform itself (without children) so the rows add up to
 // its total. Platforms with children can be expanded to show them under it.
 // Same as ChildGamesRows
@@ -22,14 +22,15 @@ const props = defineProps<{
   depth: number;
   /** same filters as the list the rows are in, e.g. its date range */
   filters?: PlatformStatsFilters;
-  /** for TopPlatformsList: an empty rank cell, name and playtime only, no unplayed platforms */
+  /** for TopPlatformsList: an empty rank cell, name and playtime only */
   compact?: boolean;
 }>();
+const emit = defineEmits<{ loaded: [rows: number] }>();
 
 const platforms = ref<PlatformWithStats[]>([]);
 const loading = ref(true);
 const expanded = ref(new Set<number>());
-// compact: child platforms with more than themselves played (see playedPlatformFamilyRow)
+// the ones with more than themselves played (see playedPlatformFamilyRow)
 const expandable = ref(new Set<number>());
 // less in the compact list, it's in a narrow column
 const indent = props.compact ? 0.75 : 1.5;
@@ -61,22 +62,23 @@ onMounted(async () => {
       // the list endpoint, the single one says 404 when nothing matches the filters
       TimeplayedAPI.getPlatformStatsMany([props.parent.id], props.filters),
     ]);
-    let rows = children.sort((a, b) => b.stats.seconds - a.stats.seconds);
-    if (props.compact) {
-      rows = rows.filter((p) => p.stats.seconds > 0);
-      const shown = await Promise.all(
-        rows.map((p) =>
-          playedPlatformFamilyRow(p, props.filters ?? {}).catch(() => ({
-            platform: p,
-            expandable: p.children_ids.length > 0,
-          })),
-        ),
-      );
-      rows = shown.map((r) => r.platform);
-      expandable.value = new Set(
-        shown.filter((r) => r.expandable).map((r) => r.platform.id),
-      );
-    }
+    const played = children
+      .filter((p) => p.stats.seconds > 0)
+      .sort((a, b) => b.stats.seconds - a.stats.seconds);
+    // like in the most played list: the one child that was played, and no arrow
+    // when only the platform itself was
+    const shown = await Promise.all(
+      played.map((p) =>
+        playedPlatformFamilyRow(p, props.filters ?? {}).catch(() => ({
+          platform: p,
+          expandable: p.children_ids.length > 0,
+        })),
+      ),
+    );
+    const rows = shown.map((r) => r.platform);
+    expandable.value = new Set(
+      shown.filter((r) => r.expandable).map((r) => r.platform.id),
+    );
     // the parent's own playtime, among the children by playtime
     const own = parentOnly[0];
     if (own && own.stats.seconds > 0) {
@@ -84,6 +86,7 @@ onMounted(async () => {
       rows.splice(i === -1 ? rows.length : i, 0, own);
     }
     platforms.value = rows;
+    emit("loaded", rows.length);
   } catch (e) {
     console.error("Loading child platforms failed", e);
     error.value = true;
@@ -91,14 +94,6 @@ onMounted(async () => {
     loading.value = false;
   }
 });
-
-function hasChildRows(platform: PlatformWithStats) {
-  // the parent's own row is already expanded, its children are the other rows
-  if (platform.id === props.parent.id) return false;
-  return props.compact
-    ? expandable.value.has(platform.id)
-    : platform.children_ids.length > 0;
-}
 </script>
 
 <template>
@@ -112,18 +107,13 @@ function hasChildRows(platform: PlatformWithStats) {
       Loading failed
     </td>
   </tr>
-  <tr v-else-if="platforms.length === 0 && depth === 0">
-    <td :colspan="columns" class="text-center text-body-secondary">
-      Not played
-    </td>
-  </tr>
   <template v-for="platform in platforms" :key="platform.id">
     <tr>
       <td v-if="compact"></td>
       <td :style="{ paddingLeft: `${0.25 + depth * indent}rem` }">
         <div class="d-flex align-items-center gap-2">
           <ExpandToggle
-            v-if="hasChildRows(platform)"
+            v-if="expandable.has(platform.id)"
             :modelValue="expanded.has(platform.id)"
             @update:modelValue="(value) => setExpanded(platform.id, value)"
           />

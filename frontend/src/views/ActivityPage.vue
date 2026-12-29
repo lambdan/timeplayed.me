@@ -11,12 +11,14 @@ import { useApiToken } from "../composables/useApiToken";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import type { Activity, Game, Platform, User } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
+import LoginPrompt from "../components/Misc/LoginPrompt.vue";
 import CalendarBasic from "../components/CalendarBasic.vue";
 
 const route = useRoute();
 const setTitle = usePageTitle();
 const { token } = useApiToken();
-const { authenticatedUser } = useAuthenticatedUser();
+const { authenticatedUser, waitForAuthenticatedUser } = useAuthenticatedUser();
+const needsLogin = ref(false);
 const activity = ref<Activity>();
 const user = ref<User>();
 const game = ref<Game>();
@@ -156,6 +158,11 @@ async function deleteCurrentActivity() {
 }
 
 onMounted(async () => {
+  await waitForAuthenticatedUser();
+  if (!authenticatedUser.value) {
+    needsLogin.value = true;
+    return;
+  }
   try {
     const activityId = parseInt(route.params.id as string);
     activity.value = await TimeplayedAPI.getActivity(activityId);
@@ -175,7 +182,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="activity && !deleted">
+  <LoginPrompt v-if="needsLogin" />
+  <div v-else-if="activity && !deleted">
     <div class="card">
       <h1 class="card-header d-flex align-items-center gap-2">
         <span class="me-auto">#{{ activity.id }}</span>

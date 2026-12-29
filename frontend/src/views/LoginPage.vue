@@ -43,6 +43,7 @@ function logoutCurrentSession() {
     </p>
     <p class="mb-1">But if you log in, you can:</p>
     <ul>
+      <li>See what others have played: activity, top players and recaps</li>
       <li>Track playtime manually, live or afterwards</li>
       <li>Edit or delete your activities</li>
       <li>Show everyone's stats or just yours</li>

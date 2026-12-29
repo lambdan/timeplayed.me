@@ -68,6 +68,12 @@ const COUNT_COLUMNS: Record<typeof props.kind, Column[]> = {
   ],
 };
 
+const LAST_PLAYED: Column = {
+  sort: "last_activity",
+  label: "Last played",
+  hide: "d-none d-md-table-cell",
+};
+
 const TITLES = { games: "Games", users: "Users", platforms: "Platforms" };
 const CHILDREN_LABEL: Record<typeof props.kind, string> = {
   games: "Count child games in their parent",
@@ -75,7 +81,11 @@ const CHILDREN_LABEL: Record<typeof props.kind, string> = {
   platforms: "Count child platforms in their parent",
 };
 
-const { loadingAuthenticatedUser } = useAuthenticatedUser();
+const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
+// visitors don't see when users played, so only all time and no last played
+const hideWhen = computed(
+  () => props.kind === "users" && !authenticatedUser.value,
+);
 // the navbar toggle: games and platforms can be only the user's own, where Users is always 1
 const { me } = useOnlyMe();
 const countColumns = computed(() =>
@@ -97,11 +107,7 @@ const columns = computed<Column[]>(() => [
     label: "First played",
     hide: "d-none d-lg-table-cell",
   },
-  {
-    sort: "last_activity",
-    label: "Last played",
-    hide: "d-none d-md-table-cell",
-  },
+  ...(hideWhen.value ? [] : [LAST_PLAYED]),
 ]);
 
 // --- state, kept in the url ---
@@ -263,12 +269,35 @@ async function load(more = false) {
 }
 
 // waits for the pickers first range, and the logged in user (the toggle)
-watch([sort, order, search, children, after, before, rangeReady, me], () => {
-  if (rangeReady.value && !loadingAuthenticatedUser.value) load();
-});
-watch(loadingAuthenticatedUser, (loading) => {
-  if (!loading && rangeReady.value) load();
-});
+watch(
+  [
+    sort,
+    order,
+    search,
+    children,
+    after,
+    before,
+    rangeReady,
+    me,
+    loadingAuthenticatedUser,
+  ],
+  () => {
+    if (rangeReady.value && !loadingAuthenticatedUser.value) load();
+  },
+);
+// visitors have no picker, and their url can be from someone logged in
+watch(
+  [loadingAuthenticatedUser, hideWhen],
+  () => {
+    if (loadingAuthenticatedUser.value || !hideWhen.value) return;
+    if (sort.value === LAST_PLAYED.sort) sort.value = "playtime";
+    after.value = undefined;
+    before.value = undefined;
+    range.value = {};
+    rangeReady.value = true;
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -276,7 +305,7 @@ watch(loadingAuthenticatedUser, (loading) => {
     <h1 class="card-header">{{ TITLES[kind] }}</h1>
     <div class="card-body">
       <div class="row g-2 mb-3">
-        <div class="col-md">
+        <div v-if="!loadingAuthenticatedUser && !hideWhen" class="col-md">
           <DateRangerPicker
             class="mb-n2"
             :toggleable="true"
@@ -400,7 +429,10 @@ watch(loadingAuthenticatedUser, (loading) => {
               <td class="text-end text-nowrap d-none d-lg-table-cell">
                 <CalendarBasic v-if="row.first" :date="row.first" />
               </td>
-              <td class="text-end text-nowrap d-none d-md-table-cell">
+              <td
+                v-if="!hideWhen"
+                class="text-end text-nowrap d-none d-md-table-cell"
+              >
                 <CalendarBasic v-if="row.last" :date="row.last" />
               </td>
             </tr>

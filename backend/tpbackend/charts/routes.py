@@ -1,5 +1,5 @@
 from tpbackend.api.auth import OptionalUser
-from tpbackend.user.utils import check_user_filter
+from tpbackend.user.utils import check_user_filter, require_login
 import datetime
 from typing import cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -38,13 +38,19 @@ def get_playtime_by_day(
     after=query_ts("after"),
     tz: str = Query(
         default="UTC",
-        description="Time zone the days are in, like Europe/Stockholm",
+        description="Time zone the days are in, like Europe/Stockholm. Always UTC for "
+        "a user when logged out",
     ),
 ) -> PlaytimeChart:
     try:
         zone = ZoneInfo(tz)
     except (ZoneInfoNotFoundError, ValueError):
         return bad_request(f"Unknown time zone: {tz}")
+    if user and (game or platform or before or after):
+        require_login(viewer)
+    if user and not viewer:
+        # comparing time zones would give away the time of day they played
+        zone = ZoneInfo("UTC")
     before = validateTS(before)
     after = validateTS(after)
 

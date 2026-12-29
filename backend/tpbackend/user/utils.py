@@ -1,10 +1,19 @@
-from tpbackend.api.responses import not_found
+from tpbackend.api.responses import not_found, unauthorized
 from tpbackend.globals import timeplayed_url
 from tpbackend.storage import User
 
 
 def user_url(user_id) -> str:
     return f"{timeplayed_url()}/user/{user_id}"
+
+
+def require_login(viewer: User | None):
+    """
+    For anything that says who played what, or when. Logged out, a user only has a name,
+    all time totals and playtime per day
+    """
+    if viewer is None:
+        unauthorized("Log in to see this")
 
 
 def check_user_filter(user_ids: list[int] | int | str | None, viewer: User | None):

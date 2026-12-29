@@ -8,6 +8,7 @@ defineProps<{
   /** only this user's playtime, without the Users column */
   user?: User;
 }>();
+defineEmits<{ loaded: [rows: number] }>();
 </script>
 
 <template>
@@ -27,6 +28,7 @@ defineProps<{
           <ChildGamesRows
             :parent="game"
             :depth="0"
+            @loaded="(rows) => $emit('loaded', rows)"
             :filters="user ? { user: user.id } : undefined"
           />
         </tbody>

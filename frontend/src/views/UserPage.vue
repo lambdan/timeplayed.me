@@ -13,9 +13,12 @@ import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
 import { themeColor } from "../pageTheme";
 import { usePageColors } from "../composables/usePageColors";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
 const route = useRoute();
 const setTitle = usePageTitle();
+// visitors only get the totals and the heatmap, not what they played
+const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const user = ref<UserWithStats>();
 // also private users, to everyone but themselves
 const notFound = ref(false);
@@ -49,7 +52,7 @@ onMounted(async () => {
 
 <template>
   <p v-if="notFound" class="text-center">User not found</p>
-  <div v-else-if="!user" class="text-center">
+  <div v-else-if="!user || loadingAuthenticatedUser" class="text-center">
     <div class="spinner-border" role="status"></div>
   </div>
 
@@ -64,10 +67,10 @@ onMounted(async () => {
       </div>
 
       <!-- recent activity, and what they played the most next to it -->
-      <div class="col-lg-8">
+      <div v-if="authenticatedUser" class="col-lg-8">
         <RecentActivityCard :user="user" :limit="12" />
       </div>
-      <div class="col-lg-4">
+      <div v-if="authenticatedUser" class="col-lg-4">
         <!-- one card, the picker applies to everything in it -->
         <div class="card">
           <h2 class="card-header">Top lists</h2>
@@ -100,7 +103,7 @@ onMounted(async () => {
           </div>
         </div>
       </div>
-      <div class="col-12">
+      <div v-if="authenticatedUser" class="col-12">
         <PlaytimeCharts :user="user" />
       </div>
     </div>

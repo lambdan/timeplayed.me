@@ -90,29 +90,32 @@ class TestOutsiders:
         safe_id = world["safe"].get_id()
         for params in (
             {"include_children": True},
-            {"user": world["alice"].get_id()},
             {"platform": world["platform"].get_id()},
         ):
             assert ids(outsider.get("/games-stats", params=params)) == [safe_id]
+        params = {"user": world["alice"].get_id()}
+        r = world["carol_client"].get("/games-stats", params=params)
+        assert ids(r) == [safe_id]
 
-    def test_activities(self, outsider, world):
+    def test_activities(self, world):
+        client = world["carol_client"]
         safe_id = world["safe_activity"].get_id()
         nsfw_ids = [world["alice_activity"].get_id(), world["bob_activity"].get_id()]
-        assert ids(outsider.get("/activities")) == [safe_id]
+        assert ids(client.get("/activities")) == [safe_id]
         params = {"user": world["alice"].get_id()}
-        assert ids(outsider.get("/activities", params=params)) == [safe_id]
+        assert ids(client.get("/activities", params=params)) == [safe_id]
         params["include_hidden"] = True
-        assert ids(outsider.get("/activities", params=params)) == [safe_id]
+        assert ids(client.get("/activities", params=params)) == [safe_id]
         params = {"game": world["nsfw"].get_id()}
-        assert ids(outsider.get("/activities", params=params)) == []
+        assert ids(client.get("/activities", params=params)) == []
         for which in ("newest", "oldest"):
-            r = outsider.get(f"/activity/{which}")
+            r = client.get(f"/activity/{which}")
             assert r.json()["id"] == safe_id
-            r = outsider.get(f"/activity/{which}", params=params)
+            r = client.get(f"/activity/{which}", params=params)
             assert r.status_code == 404
         for id in nsfw_ids:
-            assert outsider.get(f"/activity/{id}").status_code == 404
-            assert ids(outsider.get(f"/activities/{id}")) == []
+            assert client.get(f"/activity/{id}").status_code == 404
+            assert ids(client.get(f"/activities/{id}")) == []
 
     def test_totals(self, outsider, world):
         for params in ({}, {"users": str(world["alice"].get_id())}):
@@ -140,10 +143,12 @@ class TestOutsiders:
             }
             assert seconds[alice_id] == SAFE_SECONDS
             assert seconds[bob_id] == 0
-        # who played it
+
+    def test_who_played_it(self, world):
+        client = world["carol_client"]
         params = {"game": world["nsfw"].get_id()}
-        assert ids(outsider.get("/users-stats", params=params)) == []
-        r = outsider.get(f"/user-stats/{bob_id}", params=params)
+        assert ids(client.get("/users-stats", params=params)) == []
+        r = client.get(f"/user-stats/{world['bob'].get_id()}", params=params)
         assert r.status_code == 404
 
     def test_platforms(self, outsider, world):

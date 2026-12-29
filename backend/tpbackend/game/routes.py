@@ -1,5 +1,5 @@
 from tpbackend.storage import User
-from tpbackend.user.utils import check_user_filter
+from tpbackend.user.utils import check_user_filter, require_login
 from fastapi.responses import RedirectResponse
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.game.models import API_GameWithStats
@@ -59,6 +59,8 @@ def __get_games_stats(
 ) -> list[API_GameWithStats]:
     before, after = validateTS(before), validateTS(after)
 
+    if user_id:
+        require_login(viewer)
     # 404 for private users, but to themselves. Then their activity is what's asked for
     check_user_filter(user_id, viewer)
     base = GameStatsQuery.base

@@ -12,6 +12,7 @@ import {
 import type { User } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import DiscordAvatar from "../components/DiscordAvatar.vue";
+import LoginPrompt from "../components/Misc/LoginPrompt.vue";
 import LoadingBar from "../components/LoadingBar.vue";
 import RecapStatTile from "../components/Recap/RecapStatTile.vue";
 import RecapTopGames from "../components/Recap/RecapTopGames.vue";
@@ -31,11 +32,13 @@ const setTitle = usePageTitle();
 const year = parseInt(route.params.year as string);
 const userId = parseInt(route.params.id as string);
 
-// released recaps are for everyone, admins can see them before that
+// released recaps are for everyone logged in, admins can see them before that
 const released = ref<boolean>();
 const available = ref<boolean>();
 const releasedRecaps = useRecaps();
-const { waitForAuthenticatedUser, isAdmin } = useAuthenticatedUser();
+const { authenticatedUser, waitForAuthenticatedUser, isAdmin } =
+  useAuthenticatedUser();
+const needsLogin = ref(false);
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const progress = ref(0);
@@ -60,10 +63,14 @@ const oldestGame = computed(() =>
 
 onMounted(async () => {
   setTitle(`${year} Recap`);
+  await waitForAuthenticatedUser();
+  if (!authenticatedUser.value) {
+    needsLogin.value = true;
+    return;
+  }
   try {
     const recaps = await releasedRecaps.load();
     released.value = recaps.some((r) => r.year === year);
-    await waitForAuthenticatedUser();
     available.value = released.value || isAdmin.value;
     if (!available.value) return;
     const [u, r] = await Promise.all([
@@ -83,7 +90,8 @@ onMounted(async () => {
 <template>
   <!-- container-xl, the global css breaks .container on small screens -->
   <div class="container-xl px-0 mt-4 mb-5">
-    <p v-if="available === false" class="text-center my-5">
+    <LoginPrompt v-if="needsLogin" />
+    <p v-else-if="available === false" class="text-center my-5">
       Recap not available
     </p>
     <p v-else-if="failed" class="text-center my-5">Couldn't load the recap</p>

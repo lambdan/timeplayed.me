@@ -133,6 +133,15 @@ def make_user():
 
 
 @pytest.fixture
+def viewer(make_user) -> Api:
+    """
+    API client of a user who hasn't played anything
+    """
+    _, client = make_user(name="viewer")
+    return client
+
+
+@pytest.fixture
 def make_game():
     def _make(name: str = "Test Game", **kwargs) -> Game:
         kwargs.setdefault("approved", True)

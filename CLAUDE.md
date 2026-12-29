@@ -102,6 +102,15 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
     - `commands`: the remaining Discord commands
     - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity needs no permission
     - `discord_tracking`: whether the user's Discord playtime is tracked
+- Logged out, the site never says who played what, or when. Every new page and API route has to follow it. Existing clients without a token get a 401 (`require_login` in `user/utils.py`, or `AuthenticatedUser` on the route)
+    - Never when logged out: any activity (`/activities`, `/activity/*`), a user combined with a game, platform or `before`/`after` on any route (also the lists: `/games-stats?user=`, `/users-stats?game=`), a user's `last_activity`, recaps
+    - Public: a user's name, all time totals and playtime per day (the heatmap, a deliberate choice). Per day is always in UTC for a user, since comparing time zones gives away the time of day
+    - Pages, logged out:
+        - User page: name and stats, heatmap
+        - Game page: name and stats, heatmap, breakdown, top platforms (all time), graphs
+        - Platform page: name and stats, heatmap, breakdown, top games (all time), graphs
+        - User list, Players on Browse: names and all time playtime
+        - Activity pages and recaps: `LoginPrompt.vue`
 - Privacy settings are user permissions too, set in settings, all off by default. None of them affect recording (activity, history, Discord history) or the admin routes, which show everything:
     - `anonymous` / `force_anonymous` (set by admins, the user can't turn it off): "User <id>", Discord default avatar, no `discord_id` in the public API
     - `private`: left out of everything public (lists, totals, user counts, charts, game/platform stats, now playing, sitemap), even for themselves. Routes filtered to one user (`/user/{id}`, `?user=`) allow only that user and 404 for others (`check_user_filter` in `user/utils.py`, `visible_activity()` in `activity/visibility.py`). New public routes need the same filtering

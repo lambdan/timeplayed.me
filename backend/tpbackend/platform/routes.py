@@ -1,6 +1,6 @@
 from tpbackend.api.auth import OptionalUser
 from tpbackend.storage import User
-from tpbackend.user.utils import check_user_filter
+from tpbackend.user.utils import check_user_filter, require_login
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.platform.models import API_PlatformWithStats, API_Platform
 from tpbackend.platform.query import PlatformStatsQuery, PlatformQuery
@@ -44,6 +44,8 @@ def __get_platforms_stats(
 ) -> list[API_PlatformWithStats]:
     before, after = validateTS(before), validateTS(after)
 
+    if user_id:
+        require_login(viewer)
     # 404 for private users, but to themselves. Then their activity is what's asked for
     check_user_filter(user_id, viewer)
     base = PlatformStatsQuery.base

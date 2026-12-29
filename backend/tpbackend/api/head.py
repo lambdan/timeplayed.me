@@ -91,7 +91,7 @@ def game_head(game_id: int) -> str:
     description = (
         f"{name}: {format_playtime(int(game.total_seconds))} played by "
         f"{plural(game.user_count, 'player')}. "
-        "Top players, recent sessions and playtime history."
+        "Top platforms and playtime history."
     )
     return head_tags(f"{name} playtime", description, game_url(game_id))
 
@@ -110,7 +110,7 @@ def user_head(user_id: int) -> str:
     description = (
         f"{name}: {format_playtime(stats.seconds)} played across "
         f"{plural(stats.game_count, 'game')}. "
-        "Top games, platforms and recent activity."
+        "Playtime history."
     )
     return head_tags(f"{name} playtime", description, user_url(user_id))
 
@@ -130,7 +130,7 @@ def platform_head(platform_id: int) -> str:
         f"{name}: {format_playtime(stats.seconds)} played across "
         f"{plural(stats.game_count, 'game')} by "
         f"{plural(stats.user_count, 'player')}. "
-        "Top games, top players and recent activity."
+        "Top games and playtime history."
     )
     return head_tags(f"{name} playtime", description, platform_url(platform_id))
 

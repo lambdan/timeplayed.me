@@ -194,7 +194,8 @@
     </p>
     <p id="api-token">
       To authenticate you need a token. You can get one by sending
-      <code>!token</code> to the bot in a DM.
+      <code>!token</code> to the bot in a DM. Without one you can't get
+      activity, a user's games and platforms, or who played a game.
     </p>
     <p>To get started, here are some example scripts for Linux:</p>
     <ul>

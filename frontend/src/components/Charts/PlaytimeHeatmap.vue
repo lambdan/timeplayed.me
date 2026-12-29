@@ -11,6 +11,7 @@ import { toDays, type DaySeconds } from "../../utils.stats";
 import type { Activity, Game, Platform, User } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 import ActivityRow from "../ActivityRow.vue";
+import { useAuthenticatedUser } from "../../composables/useAuthenticatedUser";
 
 // playtime per day for the last 12 months, one column per week, like the recap calendar
 const props = defineProps<{
@@ -22,6 +23,9 @@ const props = defineProps<{
   /** with platform: also its child platforms */
   includeChildPlatforms?: boolean;
 }>();
+
+// visitors can't see the activities of a day. pages wait for the logged in user
+const { authenticatedUser } = useAuthenticatedUser();
 
 const filter = computed(() => ({
   game: props.game?.id,
@@ -83,10 +87,12 @@ watch(
   async () => {
     const request = ++latest;
     loading.value = true;
-    // the by day chart filters on when an activity ended, so start a day early
+    // visitors can only get all of a user's days, not a range
+    const allDays = props.user && !authenticatedUser.value;
     const byDay = await TimeplayedAPI.getChartsPlaytimeByDay({
       ...filter.value,
-      after: start.getTime() - DAY_MS,
+      // filters on when an activity ended, so start a day early
+      after: allDays ? undefined : start.getTime() - DAY_MS,
     });
     if (request !== latest) return; // changed again meanwhile
     days.value = toDays(byDay);
@@ -122,6 +128,10 @@ const daysPlayed = computed(
 const hovered = ref<string>();
 const selected = ref<string>();
 const dayActivities = ref<Activity[]>();
+
+function canSelect(day: string | undefined): day is string {
+  return !!authenticatedUser.value && !!day && !!seconds.value.get(day);
+}
 
 /** the activities played on the day, with how much of each was on that day */
 async function select(day: string) {
@@ -216,9 +226,9 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
                   'border border-2 border-primary': day && selected === day,
                 }"
                 :style="{ background: color(day) }"
-                :role="day && seconds.get(day) ? 'button' : undefined"
+                :role="canSelect(day) ? 'button' : undefined"
                 @mouseenter="hovered = day"
-                @click="day && seconds.get(day) && select(day)"
+                @click="canSelect(day) && select(day)"
               ></div>
             </div>
           </div>
@@ -234,7 +244,10 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
             <template v-else>
               <b class="text-body">{{ formatDuration(total) }}</b> on
               <b class="text-body">{{ daysPlayed }}</b> days in the last 12
-              months · click a day to see its activities
+              months
+              <template v-if="authenticatedUser">
+                · click a day to see its activities
+              </template>
             </template>
           </div>
         </div>

@@ -78,16 +78,16 @@ class TestSingleGame:
         )
         assert r.json()["stats"]["seconds"] == (4 + 8) * HOUR
 
-    def test_filters_apply_to_children(self, api, family):
+    def test_filters_apply_to_children(self, viewer, family):
         gta_id = family["gta"].get_id()
-        r = api.get(
+        r = viewer.get(
             f"/game-stats/{gta_id}",
             params={"include_children": True, "user": family["alice"].get_id()},
         )
         assert r.json()["stats"]["seconds"] == (1 + 4 + 8) * HOUR
 
         after = int(datetime.datetime(2026, 1, 1, tzinfo=UTC).timestamp() * 1000)
-        r = api.get(
+        r = viewer.get(
             f"/game-stats/{gta_id}", params={"include_children": True, "after": after}
         )
         assert r.json()["stats"]["seconds"] == 8 * HOUR
@@ -129,13 +129,13 @@ class TestGameFilter:
     def params(self, family, include_children):
         return {"game": family["gta"].get_id(), "include_children": include_children}
 
-    def test_users_stats(self, api, family):
-        r = api.get("/users-stats", params=self.params(family, False))
+    def test_users_stats(self, viewer, family):
+        r = viewer.get("/users-stats", params=self.params(family, False))
         assert {u["name"]: u["stats"]["seconds"] for u in r.json()} == {
             "alice": 1 * HOUR
         }
 
-        r = api.get("/users-stats", params=self.params(family, True))
+        r = viewer.get("/users-stats", params=self.params(family, True))
         assert {u["name"]: u["stats"]["seconds"] for u in r.json()} == {
             "alice": (1 + 4 + 8) * HOUR,
             "bob": 2 * HOUR,
@@ -145,16 +145,16 @@ class TestGameFilter:
         r = api.get("/platforms-stats", params=self.params(family, True))
         assert [p["stats"]["seconds"] for p in r.json()] == [15 * HOUR]
 
-    def test_activities(self, api, family):
-        r = api.get("/activities", params=self.params(family, False))
+    def test_activities(self, viewer, family):
+        r = viewer.get("/activities", params=self.params(family, False))
         assert len(r.json()) == 1
 
-        r = api.get("/activities", params=self.params(family, True))
+        r = viewer.get("/activities", params=self.params(family, True))
         # hidden STRP EU activity not included
         assert len(r.json()) == 4
 
-    def test_newest_activity(self, api, family):
-        r = api.get("/activity/newest", params=self.params(family, True))
+    def test_newest_activity(self, viewer, family):
+        r = viewer.get("/activity/newest", params=self.params(family, True))
         assert r.json()["game_id"] == family["strp"].get_id()
 
     def test_chart(self, api, family):

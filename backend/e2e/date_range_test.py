@@ -51,26 +51,26 @@ def test_game_stats_only_count_the_part_in_range(api, played):
     assert r.json()["stats"]["activity_count"] == 3
 
 
-def test_games_list_in_range(api, played):
-    r = api.get("/games-stats", params={**DAY, "user": played["user"]})
+def test_games_list_in_range(viewer, played):
+    r = viewer.get("/games-stats", params={**DAY, "user": played["user"]})
     assert r.status_code == 200, r.text
     assert [g["stats"]["seconds"] for g in r.json()] == [4 * HOUR]
 
 
-def test_users_list_in_range(api, played):
-    r = api.get("/users-stats", params={**DAY, "game": played["game"]})
+def test_users_list_in_range(viewer, played):
+    r = viewer.get("/users-stats", params={**DAY, "game": played["game"]})
     assert r.status_code == 200, r.text
     assert [u["stats"]["seconds"] for u in r.json()] == [4 * HOUR]
 
 
-def test_platforms_list_in_range(api, played):
-    r = api.get("/platforms-stats", params={**DAY, "user": played["user"]})
+def test_platforms_list_in_range(viewer, played):
+    r = viewer.get("/platforms-stats", params={**DAY, "user": played["user"]})
     assert r.status_code == 200, r.text
     assert [p["stats"]["seconds"] for p in r.json()] == [4 * HOUR]
 
 
-def test_total_in_range(api, played):
-    r = api.get("/total", params={**DAY, "users": played["user"]})
+def test_total_in_range(viewer, played):
+    r = viewer.get("/total", params={**DAY, "users": played["user"]})
     assert r.status_code == 200, r.text
     assert r.json()["seconds"] == 4 * HOUR
     assert r.json()["activity_count"] == 3
@@ -81,7 +81,7 @@ def test_without_range_everything_counts(api, played):
     assert r.json()["stats"]["seconds"] == 9 * HOUR
 
 
-def test_sort_by_playtime_in_range(api, played, make_game):
+def test_sort_by_playtime_in_range(viewer, played, make_game):
     """a game with more playtime overall, but less on the day, sorts after"""
     other = make_game("Other Range Game")
     Activity.create(
@@ -91,7 +91,7 @@ def test_sort_by_playtime_in_range(api, played, make_game):
         seconds=10 * HOUR,
         timestamp=DAY_START + datetime.timedelta(hours=2),  # 2 h on the day
     )
-    r = api.get(
+    r = viewer.get(
         "/games-stats",
         params={**DAY, "user": played["user"], "sort": "playtime", "order": "desc"},
     )
@@ -99,9 +99,9 @@ def test_sort_by_playtime_in_range(api, played, make_game):
     assert [g["stats"]["seconds"] for g in r.json()] == [4 * HOUR, 2 * HOUR]
 
 
-def test_by_day_in_a_time_zone(api, played):
+def test_by_day_in_a_time_zone(viewer, played):
     """Mar 1 22:00 UTC is 23:00 in Stockholm, Mar 2 23:00 UTC is Mar 3 00:00 there"""
-    r = api.get(
+    r = viewer.get(
         "/charts/playtime/by_day",
         params={"user": played["user"], "tz": "Europe/Stockholm"},
     )

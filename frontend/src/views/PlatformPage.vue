@@ -21,7 +21,8 @@ import { useOnlyMe } from "../composables/useOnlyMe";
 
 const route = useRoute();
 const setTitle = usePageTitle();
-const { loadingAuthenticatedUser } = useAuthenticatedUser();
+// visitors don't see who played, so no activity and top players for them
+const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 // the navbar toggle: the activity, heatmap, charts and top lists can be only the user's own
 const { me } = useOnlyMe();
 const platform = ref<PlatformWithStats>();
@@ -68,6 +69,8 @@ const counts = computed(() => {
 // date range for the top lists next to recent activity, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
+// the breakdown is only shown when there's something to compare
+const breakdownRows = ref(0);
 // lists wait for the pickers first range
 const topReady = ref(false);
 // the platform's colors, the default ones if it has none (never the site's)
@@ -142,12 +145,17 @@ onMounted(async () => {
         />
       </div>
 
-      <div v-if="withChildren" class="col-12">
-        <ChildPlatformsCard :key="me?.id" :platform="platform" :user="me" />
+      <div v-if="withChildren" v-show="breakdownRows > 1" class="col-12">
+        <ChildPlatformsCard
+          :key="me?.id"
+          :platform="platform"
+          :user="me"
+          @loaded="(rows) => (breakdownRows = rows)"
+        />
       </div>
 
       <!-- recent activity, and what's played the most on it next to it -->
-      <div class="col-lg-8">
+      <div v-if="authenticatedUser" class="col-lg-8">
         <RecentActivityCard
           :key="me?.id"
           :user="me"
@@ -156,12 +164,14 @@ onMounted(async () => {
           :limit="20"
         />
       </div>
-      <div class="col-lg-4">
+      <div :class="authenticatedUser ? 'col-lg-4' : 'col-12'">
         <!-- one card, the picker applies to everything in it -->
         <div class="card">
           <h2 class="card-header">Top lists</h2>
           <div class="card-body d-flex flex-column gap-4">
+            <!-- visitors only get all time -->
             <DateRangerPicker
+              v-if="authenticatedUser"
               storageKey="top"
               :relativeMillis="-1"
               @updated:both="
@@ -172,7 +182,7 @@ onMounted(async () => {
                 }
               "
             />
-            <template v-if="topReady">
+            <template v-if="topReady || !authenticatedUser">
               <TopGamesList
                 :user="me"
                 :platform="platform"
@@ -182,7 +192,7 @@ onMounted(async () => {
                 :limit="10"
               />
               <TopPlayersCard
-                v-if="!me"
+                v-if="authenticatedUser && !me"
                 :platform="platform"
                 :includeChildPlatforms="withChildren"
                 :compact="true"

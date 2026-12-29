@@ -15,7 +15,7 @@ def platform_id(make_platform):
 
 
 class TestAddActivity:
-    def test_add_and_get(self, make_user, make_game, make_platform, api):
+    def test_add_and_get(self, make_user, make_game, make_platform, viewer):
         user, client = make_user()
         game = make_game()
         platform = make_platform()
@@ -36,8 +36,8 @@ class TestAddActivity:
         assert added["seconds"] == 3600
         assert added["ended"] - added["started"] == 3600 * 1000
 
-        # readable by anyone
-        r = api.get(f"/activity/{added['id']}")
+        # readable by anyone logged in
+        r = viewer.get(f"/activity/{added['id']}")
         assert r.status_code == 200
         assert r.json() == added
 
@@ -306,7 +306,7 @@ class TestAddActivity:
 
 
 class TestDeleteActivity:
-    def test_delete_own(self, make_user, make_game, api, platform_id):
+    def test_delete_own(self, make_user, make_game, viewer, platform_id):
         _, client = make_user()
         game = make_game()
         added = client.post(
@@ -316,7 +316,7 @@ class TestDeleteActivity:
 
         r = client.delete(f"/activity/{added['id']}")
         assert r.status_code == 200
-        assert api.get(f"/activity/{added['id']}").status_code == 404
+        assert viewer.get(f"/activity/{added['id']}").status_code == 404
 
     def test_cannot_delete_others(self, make_user, make_game, platform_id):
         _, alice = make_user(name="alice")

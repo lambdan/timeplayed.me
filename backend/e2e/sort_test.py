@@ -35,7 +35,7 @@ class TestSort:
         r = api.get("/games-stats", params={"sort": "playtime", "order": "asc"})
         assert ids(r) == [short.get_id(), long.get_id()]
 
-    def test_activities_by_timestamp(self, api, make_user, make_game, make_platform):
+    def test_activities_by_timestamp(self, viewer, make_user, make_game, make_platform):
         user, _ = make_user()
         pc = make_platform("pc")
         game = make_game()
@@ -51,7 +51,7 @@ class TestSort:
             user=user, game=game, platform=pc, seconds=60, timestamp=now
         )
 
-        r = api.get("/activities", params={"order": "desc"})
+        r = viewer.get("/activities", params={"order": "desc"})
         assert ids(r) == [newer.get_id(), older.get_id()]
-        r = api.get("/activities", params={"order": "asc"})
+        r = viewer.get("/activities", params={"order": "asc"})
         assert ids(r) == [older.get_id(), newer.get_id()]

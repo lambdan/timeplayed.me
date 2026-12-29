@@ -19,7 +19,7 @@ from tpbackend.api.params import (
     sorts,
 )
 from tpbackend.storage import Activity, User
-from tpbackend.user.utils import check_user_filter
+from tpbackend.user.utils import check_user_filter, require_login
 from tpbackend.activity.models import (
     API_Activity,
     API_DiscordPlaying,
@@ -46,7 +46,7 @@ router = APIRouter()
 
 def __get_newest_or_oldest(
     which: Literal["newest", "oldest"],
-    viewer: User | None,
+    viewer: User,
     user=None,
     game=None,
     platform=None,
@@ -78,9 +78,13 @@ def add_activity(user: ManualActivityUser, data: API_PostActivity) -> API_Activi
     return add_through_api(user=user, data=data)
 
 
-@router.get("/activity/newest", tags=["activities"], response_model=API_Activity)
+@router.get(
+    "/activity/newest",
+    tags=["activities", "authenticated"],
+    response_model=API_Activity,
+)
 def get_newest_activity(
-    viewer: OptionalUser,
+    viewer: AuthenticatedUser,
     user=query_id("user"),
     game=query_id("game"),
     include_children: bool = query_game_include_children(),
@@ -101,9 +105,13 @@ def get_newest_activity(
     return x
 
 
-@router.get("/activity/oldest", tags=["activities"], response_model=API_Activity)
+@router.get(
+    "/activity/oldest",
+    tags=["activities", "authenticated"],
+    response_model=API_Activity,
+)
 def get_oldest_activity(
-    viewer: OptionalUser,
+    viewer: AuthenticatedUser,
     user=query_id("user"),
     game=query_id("game"),
     include_children: bool = query_game_include_children(),
@@ -181,10 +189,10 @@ def abort_live_activity(user: ManualActivityUser):
 
 @router.get(
     "/activity/{id}",
-    tags=["activities"],
+    tags=["activities", "authenticated"],
     response_model=API_Activity,
 )
-def get_single_activity(viewer: OptionalUser, id: int) -> API_Activity:
+def get_single_activity(viewer: AuthenticatedUser, id: int) -> API_Activity:
     query = ActivityQuery.base_with_own_hidden(viewer)
     query = ActivityQuery.visible_to(query, viewer, one_user=True)
     query = ActivityQuery.id(query, id)
@@ -214,11 +222,11 @@ def patch_activity(
 
 @router.get(
     "/activities/{ids}",
-    tags=["activities"],
+    tags=["activities", "authenticated"],
     response_model=list[API_Activity],
 )
 def get_many_activities(
-    viewer: OptionalUser, ids=path_csv("activity ids")
+    viewer: AuthenticatedUser, ids=path_csv("activity ids")
 ) -> list[API_Activity]:
     aids = parse_csv(ids)  # haha
     if len(aids) > 100:
@@ -231,11 +239,11 @@ def get_many_activities(
 
 @router.get(
     "/activities",
-    tags=["activities"],
+    tags=["activities", "authenticated"],
     response_model=list[API_Activity],
 )
 def get_activities(
-    viewer: OptionalUser,
+    viewer: AuthenticatedUser,
     offset=offset(),
     limit=limit(),
     order: AscDescOrder = "desc",
@@ -259,7 +267,7 @@ def get_activities(
     # 404 for private users, but to themselves
     check_user_filter(user, viewer)
 
-    is_own = viewer is not None and user is not None and int(user) == viewer.get_id()
+    is_own = user is not None and int(user) == viewer.get_id()
     query = ActivityQuery.base(include_hidden=include_hidden and is_own)
     query = ActivityQuery.visible_to(query, viewer, one_user=user is not None)
     if user is not None:
@@ -286,6 +294,8 @@ def get_total(
     before=query_ts("before"),
     after=query_ts("after"),
 ) -> Total:
+    if users and (games or platforms or before or after):
+        require_login(viewer)
     before, after = validateTS(before), validateTS(after)
     query = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=bool(users))
     if users:
@@ -306,7 +316,8 @@ def get_total(
         lastq = query.select(fn.max(Activity.timestamp)).scalar()
         if firstq:
             first = dt_to_ts(firstq)
-        if lastq:
+        # logged out, when someone played last is a secret
+        if lastq and (viewer or not users):
             last = dt_to_ts(lastq)
     return Total(
         seconds=query.select(fn.SUM(seconds_in_range(after, before))).scalar() or 0,

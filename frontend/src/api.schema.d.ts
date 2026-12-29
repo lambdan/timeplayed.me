@@ -1233,7 +1233,7 @@ export interface components {
             first_activity: number | null;
             /**
              * Last Activity
-             * @description Timestamp of the last activity
+             * @description Timestamp of the last activity, null when logged out
              */
             last_activity: number | null;
             /**

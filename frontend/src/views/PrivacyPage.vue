@@ -45,7 +45,15 @@
     <ul>
       <li>Admins can see everything.</li>
       <li>
-        Your profile and playtime are public by default. You can change that in
+        Everyone can see your name, your total playtime and how much you played
+        each day, but not what you played.
+      </li>
+      <li>
+        Logged in users can also see what you played and when: your activity,
+        games, platforms and recaps.
+      </li>
+      <li>
+        You can hide your name, or everything, in
         <RouterLink to="/settings">Settings</RouterLink>.
       </li>
       <li>

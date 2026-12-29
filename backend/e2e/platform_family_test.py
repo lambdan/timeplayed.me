@@ -71,8 +71,8 @@ class TestSinglePlatform:
         assert stats["activity_count"] == 3
         assert stats["user_count"] == 2
 
-    def test_filters_apply_to_children(self, api, family):
-        r = api.get(
+    def test_filters_apply_to_children(self, viewer, family):
+        r = viewer.get(
             f"/platform-stats/{family['pc'].get_id()}",
             params={"include_child_platforms": True, "user": family["alice"].get_id()},
         )
@@ -115,21 +115,21 @@ class TestPlatformFilter:
         r = api.get("/games-stats", params=self.params(family, True))
         assert [g["stats"]["seconds"] for g in r.json()] == [7 * HOUR]
 
-    def test_users_stats(self, api, family):
-        r = api.get("/users-stats", params=self.params(family, True))
+    def test_users_stats(self, viewer, family):
+        r = viewer.get("/users-stats", params=self.params(family, True))
         assert {u["name"]: u["stats"]["seconds"] for u in r.json()} == {
             "alice": 5 * HOUR,
             "bob": 2 * HOUR,
         }
 
-    def test_activities(self, api, family):
-        r = api.get("/activities", params=self.params(family, False))
+    def test_activities(self, viewer, family):
+        r = viewer.get("/activities", params=self.params(family, False))
         assert len(r.json()) == 1
-        r = api.get("/activities", params=self.params(family, True))
+        r = viewer.get("/activities", params=self.params(family, True))
         assert len(r.json()) == 3
 
-    def test_newest_activity(self, api, family):
-        r = api.get("/activity/newest", params=self.params(family, True))
+    def test_newest_activity(self, viewer, family):
+        r = viewer.get("/activity/newest", params=self.params(family, True))
         assert r.json()["platform_id"] == family["deck"].get_id()
 
     def test_chart(self, api, family):

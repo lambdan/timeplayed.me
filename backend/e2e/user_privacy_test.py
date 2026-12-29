@@ -6,7 +6,7 @@ from tpbackend.discord import controller
 from tpbackend.discord.bot import default_avatar_url
 from tpbackend.operations import add_session
 from tpbackend.permissions import DEFAULT_PERMISSIONS, Permission
-from tpbackend.storage import LiveActivity, User
+from tpbackend.storage import Activity, LiveActivity, User
 from tpbackend.utils2 import now
 
 
@@ -191,7 +191,7 @@ class TestPrivate:
         """a public and a private user who played the same game"""
         game = make_game()
         platform = make_platform()
-        public, _ = make_user(name="public")
+        public, public_client = make_user(name="public")
         private, client = make_user(
             name="secret",
             display_name="Secret",
@@ -205,6 +205,7 @@ class TestPrivate:
             public=public,
             private=private,
             client=client,
+            public_client=public_client,
             public_activity=public_activity,
             private_activity=private_activity,
         )
@@ -212,8 +213,10 @@ class TestPrivate:
     def test_own_page(self, api, world):
         uid = world["private"].get_id()
         client = world["client"]
+        other = world["public_client"]
         for path in (f"/user/{uid}", f"/user-stats/{uid}"):
             assert api.get(path).status_code == 404, path
+            assert other.get(path).status_code == 404, path
             r = client.get(path)
             assert r.status_code == 200, path
             assert r.json()["name"] == "secret"
@@ -230,7 +233,8 @@ class TestPrivate:
             ("/total", {"users": str(uid)}),
         ]
         for path, params in paths:
-            assert api.get(path, params=params).status_code == 404, path
+            assert api.get(path, params=params).status_code in (401, 404), path
+            assert other.get(path, params=params).status_code == 404, path
             r = client.get(path, params=params)
             assert r.status_code == 200, path
         r = client.get("/games-stats", params={"user": uid})
@@ -270,11 +274,12 @@ class TestPrivate:
 
     def test_left_out_of_lists(self, api, world):
         public_id = world["public"].get_id()
-        for client in (api, world["client"]):
+        for client in (api, world["client"], world["public_client"]):
             r = client.get("/users", params={"limit": 100})
             assert [u["id"] for u in r.json()] == [public_id]
             r = client.get("/users-stats")
             assert [u["id"] for u in r.json()] == [public_id]
+        for client in (world["client"], world["public_client"]):
             r = client.get("/users-stats", params={"game": world["game"].get_id()})
             assert [u["id"] for u in r.json()] == [public_id]
             r = client.get("/activities")
@@ -282,11 +287,12 @@ class TestPrivate:
             r = client.get("/activity/newest")
             assert r.json()["id"] == world["public_activity"].get_id()
 
-    def test_their_activity(self, api, world):
+    def test_their_activity(self, world):
         aid = world["private_activity"].get_id()
-        assert api.get(f"/activity/{aid}").status_code == 404
+        other = world["public_client"]
+        assert other.get(f"/activity/{aid}").status_code == 404
         assert world["client"].get(f"/activity/{aid}").status_code == 200
-        assert api.get(f"/activities/{aid}").json() == []
+        assert other.get(f"/activities/{aid}").json() == []
         assert len(world["client"].get(f"/activities/{aid}").json()) == 1
 
     def test_not_found_by_id_or_search(self, api, world):
@@ -312,3 +318,132 @@ class TestPrivate:
         r = api.get("/sitemap.xml")
         assert f"/user/{world['private'].get_id()}<" not in r.text
         assert f"/user/{world['public'].get_id()}<" in r.text
+
+
+class TestLoggedOut:
+    """logged out, the site never says who played what, or when"""
+
+    @pytest.fixture
+    def world(self, make_user, make_game, make_platform):
+        alice, client = make_user(name="alice")
+        game = make_game()
+        platform = make_platform()
+        # 23:00 - 01:00 UTC, all on Mar 2 in Stockholm
+        activity = Activity.create(
+            user=alice,
+            game=game,
+            platform=platform,
+            seconds=2 * 3600,
+            timestamp=datetime.datetime(2026, 3, 2, 1, tzinfo=datetime.timezone.utc),
+        )
+        return dict(
+            user=alice.get_id(),
+            game=game.get_id(),
+            platform=platform.get_id(),
+            activity=activity.get_id(),
+            client=client,
+        )
+
+    @pytest.mark.parametrize(
+        "path, params",
+        [
+            ("/activities", {}),
+            ("/activities", {"user": "{user}"}),
+            ("/activities", {"game": "{game}"}),
+            ("/activities/{activity}", {}),
+            ("/activity/{activity}", {}),
+            ("/activity/newest", {}),
+            ("/activity/oldest", {"user": "{user}"}),
+            # what a user played
+            ("/games-stats", {"user": "{user}"}),
+            ("/games-stats/{game}", {"user": "{user}"}),
+            ("/game-stats/{game}", {"user": "{user}"}),
+            ("/platforms-stats", {"user": "{user}"}),
+            ("/platforms-stats/{platform}", {"user": "{user}"}),
+            ("/platform-stats/{platform}", {"user": "{user}"}),
+            # who played it
+            ("/users-stats", {"game": "{game}"}),
+            ("/users-stats", {"platform": "{platform}"}),
+            ("/users-stats/{user}", {"game": "{game}"}),
+            ("/users-stats/{user}", {"platform": "{platform}"}),
+            ("/user-stats/{user}", {"game": "{game}"}),
+            ("/user-stats/{user}", {"platform": "{platform}"}),
+            ("/total", {"users": "{user}", "games": "{game}"}),
+            ("/total", {"users": "{user}", "platforms": "{platform}"}),
+            ("/charts/playtime/by_day", {"user": "{user}", "game": "{game}"}),
+            ("/charts/playtime/by_day", {"user": "{user}", "platform": "{platform}"}),
+            # when they played
+            ("/users-stats", {"after": "1"}),
+            ("/users-stats", {"before": "1900000000000"}),
+            ("/users-stats", {"sort": "last_activity"}),
+            ("/users-stats/{user}", {"after": "1"}),
+            ("/users-stats/{user}", {"sort": "last_activity"}),
+            ("/user-stats/{user}", {"after": "1"}),
+            ("/total", {"users": "{user}", "after": "1"}),
+            ("/total", {"users": "{user}", "before": "1900000000000"}),
+            ("/charts/playtime/by_day", {"user": "{user}", "after": "1"}),
+        ],
+    )
+    def test_needs_login(self, api, world, path, params):
+        path = path.format(**world)
+        params = {name: value.format(**world) for name, value in params.items()}
+        assert api.get(path, params=params).status_code == 401
+        bad_token = {"Authorization": "Bearer nope"}
+        assert api.get(path, params=params, headers=bad_token).status_code == 401
+        r = world["client"].get(path, params=params)
+        assert r.status_code == 200, r.text
+
+    @pytest.mark.parametrize(
+        "path, params",
+        [
+            ("/user/{user}", {}),
+            ("/user-stats/{user}", {}),
+            ("/users", {}),
+            ("/users-stats", {"search": "alice"}),
+            ("/total", {"users": "{user}"}),
+            ("/total", {"games": "{game}", "after": "1"}),
+            ("/charts/playtime/by_day", {"user": "{user}"}),
+            ("/charts/playtime/by_day", {"game": "{game}", "after": "1"}),
+            ("/games-stats", {"platform": "{platform}", "after": "1"}),
+            ("/platforms-stats", {"game": "{game}", "after": "1"}),
+        ],
+    )
+    def test_still_public(self, api, world, path, params):
+        path = path.format(**world)
+        params = {name: value.format(**world) for name, value in params.items()}
+        r = api.get(path, params=params)
+        assert r.status_code == 200, r.text
+
+    def test_no_last_activity_on_users(self, api, world):
+        user_id = world["user"]
+
+        def last_activities(client):
+            users = [
+                client.get(f"/user-stats/{user_id}").json(),
+                *client.get(f"/users-stats/{user_id}").json(),
+                *client.get("/users-stats").json(),
+            ]
+            total = client.get("/total", params={"users": user_id}).json()
+            return [
+                *(u["stats"]["last_activity"] for u in users),
+                total["last_activity"],
+            ]
+
+        assert last_activities(api) == [None] * 4
+        assert None not in last_activities(world["client"])
+        # fine for everyone together, and for games
+        assert api.get("/total").json()["last_activity"]
+        game = api.get(f"/game-stats/{world['game']}").json()
+        assert game["stats"]["last_activity"]
+
+    def test_heatmap_ignores_the_time_zone(self, api, world):
+        def days(client, **params):
+            params["tz"] = "Europe/Stockholm"
+            r = client.get("/charts/playtime/by_day", params=params)
+            assert r.status_code == 200, r.text
+            return r.json()["labels"]
+
+        assert days(api, user=world["user"]) == ["2026-03-01", "2026-03-02"]
+        assert days(world["client"], user=world["user"]) == ["2026-03-02"]
+        # not about one user
+        assert days(api, game=world["game"]) == ["2026-03-02"]

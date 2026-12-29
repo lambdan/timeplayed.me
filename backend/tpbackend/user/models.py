@@ -13,6 +13,9 @@ PCPlatform = Literal["pc", "win", "mac", "linux"]
 class UserTotals(BaseTotals):
     game_count: int = Field(description="Total number of unique games")
     platform_count: int = Field(description="Total number of unique platforms")
+    last_activity: int | None = Field(
+        description="Timestamp of the last activity, null when logged out"
+    )
 
 
 class API_User(BaseModel):
@@ -98,7 +101,10 @@ class API_UserWithStats(API_User):
     stats: UserTotals
 
     @classmethod
-    def from_user(cls, user):
+    def from_user(cls, user, viewer: User | None = None):
+        last_activity = None
+        if viewer and user.last_activity:
+            last_activity = dt_to_ts(user.last_activity)
         return cls(
             **API_User.from_user(user).model_dump(),
             stats=UserTotals(
@@ -106,9 +112,7 @@ class API_UserWithStats(API_User):
                 activity_count=user.activity_count,
                 game_count=user.game_count,
                 platform_count=user.platform_count,
-                last_activity=(
-                    dt_to_ts(user.last_activity) if user.last_activity else None
-                ),
+                last_activity=last_activity,
                 first_activity=(
                     dt_to_ts(user.first_activity) if user.first_activity else None
                 ),

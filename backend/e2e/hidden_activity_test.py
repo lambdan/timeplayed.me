@@ -33,15 +33,14 @@ class TestHiddenActivity:
         assert r.status_code == 200
         assert r.json()["hidden"] is True
 
-    def test_only_its_user_sees_it(self, api):
+    def test_only_its_user_sees_it(self):
         for id in (self.wrong, self.overlay_activity):
             r = self.alice_client.get(f"/activity/{id}")
             assert r.status_code == 200
             assert r.json()["hidden"] is True
             assert self.bob_client.get(f"/activity/{id}").status_code == 404
-            assert api.get(f"/activity/{id}").status_code == 404
 
-    def test_in_their_own_list(self, api):
+    def test_in_their_own_list(self):
         def ids(client, **params):
             params["include_hidden"] = "true"
             return [a["id"] for a in client.get("/activities", params=params).json()]
@@ -52,7 +51,6 @@ class TestHiddenActivity:
         # not in everyone's list, and not for others
         assert ids(self.alice_client) == []
         assert ids(self.bob_client, user=user) == []
-        assert ids(api, user=user) == []
 
     def test_hidden_game(self, api):
         """only who played it, with its name even if it was never approved"""

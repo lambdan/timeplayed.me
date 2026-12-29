@@ -4,8 +4,10 @@ import type { UserWithStats } from "../api.models";
 import AdminEditLink from "./Misc/AdminEditLink.vue";
 import InfoStatTiles from "./Misc/InfoStatTiles.vue";
 import UserRecaps from "./Users/UserRecaps.vue";
+import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
 defineProps<{ user: UserWithStats }>();
+const { authenticatedUser } = useAuthenticatedUser();
 </script>
 
 <template>
@@ -36,7 +38,7 @@ defineProps<{ user: UserWithStats }>();
               { label: 'Platforms', value: user.stats.platform_count },
             ]"
           />
-          <UserRecaps :userId="user.id" class="mt-2" />
+          <UserRecaps v-if="authenticatedUser" :userId="user.id" class="mt-2" />
         </div>
       </div>
     </div>
