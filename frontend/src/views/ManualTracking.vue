@@ -11,55 +11,30 @@ import type { Game, IGDBSearchResult, Platform } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import GameName from "../components/Games/GameName.vue";
 import { useLiveActivity } from "../composables/useLiveActivity";
+import {
+  usePreviousGames,
+  type PreviousGame,
+} from "../composables/usePreviousGames";
+import { readStorage, writeStorage } from "../utils.storage";
 
 // shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
 const MIN_SECONDS = 30;
 
 // remembered between visits
-const LAST_GAME_KEY = "mt-last-game";
-const LAST_PLATFORM_KEY = "mt-last-platform";
-const PREVIOUS_GAMES_KEY = "mt-previousGames";
 const MODE_KEY = "mt-mode";
 const NOTICE_DISMISSED_KEY = "mt-add-notice-dismissed";
-const MAX_PREVIOUS_GAMES = 10;
-
-interface PreviousGame {
-  gameId: number;
-  platformId: number;
-  date: number;
-}
 
 // start a session now, or add time already played
 type Mode = "start" | "add";
 
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // only a convenience
-  }
-}
-
-function readPreviousGames(): PreviousGame[] {
-  try {
-    const parsed = JSON.parse(readStorage(PREVIOUS_GAMES_KEY) ?? "[]");
-    return Array.isArray(parsed)
-      ? parsed.filter((pg) => pg.gameId && pg.platformId)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
 const { token } = useApiToken();
+const {
+  previousGames,
+  forgetPreviousGame,
+  rememberGame,
+  lastGameId,
+  lastPlatformId,
+} = usePreviousGames();
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 // the backend checks this too, this is just so we don't show controls that won't work
 const canTrack = computed(
@@ -174,32 +149,6 @@ async function useIGDB(igdbId: number) {
   }
 }
 
-// previous games, most recent first
-const previousGames = ref<PreviousGame[]>(readPreviousGames());
-const sortedPreviousGames = computed(() =>
-  [...previousGames.value].sort((a, b) => b.date - a.date),
-);
-
-function forgetPreviousGame(gameId: number) {
-  previousGames.value = previousGames.value.filter(
-    (pg) => pg.gameId !== gameId,
-  );
-  writeStorage(PREVIOUS_GAMES_KEY, JSON.stringify(previousGames.value));
-}
-
-/** preselected next time, and in previous games */
-function remember(gameId: number, platformId: number) {
-  writeStorage(LAST_GAME_KEY, gameId.toString());
-  writeStorage(LAST_PLATFORM_KEY, platformId.toString());
-  const others = previousGames.value.filter(
-    (pg) => pg.gameId !== gameId || pg.platformId !== platformId,
-  );
-  previousGames.value = [{ gameId, platformId, date: Date.now() }, ...others]
-    .sort((a, b) => b.date - a.date)
-    .slice(0, MAX_PREVIOUS_GAMES);
-  writeStorage(PREVIOUS_GAMES_KEY, JSON.stringify(previousGames.value));
-}
-
 async function selectPreviousGame(pg: PreviousGame) {
   const g = await getGame(pg.gameId);
   if (!g) return;
@@ -233,7 +182,7 @@ async function start() {
       game_id: game.value.id,
       platform_id: platform.value.id,
     });
-    remember(game.value.id, platform.value.id);
+    rememberGame(game.value.id, platform.value.id);
   } catch (err) {
     error.value = errorMessage(err, "Starting failed");
   } finally {
@@ -251,7 +200,7 @@ async function add() {
       platform_id: platform.value.id,
       seconds: addSeconds.value,
     });
-    remember(game.value.id, platform.value.id);
+    rememberGame(game.value.id, platform.value.id);
     window.location.href = `/activity/${activity.id}`;
   } catch (err) {
     error.value = errorMessage(err, "Adding failed");
@@ -315,13 +264,12 @@ async function load() {
     const live = liveActivity.value;
 
     // the running game, or the last used one
-    const gameId = live?.game_id ?? Number(readStorage(LAST_GAME_KEY));
+    const gameId = live?.game_id ?? lastGameId();
     const g = gameId ? await getGame(gameId) : undefined;
     if (g) {
       selectGame(g);
     }
-    const lastPlatformId = Number(readStorage(LAST_PLATFORM_KEY)) || undefined;
-    platformId.value = live?.platform_id ?? lastPlatformId;
+    platformId.value = live?.platform_id ?? lastPlatformId();
 
     for (const pg of previousGames.value) {
       getGame(pg.gameId);
@@ -564,11 +512,11 @@ watch(
           </button>
         </div>
 
-        <template v-if="sortedPreviousGames.length">
+        <template v-if="previousGames.length">
           <h2 class="h6 mt-4">Previous games</h2>
           <div class="list-group">
             <button
-              v-for="pg in sortedPreviousGames"
+              v-for="pg in previousGames"
               :key="`${pg.gameId}-${pg.platformId}`"
               type="button"
               class="list-group-item list-group-item-action d-flex align-items-center gap-3"

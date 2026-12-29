@@ -40,8 +40,9 @@ const ready = ref(!props.datePicker);
     <div class="card-body">
       <slot v-if="ready" :after="after" :before="before"></slot>
     </div>
-    <div v-if="allHref" class="card-footer text-end">
-      <a :href="allHref">{{ allLabel }}</a>
+    <div v-if="allHref" class="card-footer d-flex gap-2">
+      <slot name="footer"></slot>
+      <a :href="allHref" class="ms-auto">{{ allLabel }}</a>
     </div>
   </div>
 </template>

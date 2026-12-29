@@ -1,30 +1,35 @@
 <script setup lang="ts">
-import RecentlyPlayedCovers from "../components/Games/RecentlyPlayedCovers.vue";
+import { computed } from "vue";
 import AdminReviewBanner from "../components/Admin/AdminReviewBanner.vue";
+import ContinueTrackingCard from "../components/Home/ContinueTrackingCard.vue";
+import VisitorIntro from "../components/Home/VisitorIntro.vue";
+import YourWeekCard from "../components/Home/YourWeekCard.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
+import { usePreviousGames } from "../composables/usePreviousGames";
 import { useRecaps } from "../composables/useRecaps";
+
+const MAX_CONTINUE_GAMES = 5;
 
 const { announced, dismissAnnouncement } = useRecaps();
 const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
   useAuthenticatedUser();
+
+const { previousGames } = usePreviousGames();
+const continueGames = computed(() => {
+  if (!authenticatedUser.value?.permissions.includes("manual_activity")) {
+    return [];
+  }
+  return previousGames.value.slice(0, MAX_CONTINUE_GAMES);
+});
 </script>
 
 <template>
   <div class="row g-4">
     <AdminReviewBanner v-if="isAdmin" class="col-12" />
 
-    <!-- waits for the logged in user, so the page doesn't move when their banner shows up -->
+    <!-- waits for the logged in user, visitors get another page -->
     <template v-if="!loadingAuthenticatedUser">
       <template v-if="authenticatedUser">
-        <div class="col-12">
-          <div class="alert alert-primary mb-0">
-            <i class="bi bi-person-check"></i> Logged in as
-            {{ authenticatedUser.name }}:
-            <a :href="`/user/${authenticatedUser.id}`" class="alert-link"
-              >see your profile</a
-            >
-          </div>
-        </div>
         <div v-if="announced" class="col-12">
           <div class="alert alert-success alert-dismissible mb-0">
             <i class="bi bi-calendar-check"></i> {{ announced.year }} recaps are
@@ -42,39 +47,17 @@ const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
             ></button>
           </div>
         </div>
+        <!-- on phones tracking is first, that's where it's used the most -->
+        <div v-if="continueGames.length" class="col-12 col-lg-5 order-lg-last">
+          <ContinueTrackingCard :games="continueGames" />
+        </div>
+        <div :class="continueGames.length ? 'col-lg-7' : 'col-12'">
+          <YourWeekCard :user="authenticatedUser" />
+        </div>
       </template>
 
-      <div class="col-md-7 col-lg-12">
-        <p class="lead">
-          Track your playtime across all your games, on any platform.
-        </p>
-        <ul>
-          <li>
-            PC and <a href="/help#consoles">some consoles</a> can be tracked
-            automatically using Discord
-          </li>
-          <li>
-            Everything else can be tracked
-            <a href="/manual-tracking">manually</a>
-          </li>
-          <li>
-            You can also build your own tracking with the
-            <a href="/help#api-section">API</a>
-          </li>
-        </ul>
-        <p>
-          To get started, join the Discord server. If you have Discord activity
-          sharing enabled, your playtime will automatically start showing up
-          here (<a href="/help#what-is-tracked">more info</a>).
-        </p>
-        <p>
-          <a href="https://discord.gg/YyhX6KHE27" class="btn btn-primary">
-            <i class="bi bi-discord"></i> Join the Discord server
-          </a>
-        </p>
-      </div>
-      <div class="col-md-5 col-lg-12">
-        <RecentlyPlayedCovers />
+      <div v-else class="col-12">
+        <VisitorIntro />
       </div>
     </template>
   </div>

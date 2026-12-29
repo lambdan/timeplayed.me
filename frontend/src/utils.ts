@@ -1,3 +1,5 @@
+export const DISCORD_INVITE_URL = "https://discord.gg/YyhX6KHE27";
+
 export function formatDate(date?: Date | number): string {
   if (!date) return "";
   return iso8601Date(date, true);
