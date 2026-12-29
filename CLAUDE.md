@@ -58,6 +58,7 @@ Timeplayed is a service that tracks playtime. It originally only tracked through
     - `tpbackend/main.py`: starts everything (API, Discord bot)
     - `tpbackend/storage.py`: the database models
     - `tpbackend/operations.py`: shared logic. `add_session` is the single path for creating activities (API, live tracking, Discord), with overlap checks
+    - `tpbackend/common/stats_query.py`: the shared base of the game, platform and user stats queries (totals, counts, children counted in their parent)
     - `tpbackend/api/`: public API routes. `tpbackend/admin/`: admin API routes (hidden from Swagger)
     - `tpbackend/discord/`: the bot. `presence.py` tracks what users play, `sessions.py` stores finished sessions
     - `evolutions/<n>.sql`: database migrations, applied in order at startup. To change the schema add the next number; never edit one that has been released (run in prod). Ones that aren't released yet can be edited or squashed, then restore a backup into the dev environment (see Commands) so they're applied again from the released state
@@ -65,7 +66,7 @@ Timeplayed is a service that tracks playtime. It originally only tracked through
     - Images (covers) are kept in S3 (`tpbackend/files/storage.py`, the `S3_*` env variables are required, they say where new files go). Each object is an `s3_file` row (key, content type, size, checksum) in an `s3_bucket` (endpoint, region, name), `File` subclasses like `ImageFile` point to it, so never assume the current bucket for stored files. Browsers load them straight from the public bucket, at `<endpoint>/<bucket name>/<key>`. e2e runs SeaweedFS as the bucket
 - `frontend/`: Vue 3 + TypeScript + Bootstrap 5 (+ Bootstrap Icons), built with Vite
     - `src/views/`: one component per page, routes in `src/router/index.ts`
-    - `src/components/`: shared components, grouped by area (Games, Users, Admin, Recap...)
+    - `src/components/`: shared components, grouped by area (Games, Users, Admin, Recap...). Games and platforms share the ones in `Lists/`, a `kind` prop tells them apart
     - `src/api.client.ts` / `src/admin.client.ts`: API clients. `src/api.schema.d.ts` is generated from the backend's OpenAPI, don't edit it by hand
 
 # Commands
