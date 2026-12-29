@@ -431,7 +431,7 @@ export interface paths {
         };
         /**
          * Get Single Game By Igdb Id
-         * @description Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data. NSFW games are only found when logged in
+         * @description Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data. Needs a login
          */
         get: operations["get_single_game_by_igdb_id_game_igdb__igdb_id__get"];
         put?: never;

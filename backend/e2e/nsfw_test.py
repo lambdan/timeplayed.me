@@ -178,9 +178,8 @@ class TestByExactId:
             assert ids(client.get(f"/games/{game_id}")) == [game_id]
             assert client.get(f"/game/{game_id}/cover").status_code == 200
 
-    def test_igdb(self, api, make_user, make_game):
+    def test_igdb(self, make_user, make_game):
         make_game("Naughty", nsfw=True, igdb_id=123)
-        assert api.get("/game_igdb/123").status_code == 404
         _, client = make_user()
         assert client.get("/game_igdb/123").json()["name"] == "Naughty"
 

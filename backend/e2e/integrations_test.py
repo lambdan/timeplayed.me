@@ -132,12 +132,18 @@ class TestIGDBDisabled:
         _, client = make_user(permissions=["commands", "discord_tracking"])
         assert client.get("/igdb/search", params={"q": "zelda"}).status_code == 403
 
-    def test_game_by_igdb_id_not_in_db(self, api):
-        assert api.get("/game_igdb/1234").status_code == 503
+    def test_game_by_igdb_id_needs_login(self, api, make_game):
+        make_game(igdb_id=1234)
+        assert api.get("/game_igdb/1234").status_code == 401
 
-    def test_game_by_igdb_id_in_db(self, api, make_game):
+    def test_game_by_igdb_id_not_in_db(self, make_user):
+        _, client = make_user()
+        assert client.get("/game_igdb/1234").status_code == 503
+
+    def test_game_by_igdb_id_in_db(self, make_user, make_game):
         game = make_game(igdb_id=1234)
-        r = api.get("/game_igdb/1234")
+        _, client = make_user()
+        r = client.get("/game_igdb/1234")
         assert r.status_code == 200
         assert r.json()["id"] == game.get_id()
 

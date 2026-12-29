@@ -8,7 +8,7 @@ from tpbackend.igdb.controller import get_or_create_game
 from tpbackend.igdb.controller import enabled as igdb_enabled
 from tpbackend.igdb.controller import search_game as igdb_search_game
 from tpbackend.igdb.models import IGDB_SearchResult
-from tpbackend.api.auth import ManualActivityUser, OptionalUser
+from tpbackend.api.auth import AuthenticatedUser, ManualActivityUser, OptionalUser
 from tpbackend.utils2 import clamp, parse_csv, validateTS
 from tpbackend.game.query import GameQuery
 from tpbackend.game.models import (
@@ -316,14 +316,12 @@ def get_game_cover_image(
     "/game_igdb/{igdb_id}",
     tags=["games", "IGDB"],
     response_model=API_Game,
-    description="Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data. NSFW games are only found when logged in",
+    description="Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data. Needs a login",
 )
 def get_single_game_by_igdb_id(
-    viewer: OptionalUser, igdb_id=path_id("IGDB game")
+    viewer: AuthenticatedUser, igdb_id=path_id("IGDB game")
 ) -> API_Game:
-    x = get_or_create_game(igdb_id, "Created by IGDB ID redirect")
-    if x and x.get_nsfw() and not viewer:
-        return not_found("Game not found")
+    x = get_or_create_game(igdb_id, "Created by IGDB ID lookup")
     if x:
         return API_Game.from_game(x, viewer)
     if not igdb_enabled():

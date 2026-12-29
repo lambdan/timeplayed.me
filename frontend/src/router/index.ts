@@ -16,7 +16,6 @@ import PrivacyPage from "../views/PrivacyPage.vue";
 import StatsPage from "../views/StatsPage.vue";
 import BrowsePage from "../views/BrowsePage.vue";
 import ActivityPage from "../views/ActivityPage.vue";
-import GamePageByIGDB from "../views/GamePageByIGDB.vue";
 import ManualTracking from "../views/ManualTracking.vue";
 import LoginPage from "../views/LoginPage.vue";
 import AdminPage from "../views/AdminPage.vue";
@@ -106,12 +105,6 @@ const routes: RouteRecordRaw[] = [
     name: "GamePage",
     component: GamePage,
     meta: { title: "Game" },
-  },
-  {
-    path: "/game_igdb/:id",
-    name: "GamePageByIGDB",
-    component: GamePageByIGDB,
-    meta: { title: "Game (IGDB)" },
   },
   {
     path: "/platform/:id",
