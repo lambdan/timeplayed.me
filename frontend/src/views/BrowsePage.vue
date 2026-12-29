@@ -2,11 +2,14 @@
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import TopList from "../components/Lists/TopList.vue";
+import TrendingList from "../components/Lists/TrendingList.vue";
 import TopPlayersList from "../components/Users/TopPlayersList.vue";
 
 // games, platforms and players in one place. most played first, a search narrows all three
 const route = useRoute();
 const router = useRouter();
+
+const TRENDING_DAYS = 30;
 
 const input = ref((route.query.q as string) ?? "");
 const search = ref(input.value.trim());
@@ -57,6 +60,21 @@ function searchChanged() {
           <TopPlayersList :search="search" :limit="10" />
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- not affected by the search, so only without one -->
+  <div v-if="!search" class="card mt-4">
+    <div
+      class="card-header d-flex align-items-baseline justify-content-between"
+    >
+      <h2 class="mb-0">Trending</h2>
+      <span class="text-body-secondary"
+        >Players, last {{ TRENDING_DAYS }} days</span
+      >
+    </div>
+    <div class="card-body">
+      <TrendingList :days="TRENDING_DAYS" :limit="10" />
     </div>
   </div>
 </template>

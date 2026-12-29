@@ -44,7 +44,11 @@ export type Recap = {
   released: number;
 };
 
-// the charts route isn't in the OpenAPI schema either, see backend/tpbackend/charts/
+// the charts routes aren't in the OpenAPI schema either, see backend/tpbackend/charts/
+export type TrendingGame = GameWithStats & {
+  /** players in the period before, stats is for the latest one */
+  previous_user_count: number;
+};
 export type PlaytimeChart = {
   labels: string[];
   datasets: { label: string; data: number[] }[];

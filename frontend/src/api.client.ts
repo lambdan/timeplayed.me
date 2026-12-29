@@ -11,6 +11,7 @@ import type {
   PlaytimeChartQuery,
   Recap,
   SettingsPut,
+  TrendingGame,
 } from "./api.models.ts";
 import { getCached, setCached } from "./utils.cache.ts";
 import { useApiToken } from "./composables/useApiToken.ts";
@@ -305,6 +306,14 @@ export class TimeplayedAPI {
     return unlisted<PlaytimeChart>(`/charts/playtime/by_day?${params}`, {
       headers: viewerHeaders(),
     });
+  }
+
+  /** the games with the biggest rise in players, compared to as many days before */
+  static getTrendingGames(days: number, limit: number) {
+    return unlisted<TrendingGame[]>(
+      `/charts/games/trending?days=${days}&limit=${limit}`,
+      { headers: viewerHeaders() },
+    );
   }
 
   /////////////// MISC /////////////////

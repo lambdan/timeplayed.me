@@ -5,16 +5,18 @@ from typing import cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Query
 from tpbackend.api.responses import bad_request
-from tpbackend.utils2 import validateTS
+from tpbackend.utils2 import clamp, validateTS
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.api.params import (
+    limit,
     query_game_include_children,
     query_id,
     query_platform_include_children,
     query_ts,
 )
 from tpbackend.charts.days import seconds_per_day
-from tpbackend.charts.models import PlaytimeChart
+from tpbackend.charts.games import trending_games
+from tpbackend.charts.models import PlaytimeChart, TrendingGame
 from tpbackend.storage import (
     Activity,
 )
@@ -80,3 +82,14 @@ def get_playtime_by_day(
         data["labels"].append(date.strftime("%Y-%m-%d"))
         data["datasets"][0]["data"].append(daily_seconds[date])
     return PlaytimeChart.parse_obj(data)
+
+
+def query_days():
+    return Query(default=30, ge=1, le=365, description="How many days back it's about")
+
+
+@router.get("/games/trending", tags=["charts"], response_model=list[TrendingGame])
+def get_trending_games(
+    viewer: OptionalUser, days: int = query_days(), limit=limit(10)
+) -> list[TrendingGame]:
+    return trending_games(viewer, days, clamp(int(limit), 1, 100))
