@@ -2,7 +2,7 @@ import { computed, ref } from "vue";
 import { TimeplayedAPI } from "../api.client";
 import type { Recap } from "../api.models";
 
-/** how long the front page announces a newly released recap */
+/** how long your own profile announces a newly released recap */
 const ANNOUNCE_MS = 30 * 24 * 60 * 60 * 1000;
 // the year whose announcement was closed, so it stays closed
 const DISMISSED_KEY = "recapAnnouncementDismissed";

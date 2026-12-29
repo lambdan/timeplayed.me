@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import DiscordAvatar from "./DiscordAvatar.vue";
 
 const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
+// where / redirects to when logged in
+const homeHref = computed(() =>
+  authenticatedUser.value ? `/user/${authenticatedUser.value.id}` : "/",
+);
 </script>
 
 <template>
   <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container">
-      <a href="/" class="navbar-brand">timeplayed.me</a>
+      <a :href="homeHref" class="navbar-brand">timeplayed.me</a>
       <button
         class="navbar-toggler"
         type="button"
@@ -24,7 +29,7 @@ const { authenticatedUser, isAdmin, logoutSession } = useAuthenticatedUser();
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
         <ul class="navbar-nav gap-1">
           <li class="nav-item">
-            <a class="nav-link" href="/">
+            <a class="nav-link" :href="homeHref">
               <i class="bi bi-house-fill"></i> Home</a
             >
           </li>

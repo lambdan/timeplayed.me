@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { AdminAPI } from "../../admin.client";
 
+// under the navbar like the playing banner, but scrolls away
 const games = ref(0);
 
 onMounted(async () => {
@@ -14,10 +15,13 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="games">
-    <div class="alert alert-warning mb-0">
+  <div
+    v-if="games"
+    class="bg-warning-subtle border-bottom border-warning-subtle"
+  >
+    <div class="container py-1">
       <i class="bi bi-hourglass-split"></i> To review:
-      <a href="/admin?tab=covers" class="alert-link"
+      <a href="/admin?tab=covers"
         >{{ games }} {{ games === 1 ? "game" : "games" }}</a
       >
     </div>

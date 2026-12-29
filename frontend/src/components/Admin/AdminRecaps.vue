@@ -40,8 +40,8 @@ const unrelease = (year: number) => call(() => AdminAPI.unreleaseRecap(year));
   <div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <p class="text-body-secondary small">
-      A released recap is linked from users' pages, and announced on the front
-      page for 30 days. Before that only admins can see it.
+      A released recap is linked from users' pages, and announced to each user
+      on their own profile for 30 days. Before that only admins can see it.
     </p>
     <table class="table table-sm align-middle">
       <thead>

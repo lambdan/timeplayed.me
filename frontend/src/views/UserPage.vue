@@ -6,6 +6,7 @@ import RecentActivityCard from "../components/RecentActivityCard.vue";
 import TopList from "../components/Lists/TopList.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
+import RecapAnnouncement from "../components/Users/RecapAnnouncement.vue";
 import type { UserWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
@@ -18,9 +19,13 @@ const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const user = ref<UserWithStats>();
 // also private users, to everyone but themselves
 const notFound = ref(false);
+// the front page when logged in, so it announces new recaps
+const isOwnProfile = computed(
+  () => !!user.value && authenticatedUser.value?.id === user.value.id,
+);
 // their own profile says why they're missing in everyone's stats
 const ownPermissions = computed(() => {
-  if (authenticatedUser.value?.id !== user.value?.id) return [];
+  if (!isOwnProfile.value) return [];
   return authenticatedUser.value?.permissions ?? [];
 });
 
@@ -44,6 +49,8 @@ onMounted(async () => {
 
   <template v-else>
     <div class="row g-4">
+      <RecapAnnouncement v-if="isOwnProfile" :user="user" class="col-12" />
+
       <div v-if="ownPermissions.includes('quarantined')" class="col-12">
         <div class="alert alert-warning mb-0">
           You have been quarantined by an admin, likely due to unrealistic
