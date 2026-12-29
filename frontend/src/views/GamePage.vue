@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import GameInfoCard from "../components/GameInfoCard.vue";
-import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
+import TopPlayersList from "../components/Users/TopPlayersList.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
@@ -111,10 +111,9 @@ onMounted(async () => {
       <!-- visitors only get all time -->
       <div v-if="authenticatedUser" class="col-12">
         <TopListCard title="Top players" datePicker v-slot="{ after, before }">
-          <TopPlayersCard
+          <TopPlayersList
             :game="game"
             :includeChildren="withChildren"
-            :compact="true"
             :after="after"
             :before="before"
             :limit="10"

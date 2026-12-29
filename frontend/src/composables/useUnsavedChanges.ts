@@ -10,7 +10,7 @@ function unsavedLines(): string[] {
     .map((e) => `${e.name}: ${e.unsaved.join(", ")}`);
 }
 
-export function hasUnsavedChanges(): boolean {
+function hasUnsavedChanges(): boolean {
   return unsavedLines().length > 0;
 }
 

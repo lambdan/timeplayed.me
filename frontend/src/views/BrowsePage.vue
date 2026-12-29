@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import TopGamesList from "../components/Games/TopGamesList.vue";
-import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
+import TopPlayersList from "../components/Users/TopPlayersList.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 
 // games, platforms and players in one place. most played first, a search narrows all three
@@ -55,7 +55,7 @@ function searchChanged() {
             <h2 class="h4">Players</h2>
             <a href="/users">All players</a>
           </div>
-          <TopPlayersCard :compact="true" :search="search" :limit="10" />
+          <TopPlayersList :search="search" :limit="10" />
         </div>
       </div>
     </div>

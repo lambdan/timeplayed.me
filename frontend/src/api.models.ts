@@ -7,8 +7,6 @@ export type AuthenticatedUser = components["schemas"]["API_AuthenticatedUser"];
 export type UserWithStats = components["schemas"]["API_UserWithStats"];
 
 export type Activity = components["schemas"]["API_Activity"];
-export type ActivitiesQuery =
-  paths["/activities"]["get"]["parameters"]["query"];
 
 export type LiveActivity = components["schemas"]["API_LiveActivity"];
 export type DiscordPlaying = components["schemas"]["API_DiscordPlaying"];

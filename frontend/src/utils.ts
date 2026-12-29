@@ -1,11 +1,6 @@
 export function formatDate(date?: Date | number): string {
   if (!date) return "";
   return iso8601Date(date, true);
-  /*if (!date) return "";
-  if (typeof date === "number") {
-    date = new Date(date);
-  }
-  return date.toLocaleString();*/
 }
 
 export function formatDuration(
@@ -114,10 +109,6 @@ export function timeAgo(other?: Date | number, short = false): string {
   return "now";
 }
 
-export function toUTCDate(s: string): Date {
-  return new Date(s + "Z");
-}
-
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -129,10 +120,6 @@ export function iso8601Date(date: Date | number, includeTime = false): string {
   const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (!includeTime) return day;
   return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export function clamp(num: number, min: number, max: number): number {
-  return Math.min(Math.max(num, min), max);
 }
 
 /** Update <title> */

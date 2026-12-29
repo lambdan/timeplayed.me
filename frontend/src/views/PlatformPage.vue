@@ -7,7 +7,7 @@ import AdminEditLink from "../components/Misc/AdminEditLink.vue";
 import InfoStatTiles from "../components/Misc/InfoStatTiles.vue";
 import { platformIcon } from "../platformStyle";
 import TopGamesList from "../components/Games/TopGamesList.vue";
-import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
+import TopPlayersList from "../components/Users/TopPlayersList.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
@@ -166,10 +166,9 @@ onMounted(async () => {
       </div>
       <div v-if="authenticatedUser" class="col-12">
         <TopListCard title="Top players" datePicker v-slot="{ after, before }">
-          <TopPlayersCard
+          <TopPlayersList
             :platform="platform"
             :includeChildPlatforms="withChildren"
-            :compact="true"
             :after="after"
             :before="before"
             :limit="10"

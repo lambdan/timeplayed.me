@@ -531,15 +531,6 @@ export class TimeplayedAPI {
   }
 
   ////////////// MISC ///////////////
-  static async ping() {
-    const { data, error } = await this.client.GET("/ping");
-    if (error) {
-      console.error("Error pinging API:", error);
-      throw error;
-    }
-    return data;
-  }
-
   static async info() {
     const { data, error } = await this.client.GET("/info");
     if (error) {

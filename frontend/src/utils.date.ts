@@ -39,11 +39,3 @@ export function endOfWeek(d: Date): Date {
   result.setHours(23, 59, 59, 999);
   return result;
 }
-
-export function currentYear(): number {
-  return new Date().getFullYear();
-}
-
-export function currentMonth(): number {
-  return new Date().getMonth();
-}
