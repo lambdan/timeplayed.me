@@ -13,7 +13,8 @@ import { TimeplayedAPI } from "../../api.client";
 import ActivityRow from "../ActivityRow.vue";
 import { useAuthenticatedUser } from "../../composables/useAuthenticatedUser";
 
-// playtime per day for the last 12 months, one column per week, like the recap calendar
+// playtime per day for the last 12 months, one column per week, like the recap calendar.
+// goes inside a card, which says whose playtime it is
 const props = defineProps<{
   game?: Game;
   /** with game: also its child games */
@@ -199,101 +200,98 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
 </script>
 
 <template>
-  <div class="card">
-    <div class="card-body">
-      <div v-if="loading" class="text-center">
-        <div class="spinner-border spinner-border-sm" role="status"></div>
-      </div>
-      <template v-else>
-        <div ref="scroller" class="overflow-x-auto">
-          <div class="calendar" :style="{ '--weeks': WEEKS }">
-            <div class="calendar-grid small text-body-secondary mb-1">
-              <span
-                v-for="m in monthLabels"
-                :key="m.week"
-                class="text-nowrap"
-                :style="{ gridColumn: m.week + 1, gridRow: 1 }"
-                >{{ m.name }}</span
-              >
-            </div>
-            <div
-              class="calendar-grid calendar-days"
-              @mouseleave="hovered = undefined"
-            >
-              <div
-                v-for="(day, i) in cells"
-                :key="i"
-                class="calendar-cell rounded-1"
-                :class="{
-                  invisible: day === undefined,
-                  'border border-2 border-light': day && hovered === day,
-                  'border border-2 border-primary': day && selected === day,
-                }"
-                :style="{ background: color(day) }"
-                :role="canSelect(day) ? 'button' : undefined"
-                @mouseenter="hovered = day"
-                @click="canSelect(day) && select(day)"
-              ></div>
-            </div>
-          </div>
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-1 mt-2 small">
-          <div class="me-auto text-body-secondary">
-            <template v-if="hovered">
-              {{ dateLabel(hovered) }}:
-              <b class="text-body">{{
-                formatDuration(seconds.get(hovered) ?? 0)
-              }}</b>
-            </template>
-            <template v-else>
-              <b class="text-body">{{ formatDuration(total) }}</b> on
-              <b class="text-body">{{ daysPlayed }}</b> days in the last 12
-              months
-              <template v-if="canListActivities">
-                · click a day to see its activities
-              </template>
-            </template>
-          </div>
-        </div>
-
-        <div v-if="selected" class="mt-3">
-          <div class="d-flex align-items-center mb-2">
-            <h3 class="h6 fw-bold mb-0 me-auto">
-              {{ dateLabel(selected, "long") }}
-              <span class="fw-normal text-body-secondary">
-                · {{ formatDuration(seconds.get(selected) ?? 0) }}
-                <template v-if="dayActivities">
-                  · {{ dayActivities.length }} activities
-                </template>
-              </span>
-            </h3>
-            <button
-              type="button"
-              class="btn-close"
-              aria-label="Close"
-              @click="selected = undefined"
-            ></button>
-          </div>
-          <div v-if="!dayActivities" class="text-center">
-            <div class="spinner-border spinner-border-sm" role="status"></div>
-          </div>
-          <div v-else class="table-responsive">
-            <table class="table table-sm table-hover mb-0 align-middle">
-              <tbody>
-                <ActivityRow
-                  v-for="a in dayActivities"
-                  :key="a.id"
-                  :activity="a"
-                  :seconds="secondsOnDay(a, selected)"
-                >
-                  {{ time(a.started) }} – {{ time(a.ended) }}
-                </ActivityRow>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </template>
+  <div>
+    <div v-if="loading" class="text-center">
+      <div class="spinner-border spinner-border-sm" role="status"></div>
     </div>
+    <template v-else>
+      <div ref="scroller" class="overflow-x-auto">
+        <div class="calendar" :style="{ '--weeks': WEEKS }">
+          <div class="calendar-grid small text-body-secondary mb-1">
+            <span
+              v-for="m in monthLabels"
+              :key="m.week"
+              class="text-nowrap"
+              :style="{ gridColumn: m.week + 1, gridRow: 1 }"
+              >{{ m.name }}</span
+            >
+          </div>
+          <div
+            class="calendar-grid calendar-days"
+            @mouseleave="hovered = undefined"
+          >
+            <div
+              v-for="(day, i) in cells"
+              :key="i"
+              class="calendar-cell rounded-1"
+              :class="{
+                invisible: day === undefined,
+                'border border-2 border-light': day && hovered === day,
+                'border border-2 border-primary': day && selected === day,
+              }"
+              :style="{ background: color(day) }"
+              :role="canSelect(day) ? 'button' : undefined"
+              @mouseenter="hovered = day"
+              @click="canSelect(day) && select(day)"
+            ></div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-1 mt-2 small">
+        <div class="me-auto text-body-secondary">
+          <template v-if="hovered">
+            {{ dateLabel(hovered) }}:
+            <b class="text-body">{{
+              formatDuration(seconds.get(hovered) ?? 0)
+            }}</b>
+          </template>
+          <template v-else>
+            <b class="text-body">{{ formatDuration(total) }}</b> on
+            <b class="text-body">{{ daysPlayed }}</b> days in the last 12 months
+            <template v-if="canListActivities">
+              · click a day to see its activities
+            </template>
+          </template>
+        </div>
+      </div>
+
+      <div v-if="selected" class="mt-3">
+        <div class="d-flex align-items-center mb-2">
+          <h3 class="h6 fw-bold mb-0 me-auto">
+            {{ dateLabel(selected, "long") }}
+            <span class="fw-normal text-body-secondary">
+              · {{ formatDuration(seconds.get(selected) ?? 0) }}
+              <template v-if="dayActivities">
+                · {{ dayActivities.length }} activities
+              </template>
+            </span>
+          </h3>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close"
+            @click="selected = undefined"
+          ></button>
+        </div>
+        <div v-if="!dayActivities" class="text-center">
+          <div class="spinner-border spinner-border-sm" role="status"></div>
+        </div>
+        <div v-else class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <tbody>
+              <ActivityRow
+                v-for="a in dayActivities"
+                :key="a.id"
+                :activity="a"
+                :seconds="secondsOnDay(a, selected)"
+              >
+                {{ time(a.started) }} – {{ time(a.ended) }}
+              </ActivityRow>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 

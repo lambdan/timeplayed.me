@@ -7,12 +7,15 @@ import type { Game, GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import GameAliases from "./Games/GameAliases.vue";
 import InfoStatTiles from "./Misc/InfoStatTiles.vue";
+import PlaytimeHeatmap from "./Charts/PlaytimeHeatmap.vue";
 import GameIds from "./Games/GameIds.vue";
 
 const props = defineProps<{
   game: GameWithStats;
   /** the numbers to show instead of the game's own, like with its child games */
   stats?: GameWithStats["stats"];
+  /** also its child games in the heatmap */
+  includeChildren?: boolean;
 }>();
 const parent = ref<Game>();
 
@@ -62,6 +65,11 @@ onMounted(async () => {
           <GameAliases :game="game" class="mt-2" />
         </div>
       </div>
+      <PlaytimeHeatmap
+        class="mt-3"
+        :game="game"
+        :includeChildren="includeChildren"
+      />
     </div>
     <GameIds
       :game="game"

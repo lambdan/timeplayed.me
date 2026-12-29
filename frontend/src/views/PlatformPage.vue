@@ -121,6 +121,11 @@ onMounted(async () => {
           </h1>
           <div class="card-body">
             <InfoStatTiles :stats="stats" :counts="counts" />
+            <PlaytimeHeatmap
+              class="mt-3"
+              :platform="platform"
+              :includeChildPlatforms="withChildren"
+            />
           </div>
         </div>
       </div>
@@ -130,12 +135,6 @@ onMounted(async () => {
           :user="authenticatedUser"
           :stats="myStats"
           :counts="[{ label: 'Games', value: myStats.game_count }]"
-          :filter="{ platform: platform.id }"
-        />
-      </div>
-
-      <div class="col-12">
-        <PlaytimeHeatmap
           :platform="platform"
           :includeChildPlatforms="withChildren"
         />

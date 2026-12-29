@@ -3,6 +3,7 @@ import DiscordAvatar from "./DiscordAvatar.vue";
 import type { UserWithStats } from "../api.models";
 import AdminEditLink from "./Misc/AdminEditLink.vue";
 import InfoStatTiles from "./Misc/InfoStatTiles.vue";
+import PlaytimeHeatmap from "./Charts/PlaytimeHeatmap.vue";
 import UserRecaps from "./Users/UserRecaps.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
@@ -32,6 +33,7 @@ const { authenticatedUser } = useAuthenticatedUser();
           <UserRecaps v-if="authenticatedUser" :userId="user.id" class="mt-2" />
         </div>
       </div>
+      <PlaytimeHeatmap class="mt-3" :user="user" />
     </div>
   </div>
 </template>

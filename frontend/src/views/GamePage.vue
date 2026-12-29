@@ -8,7 +8,6 @@ import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import YourStatsCard from "../components/Users/YourStatsCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
-import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
@@ -85,7 +84,11 @@ onMounted(async () => {
   >
     <div class="row g-4">
       <div class="col-12">
-        <GameInfoCard :game="game" :stats="headerStats" />
+        <GameInfoCard
+          :game="game"
+          :stats="headerStats"
+          :includeChildren="withChildren"
+        />
       </div>
 
       <div v-if="authenticatedUser && myStats && played" class="col-12">
@@ -93,12 +96,9 @@ onMounted(async () => {
           :user="authenticatedUser"
           :stats="myStats"
           :counts="[{ label: 'Platforms', value: myStats.platform_count }]"
-          :filter="{ game: game.id }"
+          :game="game"
+          :includeChildren="withChildren"
         />
-      </div>
-
-      <div class="col-12">
-        <PlaytimeHeatmap :game="game" :includeChildren="withChildren" />
       </div>
 
       <div v-if="withChildren" v-show="breakdownRows > 1" class="col-12">

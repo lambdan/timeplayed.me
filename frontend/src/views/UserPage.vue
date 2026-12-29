@@ -7,7 +7,6 @@ import TopGamesList from "../components/Games/TopGamesList.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import TopListCard from "../components/Misc/TopListCard.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
-import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { UserWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { usePageTitle } from "../composables/usePageTitle";
@@ -63,10 +62,6 @@ onMounted(async () => {
 
       <div class="col-12">
         <UserInfoCard :user="user" />
-      </div>
-
-      <div class="col-12">
-        <PlaytimeHeatmap :user="user" />
       </div>
 
       <div v-if="authenticatedUser" class="col-12">
