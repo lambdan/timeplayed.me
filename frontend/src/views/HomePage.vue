@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import TopGamesCovers from "../components/Games/TopGamesCovers.vue";
+import GameCovers from "../components/Games/GameCovers.vue";
 import AdminReviewBanner from "../components/Admin/AdminReviewBanner.vue";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import { useRecaps } from "../composables/useRecaps";
+import { formatDuration, timeAgo } from "../utils";
+
+const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
 
 const { announced, dismissAnnouncement } = useRecaps();
 const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
@@ -74,7 +77,30 @@ const { authenticatedUser, isAdmin, loadingAuthenticatedUser } =
         </p>
       </div>
       <div class="col-md-5 col-lg-12">
-        <TopGamesCovers />
+        <GameCovers
+          title="Most played last 30 days"
+          sort="playtime"
+          :after="monthAgo"
+          v-slot="{ game }"
+        >
+          <div class="fw-semibold">
+            {{ formatDuration(game.stats.seconds) }}
+          </div>
+          <div class="text-body-secondary">
+            {{ game.stats.user_count }}
+            {{ game.stats.user_count === 1 ? "player" : "players" }}
+          </div>
+        </GameCovers>
+        <GameCovers
+          class="mt-4"
+          title="Recently played"
+          sort="last_activity"
+          v-slot="{ game }"
+        >
+          <span class="text-body-secondary">{{
+            timeAgo(game.stats.last_activity ?? undefined)
+          }}</span>
+        </GameCovers>
       </div>
     </template>
   </div>
