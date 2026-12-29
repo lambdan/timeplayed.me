@@ -17,7 +17,7 @@ from tpbackend.admin.models import (
     Admin_PatchActivity,
 )
 from tpbackend.api.auth import AdminUser
-from tpbackend.api.params import limit, offset, query_id
+from tpbackend.api.params import OptionalId, limit, offset, query_id
 from tpbackend.api.responses import bad_request, not_found
 from tpbackend.game.select import GameSelect
 from tpbackend.globals import MINIMUM_SESSION_LENGTH
@@ -52,9 +52,9 @@ def __get_activity(activity_id: int) -> Activity:
 def get_activities(
     offset=offset(),
     limit=limit(),
-    user=query_id("user"),
-    game=query_id("game"),
-    platform=query_id("platform"),
+    user: OptionalId = query_id("user"),
+    game: OptionalId = query_id("game"),
+    platform: OptionalId = query_id("platform"),
     sort: Literal["timestamp", "seconds"] = "timestamp",
     include_hidden: bool = True,
 ) -> list[API_Activity]:

@@ -1243,11 +1243,11 @@ export interface operations {
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
                 /** @description ID of the game to filter by */
-                game?: number;
+                game?: number | null;
                 /** @description When filtering by game, also include its child games (at any depth). */
                 include_children?: boolean;
                 /** @description ID of the platform to filter by */
-                platform?: number;
+                platform?: number | null;
                 /** @description When filtering by platform, also include its child platforms (at any depth). */
                 include_child_platforms?: boolean;
                 /** @description Sort by */
@@ -1289,11 +1289,11 @@ export interface operations {
                 offset?: number;
                 limit?: number;
                 /** @description ID of the game to filter by */
-                game?: number;
+                game?: number | null;
                 /** @description When filtering by game, also include its child games (at any depth). */
                 include_children?: boolean;
                 /** @description ID of the platform to filter by */
-                platform?: number;
+                platform?: number | null;
                 /** @description When filtering by platform, also include its child platforms (at any depth). */
                 include_child_platforms?: boolean;
                 /** @description Timestamp (in milliseconds). Only include activities before this timestamp. */
@@ -1728,13 +1728,13 @@ export interface operations {
                 /** @description Sort by */
                 sort?: "id" | "timestamp" | "started" | "seconds" | "game" | "platform";
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the game to filter by */
-                game?: number;
+                game?: number | null;
                 /** @description When filtering by game, also include its child games (at any depth). */
                 include_children?: boolean;
                 /** @description ID of the platform to filter by */
-                platform?: number;
+                platform?: number | null;
                 /** @description When filtering by platform, also include its child platforms (at any depth). */
                 include_child_platforms?: boolean;
                 /** @description Timestamp (in milliseconds). Only include activities before this timestamp. */
@@ -1822,9 +1822,9 @@ export interface operations {
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the platform to filter by */
-                platform?: number;
+                platform?: number | null;
                 /** @description When filtering by platform, also include its child platforms (at any depth). */
                 include_child_platforms?: boolean;
                 /** @description Include the playtime of child games (at any depth) in their parent. */
@@ -1867,9 +1867,9 @@ export interface operations {
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the platform to filter by */
-                platform?: number;
+                platform?: number | null;
                 /** @description When filtering by platform, also include its child platforms (at any depth). */
                 include_child_platforms?: boolean;
                 /** @description Sort by */
@@ -1913,9 +1913,9 @@ export interface operations {
                 offset?: number;
                 limit?: number;
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the platform to filter by */
-                platform?: number;
+                platform?: number | null;
                 /** @description When filtering by platform, also include its child platforms (at any depth). */
                 include_child_platforms?: boolean;
                 /** @description Timestamp (in milliseconds). Only include activities before this timestamp. */
@@ -2195,9 +2195,9 @@ export interface operations {
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the game to filter by */
-                game?: number;
+                game?: number | null;
                 /** @description When filtering by game, also include its child games (at any depth). */
                 include_children?: boolean;
                 /** @description Include the playtime of child platforms (at any depth) in their parent. */
@@ -2240,9 +2240,9 @@ export interface operations {
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the game to filter by */
-                game?: number;
+                game?: number | null;
                 /** @description When filtering by game, also include its child games (at any depth). */
                 include_children?: boolean;
                 /** @description Include the playtime of child platforms (at any depth) in their parent. */
@@ -2286,9 +2286,9 @@ export interface operations {
                 offset?: number;
                 limit?: number;
                 /** @description ID of the user to filter by */
-                user?: number;
+                user?: number | null;
                 /** @description ID of the game to filter by */
-                game?: number;
+                game?: number | null;
                 /** @description When filtering by game, also include its child games (at any depth). */
                 include_children?: boolean;
                 /** @description Include the playtime of child platforms (at any depth) in their parent. Children are then not listed separately, only platforms without a parent are. */

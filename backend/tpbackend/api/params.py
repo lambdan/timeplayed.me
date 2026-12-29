@@ -1,5 +1,6 @@
 from fastapi import Query, Path
-from typing import TypeAlias, Literal
+from pydantic import BeforeValidator, Field
+from typing import Annotated, TypeAlias, Literal
 
 AscDescOrder: TypeAlias = Literal["asc", "desc"]
 
@@ -39,11 +40,22 @@ def query_csv(name: str, default=None):
     )
 
 
+def _empty_to_none(value):
+    return None if value == "" else value
+
+
+# an empty one (?user=) is the same as leaving it out. The validator is on the None, as
+# FastAPI ignores one around the whole type
+OptionalId: TypeAlias = (
+    Annotated[int, Field(ge=1)] | Annotated[None, BeforeValidator(_empty_to_none)]
+)
+
+
 def query_id(name: str, default=None):
+    """for OptionalId parameters"""
     return Query(
         default=default,
         description=f"ID of the {name} to filter by",
-        json_schema_extra={"type": "integer"},
     )
 
 

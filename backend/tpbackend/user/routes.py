@@ -15,6 +15,7 @@ from tpbackend.storage import Platform, User, db
 import logging
 from fastapi import APIRouter
 from tpbackend.api.params import (
+    OptionalId,
     path_csv,
     query_ts,
     AscDescOrder,
@@ -120,9 +121,9 @@ def get_many_users_stats(
     user_ids=path_csv("user ids"),
     before=query_ts("before"),
     after=query_ts("after"),
-    game=query_id("game"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
-    platform=query_id("platform"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     sort=sorts(list(UserStatsQuery.SORTS.keys()), "id"),
     order: AscDescOrder = "asc",
@@ -151,9 +152,9 @@ def get_users_stats(
     viewer: OptionalUser,
     offset=offset(),
     limit=limit(),
-    game=query_id("game"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
-    platform=query_id("platform"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     before=query_ts("before"),
     after=query_ts("after"),

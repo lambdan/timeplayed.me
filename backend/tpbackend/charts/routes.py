@@ -8,6 +8,7 @@ from tpbackend.api.responses import bad_request
 from tpbackend.utils2 import clamp, validateTS
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.api.params import (
+    OptionalId,
     limit,
     query_game_include_children,
     query_id,
@@ -31,10 +32,10 @@ router = APIRouter()
 @router.get("/playtime/by_day", tags=["charts"], response_model=PlaytimeChart)
 def get_playtime_by_day(
     viewer: OptionalUser,
-    user=query_id("user"),
-    game=query_id("game"),
+    user: OptionalId = query_id("user"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
-    platform=query_id("platform"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     before=query_ts("before"),
     after=query_ts("after"),

@@ -24,6 +24,7 @@ from tpbackend.api.responses import bad_request, not_found, service_unavailable
 import logging
 from fastapi import APIRouter, Query
 from tpbackend.api.params import (
+    OptionalId,
     AscDescOrder,
     offset,
     limit,
@@ -109,8 +110,8 @@ def get_single_game_stats(
     game_id=path_id("game"),
     before=query_ts("before"),
     after=query_ts("after"),
-    user=query_id("user"),
-    platform=query_id("platform"),
+    user: OptionalId = query_id("user"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     include_children: bool = query_include_children(),
 ) -> API_GameWithStats:
@@ -139,8 +140,8 @@ def get_many_games_stats(
     game_ids=path_csv("game ids"),
     before=query_ts("before"),
     after=query_ts("after"),
-    user=query_id("user"),
-    platform=query_id("platform"),
+    user: OptionalId = query_id("user"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     sort=sorts(list(GameStatsQuery.SORTS.keys()), default="id"),
     order: AscDescOrder = "asc",
@@ -170,8 +171,8 @@ def get_games_stats(
     viewer: OptionalUser,
     offset=offset(),
     limit=limit(),
-    user=query_id("user"),
-    platform=query_id("platform"),
+    user: OptionalId = query_id("user"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     before=query_ts("before"),
     after=query_ts("after"),

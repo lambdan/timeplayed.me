@@ -11,6 +11,7 @@ from tpbackend.activity.controller import (
 
 from tpbackend.api.auth import AuthenticatedUser, ManualActivityUser, OptionalUser
 from tpbackend.api.params import (
+    OptionalId,
     query_game_include_children,
     query_id,
     query_platform_include_children,
@@ -151,10 +152,10 @@ def get_activities(
     limit=limit(),
     order: AscDescOrder = "desc",
     sort=sorts(list(ActivityQuery.SORTS.keys()), "timestamp"),
-    user=query_id("user"),
-    game=query_id("game"),
+    user: OptionalId = query_id("user"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
-    platform=query_id("platform"),
+    platform: OptionalId = query_id("platform"),
     include_child_platforms: bool = query_platform_include_children(),
     before=query_ts("before"),
     after=query_ts("after"),

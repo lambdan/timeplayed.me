@@ -9,6 +9,7 @@ from tpbackend.api.responses import bad_request, not_found
 import logging
 from fastapi import APIRouter
 from tpbackend.api.params import (
+    OptionalId,
     AscDescOrder,
     path_csv,
     path_id,
@@ -93,8 +94,8 @@ def get_single_platform_stats(
     platform_id=path_id("platform"),
     before=query_ts("before"),
     after=query_ts("after"),
-    user=query_id("user"),
-    game=query_id("game"),
+    user: OptionalId = query_id("user"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
     include_child_platforms: bool = query_include_child_platforms(),
 ) -> API_PlatformWithStats:
@@ -123,8 +124,8 @@ def get_many_platforms_stats(
     platform_ids=path_csv("platform ids"),
     before=query_ts("before"),
     after=query_ts("after"),
-    user=query_id("user"),
-    game=query_id("game"),
+    user: OptionalId = query_id("user"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
     include_child_platforms: bool = query_include_child_platforms(),
     sort=sorts(list(PlatformStatsQuery.SORTS.keys()), "id"),
@@ -154,8 +155,8 @@ def get_platforms_stats(
     viewer: OptionalUser,
     offset=offset(),
     limit=limit(),
-    user=query_id("user"),
-    game=query_id("game"),
+    user: OptionalId = query_id("user"),
+    game: OptionalId = query_id("game"),
     include_children: bool = query_game_include_children(),
     include_child_platforms: bool = query_include_child_platforms(
         "Include the playtime of child platforms (at any depth) in their parent. "
