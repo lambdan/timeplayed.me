@@ -16,7 +16,6 @@ const platforms = ref<Platform[]>([]);
 const pcPlatform = ref<PCPlatform>();
 const showNsfw = ref(false);
 const anonymous = ref(false);
-const hidePlaying = ref(false);
 const isPrivate = ref(false);
 // as "#rrggbb" for the color inputs, "" for none
 const colorPrimary = ref("");
@@ -36,7 +35,6 @@ watch(
     pcPlatform.value = user?.pc_platform as PCPlatform | undefined;
     showNsfw.value = !!user?.permissions.includes("show_nsfw");
     anonymous.value = !!user?.permissions.includes("anonymous");
-    hidePlaying.value = !!user?.permissions.includes("hide_playing");
     isPrivate.value = !!user?.permissions.includes("private");
     colorPrimary.value = user?.color_primary ? "#" + user.color_primary : "";
     colorSecondary.value = user?.color_secondary
@@ -94,7 +92,6 @@ async function save() {
       pc_platform: pcPlatform.value,
       show_nsfw: showNsfw.value,
       anonymous: anonymous.value,
-      hide_playing: hidePlaying.value,
       private: isPrivate.value,
       color_primary: colorPrimary.value,
       color_secondary: colorSecondary.value,
@@ -260,21 +257,6 @@ onMounted(async () => {
           }}
           due to it being inappropriate. Contact an admin if you believe this is
           a mistake.
-        </div>
-      </div>
-
-      <div class="mb-3">
-        <label for="hide-playing" class="form-label"
-          >Hide from now playing</label
-        >
-        <div class="form-check form-switch">
-          <input
-            id="hide-playing"
-            v-model="hidePlaying"
-            class="form-check-input"
-            type="checkbox"
-            role="switch"
-          />
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Navbar from "./components/Navbar.vue";
+import PlayingBanner from "./components/PlayingBanner.vue";
 import Footer from "./components/Footer.vue";
 import { onMounted, onBeforeUnmount } from "vue";
 
@@ -28,6 +29,7 @@ onMounted(() => {
 <template>
   <!-- full width navbar, its content lines up with the page container -->
   <Navbar />
+  <PlayingBanner />
   <!-- the one container for every page, pages lay themselves out with row g-4 and cols -->
   <div class="container pb-3">
     <main class="my-4">

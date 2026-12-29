@@ -464,14 +464,11 @@ export class TimeplayedAPI {
     return data;
   }
 
-  static async getPlaying(
-    query: paths["/playing"]["get"]["parameters"]["query"] = {},
-  ) {
-    const { data, error } = await this.client.GET("/playing", {
-      params: { query },
-    });
+  /** how many are playing right now */
+  static async getPlaying() {
+    const { data, error } = await this.client.GET("/playing");
     if (error) {
-      console.error("Error fetching who is playing:", error);
+      console.error("Error fetching how many are playing:", error);
       throw error;
     }
     return data;

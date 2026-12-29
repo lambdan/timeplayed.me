@@ -101,11 +101,11 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
 - User permissions are abuse switches, added after real misuse, so check them in the backend on every path, not just in the frontend:
     - `commands`: the remaining Discord commands
     - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity needs no permission
-    - `discord_tracking`: whether the user's Discord playtime is tracked (activity, now playing)
+    - `discord_tracking`: whether the user's Discord playtime is tracked
 - Privacy settings are user permissions too, set in settings, all off by default. None of them affect recording (activity, history, Discord history) or the admin routes, which show everything:
     - `anonymous` / `force_anonymous` (set by admins, the user can't turn it off): "User <id>", Discord default avatar, no `discord_id` in the public API
-    - `hide_playing`: left out of `/playing` for everyone, themselves too
     - `private`: left out of everything public (lists, totals, user counts, charts, game/platform stats, now playing, sitemap), even for themselves. Routes filtered to one user (`/user/{id}`, `?user=`) allow only that user and 404 for others (`check_user_filter` in `user/utils.py`, `ActivityQuery.visible_to`, `not_private_activity()` in `user/query.py`). New public routes need the same filtering
+- Now playing is only a number for everyone (`/playing`, the stats card), never who or what. Users see their own running sessions, manual and Discord, in the banner under the navbar (`PlayingBanner.vue`). Only `/admin` lists who's playing
 - Activities have no length limit. Admins hide the ones that look wrong by hand (eye button in /admin, Activities, sort by duration). Hidden activity (also of hidden games, like overlays) is counted nowhere, not even for its user, but they see it in their own activity list (`include_hidden` on `/activities`, marked with an eye) and on its activity page
 - Public routes only let users change their own activity. Admins edit other users' through the admin routes.
 - The navbar's Everyone | Just Me toggle is a core feature: logged in users can see every stat as only their own. New pages with stats should follow it: `meta.onlyMe` on the route in `router/index.ts` (the toggle is only shown there), `useOnlyMe().me` as the `user` filter. On Just Me, hide what only makes sense across users (player lists, user counts). Private users get it forced to Just Me. The front page doesn't follow it: logged in users only get their own stats, most played and activity. Visitors get everyone's stats and most played, without any player names

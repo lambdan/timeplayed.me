@@ -217,8 +217,8 @@ export interface paths {
         };
         /**
          * Get Playing
-         * @description Everyone playing something right now, from manual tracking and Discord, newest first.
-         *     The same user, game and platform from both is listed once, with the earliest start
+         * @description How many are playing something right now, from manual tracking and Discord. What you
+         *     are playing yourself is in /activity/live and /activity/live/discord
          */
         get: operations["get_playing_playing_get"];
         put?: never;
@@ -257,8 +257,7 @@ export interface paths {
         };
         /**
          * Get Own Discord Playing
-         * @description What your Discord presence is tracking right now, newest first, named as Discord says.
-         *     Shown even when you hide what you play or are private, unlike /playing
+         * @description What your Discord presence is tracking right now, newest first, named as Discord says
          */
         get: operations["get_own_discord_playing_activity_live_discord_get"];
         put?: never;
@@ -756,6 +755,16 @@ export interface components {
             /** Platform */
             platform: string;
             /**
+             * Game Id
+             * @description The game it will be stored as, null if it's not here yet
+             */
+            game_id: number | null;
+            /**
+             * Platform Id
+             * @description The platform it will be stored on, null if it's not here yet
+             */
+            platform_id: number | null;
+            /**
              * Started
              * @description Timestamp of when they started in milliseconds since epoch
              */
@@ -969,26 +978,11 @@ export interface components {
         };
         /**
          * API_Playing
-         * @description Someone playing a game right now, from manual tracking or their Discord presence
+         * @description How many are playing something right now, tracked manually or by Discord
          */
         API_Playing: {
-            /** User Id */
-            user_id: number;
-            /** Game Id */
-            game_id: number;
-            /** Platform Id */
-            platform_id: number;
-            /**
-             * Started
-             * @description Timestamp of when they started in milliseconds since epoch
-             */
-            started: number;
-            /**
-             * Source
-             * @description manual: manual tracking or the API, discord: their Discord presence
-             * @enum {string}
-             */
-            source: "manual" | "discord";
+            /** Players */
+            players: number;
         };
         /** API_PostActivity */
         API_PostActivity: {
@@ -1692,10 +1686,7 @@ export interface operations {
     };
     get_playing_playing_get: {
         parameters: {
-            query?: {
-                /** @description ID of the user to filter by */
-                user?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1708,16 +1699,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["API_Playing"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["API_Playing"];
                 };
             };
         };

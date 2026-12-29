@@ -317,7 +317,6 @@ def update_settings(
     for permission, value in [
         (Permission.SHOW_NSFW, data.show_nsfw),
         (Permission.ANONYMOUS, data.anonymous),
-        (Permission.HIDE_PLAYING, data.hide_playing),
         (Permission.PRIVATE, data.private),
     ]:
         if value is True:

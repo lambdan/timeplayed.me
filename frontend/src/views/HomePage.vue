@@ -144,7 +144,6 @@ watch(
           title="Your recent activity"
           :user="authenticatedUser"
           :limit="10"
-          showPlaying
           linkProfile
         />
       </div>

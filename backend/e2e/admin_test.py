@@ -90,7 +90,7 @@ class TestAdminUsers:
         r = client.get("/admin/permissions")
         assert r.status_code == 200, r.text
         user_settings = [p["name"] for p in r.json() if p["user_setting"]]
-        assert user_settings == ["anonymous", "hide_playing", "private", "show_nsfw"]
+        assert user_settings == ["anonymous", "private", "show_nsfw"]
 
     def test_add(self, admin):
         _, client = admin

@@ -32,7 +32,7 @@ from tpbackend.activity.models import (
 )
 from tpbackend.common.query import in_range, seconds_in_range
 from tpbackend.activity.query import ActivityQuery
-from tpbackend.activity.playing import own_discord_playing, playing_now
+from tpbackend.activity.playing import own_discord_playing, players_now
 from tpbackend.utils2 import parse_csv, clamp, validateTS, dt_to_ts, now
 from tpbackend.api.params import AscDescOrder, path_csv, query_csv, offset, limit
 from tpbackend.api.responses import bad_request, not_found
@@ -126,17 +126,13 @@ def get_oldest_activity(
     return x
 
 
-@router.get("/playing", tags=["activities", "live"], response_model=list[API_Playing])
-def get_playing(viewer: OptionalUser, user=query_id("user")) -> list[API_Playing]:
+@router.get("/playing", tags=["activities", "live"], response_model=API_Playing)
+def get_playing() -> API_Playing:
     """
-    Everyone playing something right now, from manual tracking and Discord, newest first.
-    The same user, game and platform from both is listed once, with the earliest start
+    How many are playing something right now, from manual tracking and Discord. What you
+    are playing yourself is in /activity/live and /activity/live/discord
     """
-    # 404 for private users, but to themselves
-    check_user_filter(user, viewer)
-    if user is not None:
-        user = int(user)
-    return playing_now(now(), user)
+    return API_Playing(players=players_now(now()))
 
 
 @router.get(
@@ -155,8 +151,7 @@ def get_live_activity(user: ManualActivityUser) -> API_LiveActivity:
 )
 def get_own_discord_playing(user: AuthenticatedUser) -> list[API_DiscordPlaying]:
     """
-    What your Discord presence is tracking right now, newest first, named as Discord says.
-    Shown even when you hide what you play or are private, unlike /playing
+    What your Discord presence is tracking right now, newest first, named as Discord says
     """
     return own_discord_playing(user, now())
 

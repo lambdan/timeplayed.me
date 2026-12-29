@@ -60,8 +60,7 @@ function load() {
   });
   if (!users) {
     TimeplayedAPI.getPlaying().then((playing) => {
-      if (request !== latest) return;
-      playingCount.value = new Set(playing.map((p) => p.user_id)).size;
+      if (request === latest) playingCount.value = playing.players;
     });
   }
 }

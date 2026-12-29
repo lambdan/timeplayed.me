@@ -80,9 +80,6 @@ class API_PutSettings(BaseModel):
         default=None,
         description="Hide name, avatar and Discord ID on the site",
     )
-    hide_playing: bool | None = Field(
-        default=None, description="Leave the user out of now playing"
-    )
     private: bool | None = Field(
         default=None,
         description="Only the user sees their page, their activity and stats are left out everywhere else",

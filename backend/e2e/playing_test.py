@@ -43,54 +43,45 @@ def ps5(make_platform):
     return make_platform("ps5")
 
 
+def players(client) -> int:
+    r = client.get("/playing")
+    assert r.status_code == 200, r.text
+    # only the number, nothing about who or what
+    assert list(r.json()) == ["players"]
+    return r.json()["players"]
+
+
 class TestPlaying:
     def test_nothing(self, api):
-        r = api.get("/playing")
-        assert r.status_code == 200, r.text
-        assert r.json() == []
+        assert players(api) == 0
 
     def test_manual(self, api, make_user, make_game, ps5):
-        user, _ = make_user(permissions=DEFAULT_PERMISSIONS)
+        alice, _ = make_user(name="alice", permissions=DEFAULT_PERMISSIONS)
+        bob, _ = make_user(name="bob", permissions=DEFAULT_PERMISSIONS)
         game = make_game()
-        started = minutes_ago(10)
-        LiveActivity.create(user=user, game=game, platform=ps5, started=started)
-
-        r = api.get("/playing")
-        assert r.status_code == 200, r.text
-        assert r.json() == [
-            {
-                "user_id": user.get_id(),
-                "game_id": game.get_id(),
-                "platform_id": ps5.get_id(),
-                "started": ts(started),
-                "source": "manual",
-            }
-        ]
+        for user in (alice, bob):
+            LiveActivity.create(
+                user=user, game=game, platform=ps5, started=minutes_ago(10)
+            )
+        assert players(api) == 2
 
     def test_manual_without_permission(self, api, make_user, make_game, ps5):
         user, _ = make_user(permissions=[])
         LiveActivity.create(
             user=user, game=make_game(), platform=ps5, started=minutes_ago(10)
         )
-        assert api.get("/playing").json() == []
+        assert players(api) == 0
 
     def test_manual_inactive_is_left_out(self, api, make_user, make_game, ps5):
         # started long ago, and they haven't been seen since: likely closed the tab
-        user, _ = make_user(permissions=DEFAULT_PERMISSIONS)
-        LiveActivity.create(
-            user=user, game=make_game(), platform=ps5, started=minutes_ago(9 * 60)
-        )
-        assert api.get("/playing").json() == []
-
-    def test_manual_inactive_is_kept(self, make_user, make_game, ps5):
         user, client = make_user(permissions=DEFAULT_PERMISSIONS)
         LiveActivity.create(
             user=user, game=make_game(), platform=ps5, started=minutes_ago(9 * 60)
         )
+        assert players(api) == 0
         # so they can still stop or abort it, which also makes them active again
         assert client.get("/activity/live").status_code == 200
-        [playing] = client.get("/playing").json()
-        assert playing["user_id"] == user.get_id()
+        assert players(api) == 1
 
     def test_manual_long_but_active_is_there(self, api, make_user, make_game, ps5):
         user, _ = make_user(
@@ -99,36 +90,13 @@ class TestPlaying:
         LiveActivity.create(
             user=user, game=make_game(), platform=ps5, started=minutes_ago(20 * 60)
         )
-        [playing] = api.get("/playing").json()
-        assert playing["user_id"] == user.get_id()
+        assert players(api) == 1
 
     def test_discord(self, api, make_user, make_game, ps5):
-        user, _ = make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
-        game = make_game("Some Game")
-        discord_started = minutes_ago(40)
-        presence("555", "Some Game", "ps5", discord_started=discord_started)
-
-        [playing] = api.get("/playing").json()
-        assert playing["user_id"] == user.get_id()
-        assert playing["game_id"] == game.get_id()
-        assert playing["platform_id"] == ps5.get_id()
-        # Discord's start is earlier than when the bot first saw them
-        assert playing["started"] == ts(discord_started)
-        assert playing["source"] == "discord"
-
-    def test_discord_mapped_like_the_sync(
-        self, api, make_user, make_game, make_platform
-    ):
-        make_user(
-            discord_id="555", permissions=DEFAULT_PERMISSIONS, pc_platform="linux"
-        )
-        game = make_game("Some Game", aliases=["Some Game Beta"])
-        linux = make_platform("linux")
-        presence("555", "Some Game Beta with Medal", "pc")
-
-        [playing] = api.get("/playing").json()
-        assert playing["game_id"] == game.get_id()
-        assert playing["platform_id"] == linux.get_id()
+        make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
+        make_game("Some Game")
+        presence("555", "Some Game", "ps5")
+        assert players(api) == 1
 
     def test_discord_skipped(self, api, make_user, make_game, ps5):
         make_user(name="a", discord_id="1", permissions=DEFAULT_PERMISSIONS)
@@ -137,8 +105,6 @@ class TestPlaying:
         make_game("Hidden", hidden=True)
         # game not created yet
         presence("1", "Unknown", "ps5")
-        # platform not created yet
-        presence("1", "Known", "switch2")
         # hidden game
         presence("1", "Hidden", "ps5")
         # not seen for a while, the bot was down
@@ -147,23 +113,19 @@ class TestPlaying:
         presence("2", "Known", "ps5")
         # no user yet
         presence("3", "Known", "ps5")
+        assert players(api) == 0
 
-        assert api.get("/playing").json() == []
-
-    def test_new_user_game_and_platform_show_right_away(self, api):
+    def test_new_user_game_and_platform_count_right_away(self, api):
         discord_presence.update(
             "777", "newguy", [Playing("Brand New Game", "switch2", None)], now()
         )
 
-        user = User.get(User.discord_id == "777")
+        assert User.get_or_none(User.discord_id == "777")
+        assert Platform.get_or_none(Platform.abbreviation == "switch2")
         game = Game.get(Game.name == "Brand New Game")
-        platform = Platform.get(Platform.abbreviation == "switch2")
         assert not game.get_approved()
         assert Activity.select().count() == 0
-        [playing] = api.get("/playing").json()
-        assert playing["user_id"] == user.get_id()
-        assert playing["game_id"] == game.get_id()
-        assert playing["platform_id"] == platform.get_id()
+        assert players(api) == 1
         assert api.get(f"/game/{game.get_id()}").json()["name"] == "<pending game>"
 
     def test_nothing_created_without_discord_tracking(self, make_user):
@@ -183,40 +145,16 @@ class TestPlaying:
         LiveActivity.create(
             user=user, game=child, platform=ps5, started=minutes_ago(10)
         )
-        assert api.get("/playing").json() == []
+        assert players(api) == 0
 
-    def test_manual_and_discord_is_listed_once(self, api, make_user, make_game, ps5):
+    def test_player_is_counted_once(self, api, make_user, make_game, ps5):
         user, _ = make_user(discord_id="555", permissions=DEFAULT_PERMISSIONS)
         game = make_game("Some Game")
+        make_game("Other Game")
         LiveActivity.create(user=user, game=game, platform=ps5, started=minutes_ago(10))
-        presence("555", "Some Game", "ps5", started=minutes_ago(20))
-
-        [playing] = api.get("/playing").json()
-        assert playing["started"] == ts(DiscordPresence.get().get_started())
-        assert playing["source"] == "discord"
-
-    def test_newest_first(self, api, make_user, make_game, ps5):
-        alice, _ = make_user(name="alice", permissions=DEFAULT_PERMISSIONS)
-        bob, _ = make_user(name="bob", permissions=DEFAULT_PERMISSIONS)
-        game = make_game()
-        LiveActivity.create(
-            user=alice, game=game, platform=ps5, started=minutes_ago(60)
-        )
-        LiveActivity.create(user=bob, game=game, platform=ps5, started=minutes_ago(5))
-
-        r = api.get("/playing")
-        assert [p["user_id"] for p in r.json()] == [bob.get_id(), alice.get_id()]
-
-    def test_one_user(self, api, make_user, make_game, ps5):
-        alice, _ = make_user(name="alice")
-        bob, _ = make_user(name="bob")
-        game = make_game()
-        for user in (alice, bob):
-            LiveActivity.create(user=user, game=game, platform=ps5, started=now())
-
-        r = api.get("/playing", params={"user": bob.get_id()})
-        assert r.status_code == 200, r.text
-        assert [p["user_id"] for p in r.json()] == [bob.get_id()]
+        presence("555", "Some Game", "ps5")
+        presence("555", "Other Game", "ps5")
+        assert players(api) == 1
 
 
 class TestOwnDiscordPlaying:
@@ -242,23 +180,36 @@ class TestOwnDiscordPlaying:
             {
                 "game_name": "Some Game",
                 "platform": "ps5",
+                "game_id": None,
+                "platform_id": None,
                 "started": ts(discord_started),
             }
         ]
 
-    @pytest.mark.parametrize(
-        "permission", [Permission.HIDE_PLAYING, Permission.PRIVATE]
-    )
-    def test_hidden_from_others_but_not_themselves(
-        self, api, make_user, make_game, ps5, permission
+    def test_stored_game_and_platform(self, make_user, make_game, make_platform):
+        """the ids are the ones it's stored on: aliases and the user's own OS"""
+        _, client = make_user(
+            discord_id="555", permissions=DEFAULT_PERMISSIONS, pc_platform="linux"
+        )
+        game = make_game("Some Game", aliases=["Some Game Beta"])
+        linux = make_platform("linux")
+        presence("555", "Some Game Beta with Medal", "pc")
+
+        [playing] = client.get("/activity/live/discord").json()
+        assert playing["game_name"] == "Some Game Beta with Medal"
+        assert playing["game_id"] == game.get_id()
+        assert playing["platform_id"] == linux.get_id()
+
+    def test_private_is_not_counted_but_sees_their_own(
+        self, api, make_user, make_game, ps5
     ):
         _, client = make_user(
-            discord_id="555", permissions=DEFAULT_PERMISSIONS + [permission]
+            discord_id="555", permissions=DEFAULT_PERMISSIONS + [Permission.PRIVATE]
         )
         make_game("Some Game")
         presence("555", "Some Game", "ps5")
 
-        assert api.get("/playing").json() == []
+        assert players(api) == 0
         [playing] = client.get("/activity/live/discord").json()
         assert playing["game_name"] == "Some Game"
 

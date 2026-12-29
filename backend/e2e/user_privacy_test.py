@@ -144,7 +144,6 @@ class TestSettings:
         "setting, permission",
         [
             ("anonymous", Permission.ANONYMOUS),
-            ("hide_playing", Permission.HIDE_PLAYING),
             ("private", Permission.PRIVATE),
         ],
     )
@@ -182,26 +181,6 @@ class TestSettings:
         assert r.status_code == 200, r.text
         assert Permission.QUARANTINED in r.json()["permissions"]
         assert User.get_by_id(user.get_id()).is_private()
-
-
-class TestHidePlaying:
-    def test_left_out(self, api, make_user, make_game, make_platform):
-        shown, _ = make_user(name="shown")
-        hidden, hidden_client = make_user(
-            name="hidden", permissions=with_permission(Permission.HIDE_PLAYING)
-        )
-        game = make_game()
-        platform = make_platform()
-        for user in (shown, hidden):
-            LiveActivity.create(user=user, game=game, platform=platform, started=now())
-
-        # not even to themselves
-        for client in (api, hidden_client):
-            r = client.get("/playing")
-            assert r.status_code == 200, r.text
-            assert [p["user_id"] for p in r.json()] == [shown.get_id()]
-            r = client.get("/playing", params={"user": hidden.get_id()})
-            assert r.json() == []
 
 
 class TestPrivate:
@@ -326,15 +305,8 @@ class TestPrivate:
             platform=world["platform"],
             started=now(),
         )
-        assert api.get("/playing").json() == []
-        assert world["client"].get("/playing").json() == []
-
-        # but on their own page
-        uid = world["private"].get_id()
-        r = api.get("/playing", params={"user": uid})
-        assert r.status_code == 404
-        r = world["client"].get("/playing", params={"user": uid})
-        assert [p["user_id"] for p in r.json()] == [uid]
+        assert api.get("/playing").json() == {"players": 0}
+        assert world["client"].get("/playing").json() == {"players": 0}
 
     def test_not_in_sitemap(self, api, world):
         r = api.get("/sitemap.xml")

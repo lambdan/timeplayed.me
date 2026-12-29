@@ -5,7 +5,6 @@ import { TimeplayedAPI } from "../api.client";
 import DateRangerPicker from "./Misc/DateRangerPicker.vue";
 import CalendarBasic from "./CalendarBasic.vue";
 import ActivityRow from "./ActivityRow.vue";
-import PlayingNowRows from "./PlayingNowRows.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -22,8 +21,6 @@ const props = withDefaults(
     linkProfile?: boolean;
     showExpand?: boolean;
     showDateRange?: boolean;
-    /** what's being played right now at the top (only filtered by user) */
-    showPlaying?: boolean;
   }>(),
   {
     title: "Activity",
@@ -35,7 +32,6 @@ const props = withDefaults(
 );
 
 const fetching = ref(false);
-const playingRows = ref<InstanceType<typeof PlayingNowRows>>();
 const FAKE_SLEEP = 500;
 
 const activities = ref<Activity[]>([]);
@@ -110,10 +106,6 @@ async function autoRefresh() {
       seen.value.add(activity.id);
     }
     total.value += data.length;
-    if (data.length) {
-      // a session that ended is stored now, so it's not playing anymore
-      playingRows.value?.load();
-    }
     lastCheck = Date.now();
     sortByRecent();
     await new Promise((resolve) => setTimeout(resolve, FAKE_SLEEP));
@@ -172,12 +164,7 @@ onMounted(async () => {
 
       <!-- columns that would just repeat the page (like the game on a game page) are left out -->
       <table class="table table-sm table-hover table-responsive align-middle">
-        <tbody v-if="showPlaying">
-          <PlayingNowRows ref="playingRows" :user="user" />
-        </tbody>
-        <tbody
-          :class="{ 'table-group-divider': showPlaying && playingRows?.count }"
-        >
+        <tbody>
           <ActivityRow
             v-for="a in activities"
             :key="a.id"

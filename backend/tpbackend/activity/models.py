@@ -1,5 +1,3 @@
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
 from tpbackend.common.models import BaseTotals
@@ -72,18 +70,10 @@ class API_LiveActivity(BaseModel):
 
 class API_Playing(BaseModel):
     """
-    Someone playing a game right now, from manual tracking or their Discord presence
+    How many are playing something right now, tracked manually or by Discord
     """
 
-    user_id: int
-    game_id: int
-    platform_id: int
-    started: int = Field(
-        description="Timestamp of when they started in milliseconds since epoch"
-    )
-    source: Literal["manual", "discord"] = Field(
-        description="manual: manual tracking or the API, discord: their Discord presence"
-    )
+    players: int
 
 
 class API_DiscordPlaying(BaseModel):
@@ -93,6 +83,12 @@ class API_DiscordPlaying(BaseModel):
 
     game_name: str
     platform: str
+    game_id: int | None = Field(
+        description="The game it will be stored as, null if it's not here yet"
+    )
+    platform_id: int | None = Field(
+        description="The platform it will be stored on, null if it's not here yet"
+    )
     started: int = Field(
         description="Timestamp of when they started in milliseconds since epoch"
     )

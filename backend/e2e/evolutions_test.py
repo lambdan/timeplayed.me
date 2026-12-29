@@ -331,3 +331,24 @@ class TestEvolution27:
         assert permissions(long) == ["commands", "manual_activity"]
         assert permissions(other) == ["commands"]
         assert permissions(empty) is None
+
+
+class TestEvolution28:
+    """hide_playing is gone"""
+
+    def test_removed(self, db):
+        def user(permissions):
+            return User.create(name="x", permissions=permissions)
+
+        hiding = user(["commands", "hide_playing", "private"])
+        other = user(["commands"])
+        empty = user(None)
+
+        tp_db.execute_sql((evolutions.EVOLUTIONS_DIR / "28.sql").read_text())
+
+        def permissions(u):
+            return User.get_by_id(u.get_id()).get_permissions()
+
+        assert permissions(hiding) == ["commands", "private"]
+        assert permissions(other) == ["commands"]
+        assert permissions(empty) is None

@@ -3,7 +3,6 @@ import DiscordAvatar from "./DiscordAvatar.vue";
 import type { UserWithStats } from "../api.models";
 import AdminEditLink from "./Misc/AdminEditLink.vue";
 import InfoStatTiles from "./Misc/InfoStatTiles.vue";
-import PlayingNowTiles from "./Users/PlayingNowTiles.vue";
 import UserRecaps from "./Users/UserRecaps.vue";
 
 defineProps<{ user: UserWithStats }>();
@@ -36,9 +35,7 @@ defineProps<{ user: UserWithStats }>();
               { label: 'Games', value: user.stats.game_count },
               { label: 'Platforms', value: user.stats.platform_count },
             ]"
-          >
-            <PlayingNowTiles :userId="user.id" />
-          </InfoStatTiles>
+          />
           <UserRecaps :userId="user.id" class="mt-2" />
         </div>
       </div>

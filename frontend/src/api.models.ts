@@ -11,7 +11,6 @@ export type ActivitiesQuery =
   paths["/activities"]["get"]["parameters"]["query"];
 
 export type LiveActivity = components["schemas"]["API_LiveActivity"];
-export type Playing = components["schemas"]["API_Playing"];
 export type DiscordPlaying = components["schemas"]["API_DiscordPlaying"];
 export type LiveActivityPost =
   paths["/activity/live"]["post"]["requestBody"]["content"]["application/json"];
@@ -36,7 +35,6 @@ export type SettingsPut = {
   pc_platform?: PCPlatform;
   show_nsfw?: boolean;
   anonymous?: boolean;
-  hide_playing?: boolean;
   private?: boolean;
   // the user page's theme, hex (# optional), "" removes
   color_primary?: string;

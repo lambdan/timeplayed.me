@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
-import { useLiveActivity } from "../composables/useLiveActivity";
 import DiscordAvatar from "./DiscordAvatar.vue";
 import OnlyMeToggle from "./Misc/OnlyMeToggle.vue";
 
@@ -12,8 +11,6 @@ const route = useRoute();
 const showOnlyMe = computed(
   () => !!authenticatedUser.value && !!route.meta.onlyMe,
 );
-// highlighted while a manual tracking session is running, so it isn't forgotten
-const { liveActivity } = useLiveActivity();
 </script>
 
 <template>
@@ -22,10 +19,8 @@ const { liveActivity } = useLiveActivity();
       <a href="/" class="navbar-brand">timeplayed.me</a>
       <!-- in the bar on phones, so it doesn't hide in the collapsed menu -->
       <OnlyMeToggle v-if="showOnlyMe" class="d-lg-none ms-auto me-2" />
-      <!-- green while a manual tracking session is running, like the button in the menu -->
       <button
         class="navbar-toggler"
-        :class="{ 'bg-success border-success': liveActivity }"
         type="button"
         data-bs-toggle="collapse"
         data-bs-target="#navbarSupportedContent"
@@ -55,9 +50,7 @@ const { liveActivity } = useLiveActivity();
             >
           </li>
           <li class="nav-item">
-            <a
-              :class="liveActivity ? 'btn btn-success' : 'nav-link'"
-              href="/manual-tracking"
+            <a class="nav-link" href="/manual-tracking"
               ><i class="bi bi-stopwatch"></i> Manual Tracking</a
             >
           </li>
