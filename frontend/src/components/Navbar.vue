@@ -29,8 +29,11 @@ const homeHref = computed(() =>
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
         <ul class="navbar-nav gap-1">
           <li class="nav-item">
-            <a class="nav-link" :href="homeHref">
-              <i class="bi bi-house-fill"></i> Home</a
+            <a v-if="authenticatedUser" class="nav-link" :href="homeHref"
+              ><i class="bi bi-person-fill"></i> Profile</a
+            >
+            <a v-else class="nav-link" :href="homeHref"
+              ><i class="bi bi-house-fill"></i> Home</a
             >
           </li>
           <!-- users, games and platforms are reached through browse -->
