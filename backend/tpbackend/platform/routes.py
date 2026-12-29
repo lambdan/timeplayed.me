@@ -91,7 +91,7 @@ def __get_platforms_stats(
 )
 def get_single_platform_stats(
     viewer: OptionalUser,
-    platform_id=path_id("platform"),
+    platform_id: int = path_id("platform"),
     before=query_ts("before"),
     after=query_ts("after"),
     user: OptionalId = query_id("user"),
@@ -100,7 +100,7 @@ def get_single_platform_stats(
     include_child_platforms: bool = query_include_child_platforms(),
 ) -> API_PlatformWithStats:
     x = __get_platforms_stats(
-        pids=[int(platform_id)],
+        pids=[platform_id],
         before=before,
         after=after,
         user_id=user,
@@ -223,7 +223,7 @@ def __get_platforms(
     response_model=API_Platform,
 )
 def get_single_platform(platform_id: int) -> API_Platform:
-    x = __get_platforms(ids=[int(platform_id)])
+    x = __get_platforms(ids=[platform_id])
     if len(x) == 0:
         return not_found("Platform not found")
     return x[0]

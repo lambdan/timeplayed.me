@@ -103,10 +103,8 @@ def query_search(name: str):
 
 
 def path_id(name: str):
-    return Path(
-        description=f"ID of the {name} to filter by",
-        json_schema_extra={"type": "integer"},
-    )
+    """for int parameters, the type is what makes invalid ones a 422"""
+    return Path(description=f"ID of the {name} to filter by")
 
 
 def path_csv(name: str):

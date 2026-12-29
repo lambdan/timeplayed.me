@@ -107,7 +107,7 @@ def __get_games_stats(
 )
 def get_single_game_stats(
     viewer: OptionalUser,
-    game_id=path_id("game"),
+    game_id: int = path_id("game"),
     before=query_ts("before"),
     after=query_ts("after"),
     user: OptionalId = query_id("user"),
@@ -116,7 +116,7 @@ def get_single_game_stats(
     include_children: bool = query_include_children(),
 ) -> API_GameWithStats:
     x = __get_games_stats(
-        gids=[int(game_id)],
+        gids=[game_id],
         before=before,
         after=after,
         user_id=user,
@@ -245,15 +245,15 @@ def __get_games(
     tags=["games"],
     response_model=API_Game,
 )
-def get_single_game(viewer: OptionalUser, game_id=path_id("game")) -> API_Game:
+def get_single_game(viewer: OptionalUser, game_id: int = path_id("game")) -> API_Game:
     """
     Hidden games are only found by users who have played them, NSFW ones by everyone
     logged in
     """
-    x = __get_games(viewer, ids=[int(game_id)])
+    x = __get_games(viewer, ids=[game_id])
     if len(x) > 0:
         return x[0]
-    game = GameSelect.by_id(int(game_id))
+    game = GameSelect.by_id(game_id)
     if game and viewer and game.user_has_played(viewer, include_hidden=True):
         # most were never approved, but what they played is no secret to them
         return API_Game.from_game(game, viewer).model_copy(
@@ -270,8 +270,10 @@ def get_single_game(viewer: OptionalUser, game_id=path_id("game")) -> API_Game:
     "its versions, and where it's from. None for games an admin hasn't approved yet. "
     "NSFW games are only found when logged in",
 )
-def get_game_cover(viewer: OptionalUser, game_id=path_id("game")) -> API_GameCover:
-    game = GameSelect.by_id(int(game_id))
+def get_game_cover(
+    viewer: OptionalUser, game_id: int = path_id("game")
+) -> API_GameCover:
+    game = GameSelect.by_id(game_id)
     if not game or (game.get_nsfw() and not viewer):
         return not_found("Game not found")
     cover = find_public_cover(game)
@@ -297,9 +299,9 @@ def get_game_cover(viewer: OptionalUser, game_id=path_id("game")) -> API_GameCov
 def get_game_cover_image(
     viewer: OptionalUser,
     version: CoverVersion,
-    game_id=path_id("game"),
+    game_id: int = path_id("game"),
 ):
-    game = GameSelect.by_id(int(game_id))
+    game = GameSelect.by_id(game_id)
     if not game or (game.get_nsfw() and not viewer):
         return not_found("Game not found")
     image = find_public_cover(game).versions.get(version)
@@ -320,7 +322,7 @@ def get_game_cover_image(
     description="Get a game by its IGDB ID. If the game is not in the database, it will be created from IGDB data. Needs a login",
 )
 def get_single_game_by_igdb_id(
-    viewer: AuthenticatedUser, igdb_id=path_id("IGDB game")
+    viewer: AuthenticatedUser, igdb_id: int = path_id("IGDB game")
 ) -> API_Game:
     x = get_or_create_game(igdb_id, "Created by IGDB ID lookup")
     if x:
