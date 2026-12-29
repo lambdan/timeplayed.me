@@ -474,36 +474,6 @@ export class TimeplayedAPI {
     return data;
   }
 
-  static async getNewestActivity(
-    query: paths["/activity/newest"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/activity/newest", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching newest activity:", error);
-      throw error;
-    }
-    return data;
-  }
-
-  static async getOldestActivity(
-    query: paths["/activity/oldest"]["get"]["parameters"]["query"],
-  ) {
-    const { data, error } = await this.client.GET("/activity/oldest", {
-      params: {
-        query,
-      },
-    });
-    if (error) {
-      console.error("Error fetching oldest activity:", error);
-      throw error;
-    }
-    return data;
-  }
-
   /** years whose recap is out, newest first */
   static async getRecaps() {
     return this.getUnlisted<Recap[]>("/recap");

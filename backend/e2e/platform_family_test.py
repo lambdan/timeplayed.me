@@ -128,10 +128,6 @@ class TestPlatformFilter:
         r = viewer.get("/activities", params=self.params(family, True))
         assert len(r.json()) == 3
 
-    def test_newest_activity(self, viewer, family):
-        r = viewer.get("/activity/newest", params=self.params(family, True))
-        assert r.json()["platform_id"] == family["deck"].get_id()
-
     def test_chart(self, api, family):
         def total(include):
             r = api.get("/charts/playtime/by_day", params=self.params(family, include))

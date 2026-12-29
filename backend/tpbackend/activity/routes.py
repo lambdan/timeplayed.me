@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Query
-from typing import Literal
 from tpbackend.activity.controller import (
     abort_live_activity_through_api,
     add_through_api,
@@ -18,7 +17,7 @@ from tpbackend.api.params import (
     query_ts,
     sorts,
 )
-from tpbackend.storage import Activity, User
+from tpbackend.storage import Activity
 from tpbackend.user.utils import check_user_filter, require_login
 from tpbackend.activity.models import (
     API_Activity,
@@ -34,39 +33,14 @@ from tpbackend.common.query import in_range, seconds_in_range
 from tpbackend.activity.query import ActivityQuery
 from tpbackend.activity.playing import own_discord_playing, players_now
 from tpbackend.utils2 import parse_csv, clamp, validateTS, dt_to_ts, now
-from tpbackend.api.params import AscDescOrder, path_csv, query_csv, offset, limit
-from tpbackend.api.responses import bad_request, not_found
+from tpbackend.api.params import AscDescOrder, query_csv, offset, limit
+from tpbackend.api.responses import not_found
 from peewee import fn
 import logging
 
 logger = logging.getLogger("activity_routes")
 
 router = APIRouter()
-
-
-def __get_newest_or_oldest(
-    which: Literal["newest", "oldest"],
-    viewer: User,
-    user=None,
-    game=None,
-    platform=None,
-    include_children=False,
-    include_child_platforms=False,
-) -> API_Activity | None:
-    # 404 for private users, but to themselves
-    check_user_filter(user, viewer)
-    query = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=bool(user))
-    if user:
-        query = ActivityQuery.user(query, user)
-    if game:
-        query = ActivityQuery.game(query, game, include_children)
-    if platform:
-        query = ActivityQuery.platform(query, platform, include_child_platforms)
-    if query.count() == 0:
-        return None
-    order = "desc" if which == "newest" else "asc"
-    query = ActivityQuery.apply_sort(query, "timestamp", order)
-    return API_Activity.from_activity(query.first())
 
 
 @router.post(
@@ -76,60 +50,6 @@ def __get_newest_or_oldest(
 )
 def add_activity(user: ManualActivityUser, data: API_PostActivity) -> API_Activity:
     return add_through_api(user=user, data=data)
-
-
-@router.get(
-    "/activity/newest",
-    tags=["activities", "authenticated"],
-    response_model=API_Activity,
-)
-def get_newest_activity(
-    viewer: AuthenticatedUser,
-    user=query_id("user"),
-    game=query_id("game"),
-    include_children: bool = query_game_include_children(),
-    platform=query_id("platform"),
-    include_child_platforms: bool = query_platform_include_children(),
-) -> API_Activity | None:
-    x = __get_newest_or_oldest(
-        which="newest",
-        viewer=viewer,
-        user=user,
-        game=game,
-        platform=platform,
-        include_children=include_children,
-        include_child_platforms=include_child_platforms,
-    )
-    if not x:
-        raise not_found("No activity found")
-    return x
-
-
-@router.get(
-    "/activity/oldest",
-    tags=["activities", "authenticated"],
-    response_model=API_Activity,
-)
-def get_oldest_activity(
-    viewer: AuthenticatedUser,
-    user=query_id("user"),
-    game=query_id("game"),
-    include_children: bool = query_game_include_children(),
-    platform=query_id("platform"),
-    include_child_platforms: bool = query_platform_include_children(),
-) -> API_Activity | None:
-    x = __get_newest_or_oldest(
-        which="oldest",
-        viewer=viewer,
-        user=user,
-        game=game,
-        platform=platform,
-        include_children=include_children,
-        include_child_platforms=include_child_platforms,
-    )
-    if not x:
-        raise not_found("No activity found")
-    return x
 
 
 @router.get("/playing", tags=["activities", "live"], response_model=API_Playing)
@@ -218,23 +138,6 @@ def patch_activity(
 ) -> API_Activity:
     """Change the game and/or platform of one of your own activities, like an emulator to the actual game. Only the fields that are sent are changed"""
     return patch_through_api(user=user, activity_id=id, data=data)
-
-
-@router.get(
-    "/activities/{ids}",
-    tags=["activities", "authenticated"],
-    response_model=list[API_Activity],
-)
-def get_many_activities(
-    viewer: AuthenticatedUser, ids=path_csv("activity ids")
-) -> list[API_Activity]:
-    aids = parse_csv(ids)  # haha
-    if len(aids) > 100:
-        return bad_request("Cannot request more than 100 activities at once")
-
-    activities = ActivityQuery.visible_to(ActivityQuery.base(), viewer, one_user=True)
-    activities = ActivityQuery.ids(activities, aids)
-    return [API_Activity.from_activity(a) for a in activities]
 
 
 @router.get(

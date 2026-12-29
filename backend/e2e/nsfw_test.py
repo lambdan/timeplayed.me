@@ -108,14 +108,8 @@ class TestOutsiders:
         assert ids(client.get("/activities", params=params)) == [safe_id]
         params = {"game": world["nsfw"].get_id()}
         assert ids(client.get("/activities", params=params)) == []
-        for which in ("newest", "oldest"):
-            r = client.get(f"/activity/{which}")
-            assert r.json()["id"] == safe_id
-            r = client.get(f"/activity/{which}", params=params)
-            assert r.status_code == 404
         for id in nsfw_ids:
             assert client.get(f"/activity/{id}").status_code == 404
-            assert ids(client.get(f"/activities/{id}")) == []
 
     def test_totals(self, outsider, world):
         for params in ({}, {"users": str(world["alice"].get_id())}):
@@ -268,7 +262,6 @@ class TestPlayers:
     def test_activity(self, player):
         activity_id = player["activity"].get_id()
         assert player["client"].get(f"/activity/{activity_id}").status_code == 200
-        assert ids(player["client"].get(f"/activities/{activity_id}")) == [activity_id]
 
 
 class TestSpecialCases:

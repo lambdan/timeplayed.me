@@ -174,40 +174,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/activity/newest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Newest Activity */
-        get: operations["get_newest_activity_activity_newest_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/activity/oldest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Oldest Activity */
-        get: operations["get_oldest_activity_activity_oldest_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/playing": {
         parameters: {
             query?: never;
@@ -308,23 +274,6 @@ export interface paths {
          * @description Change the game and/or platform of one of your own activities, like an emulator to the actual game. Only the fields that are sent are changed
          */
         patch: operations["patch_activity_activity__id__patch"];
-        trace?: never;
-    };
-    "/activities/{ids}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Many Activities */
-        get: operations["get_many_activities_activities__ids__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/activities": {
@@ -1540,86 +1489,6 @@ export interface operations {
             };
         };
     };
-    get_newest_activity_activity_newest_get: {
-        parameters: {
-            query?: {
-                /** @description ID of the user to filter by */
-                user?: number;
-                /** @description ID of the game to filter by */
-                game?: number;
-                /** @description When filtering by game, also include its child games (at any depth). */
-                include_children?: boolean;
-                /** @description ID of the platform to filter by */
-                platform?: number;
-                /** @description When filtering by platform, also include its child platforms (at any depth). */
-                include_child_platforms?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["API_Activity"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_oldest_activity_activity_oldest_get: {
-        parameters: {
-            query?: {
-                /** @description ID of the user to filter by */
-                user?: number;
-                /** @description ID of the game to filter by */
-                game?: number;
-                /** @description When filtering by game, also include its child games (at any depth). */
-                include_children?: boolean;
-                /** @description ID of the platform to filter by */
-                platform?: number;
-                /** @description When filtering by platform, also include its child platforms (at any depth). */
-                include_child_platforms?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["API_Activity"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_playing_playing_get: {
         parameters: {
             query?: never;
@@ -1837,38 +1706,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["API_Activity"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_many_activities_activities__ids__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Comma-separated list of activity ids to filter by */
-                ids: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["API_Activity"][];
                 };
             };
             /** @description Validation Error */

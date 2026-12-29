@@ -194,8 +194,6 @@ class TestPrivate:
         # what the user page asks for, filtered to them
         paths = [
             ("/activities", {"user": uid}),
-            ("/activity/newest", {"user": uid}),
-            ("/activity/oldest", {"user": uid}),
             ("/games-stats", {"user": uid}),
             ("/platforms-stats", {"user": uid}),
             ("/charts/playtime/by_day", {"user": uid}),
@@ -253,16 +251,12 @@ class TestPrivate:
             assert [u["id"] for u in r.json()] == [public_id]
             r = client.get("/activities")
             assert [a["id"] for a in r.json()] == [world["public_activity"].get_id()]
-            r = client.get("/activity/newest")
-            assert r.json()["id"] == world["public_activity"].get_id()
 
     def test_their_activity(self, world):
         aid = world["private_activity"].get_id()
         other = world["public_client"]
         assert other.get(f"/activity/{aid}").status_code == 404
         assert world["client"].get(f"/activity/{aid}").status_code == 200
-        assert other.get(f"/activities/{aid}").json() == []
-        assert len(world["client"].get(f"/activities/{aid}").json()) == 1
 
     def test_not_found_by_id_or_search(self, api, world):
         uid = world["private"].get_id()
@@ -319,10 +313,7 @@ class TestLoggedOut:
             ("/activities", {}),
             ("/activities", {"user": "{user}"}),
             ("/activities", {"game": "{game}"}),
-            ("/activities/{activity}", {}),
             ("/activity/{activity}", {}),
-            ("/activity/newest", {}),
-            ("/activity/oldest", {"user": "{user}"}),
             # what a user played
             ("/games-stats", {"user": "{user}"}),
             ("/games-stats/{game}", {"user": "{user}"}),

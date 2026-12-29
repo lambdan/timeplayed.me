@@ -153,10 +153,6 @@ class TestGameFilter:
         # hidden STRP EU activity not included
         assert len(r.json()) == 4
 
-    def test_newest_activity(self, viewer, family):
-        r = viewer.get("/activity/newest", params=self.params(family, True))
-        assert r.json()["game_id"] == family["strp"].get_id()
-
     def test_chart(self, api, family):
         r = api.get("/charts/playtime/by_day", params=self.params(family, True))
         assert r.status_code == 200

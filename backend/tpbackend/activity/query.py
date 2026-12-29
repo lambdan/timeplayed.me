@@ -59,13 +59,6 @@ class ActivityQuery:
         return query.where(Activity.id == activity_id)  # type: ignore
 
     @staticmethod
-    def ids(
-        query,
-        activity_ids: list[int],
-    ):
-        return query.where(Activity.id.in_(activity_ids))  # type: ignore
-
-    @staticmethod
     def user(query, user: int | User):
         return query.where(Activity.user == user)  # type: ignore
 
