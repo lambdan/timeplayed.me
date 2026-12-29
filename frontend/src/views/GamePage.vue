@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import RecentActivityCard from "../components/RecentActivityCard.vue";
 import { useRoute } from "vue-router";
 import GameInfoCard from "../components/GameInfoCard.vue";
+import InfoStatTiles from "../components/Misc/InfoStatTiles.vue";
 import TopPlayersCard from "../components/Users/TopPlayersCard.vue";
 import TopPlatformsList from "../components/Platforms/TopPlatformsList.vue";
 import ChildGamesCard from "../components/Games/ChildGamesCard.vue";
 import DateRangerPicker from "../components/Misc/DateRangerPicker.vue";
+import DiscordAvatar from "../components/DiscordAvatar.vue";
 import PlaytimeCharts from "../components/Charts/PlaytimeCharts.vue";
 import PlaytimeHeatmap from "../components/Charts/PlaytimeHeatmap.vue";
 import type { GameWithStats } from "../api.models";
@@ -19,24 +20,24 @@ import { usePageColors } from "../composables/usePageColors";
 
 const route = useRoute();
 const setTitle = usePageTitle();
-// visitors don't see who played, so no activity and top players for them
+// visitors don't see who played, so no top players for them
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
-// the navbar toggle: the activity, heatmap, charts and top lists can be only the user's own
+// the navbar toggle: the heatmap, charts and top lists can be only the user's own
 const { me } = useOnlyMe();
 const game = ref<GameWithStats>();
 // stats including all child games, only fetched for games with children
 const familyStats = ref<GameWithStats["stats"]>();
 // the whole page includes the child games
 const withChildren = computed(() => (game.value?.children_ids.length ?? 0) > 0);
-// on Me the header shows the user's own numbers
+// the user's own numbers, for the header on Me and to know if they've played it
 const myStats = ref<GameWithStats["stats"]>();
 watch(
-  [me, game],
+  [authenticatedUser, game],
   async () => {
-    if (!me.value || !game.value || myStats.value) return;
+    if (!authenticatedUser.value || !game.value || myStats.value) return;
     // nothing instead of a 404 when they haven't played it
     const found = await TimeplayedAPI.getGameStatsMany([game.value.id], {
-      user: me.value.id,
+      user: authenticatedUser.value.id,
       include_children: withChildren.value,
     });
     myStats.value = found[0]?.stats ?? {
@@ -50,12 +51,13 @@ watch(
   },
   { immediate: true },
 );
+const played = computed(() => !!myStats.value?.activity_count);
 // games with children show the combined numbers
 const headerStats = computed(() => {
   if (me.value) return myStats.value;
   return familyStats.value ?? game.value?.stats;
 });
-// date range for the top lists next to recent activity, set by their picker
+// date range for the top lists, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
 // the breakdown is only shown when there's something to compare
@@ -95,11 +97,36 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- waits for the logged in user, the lists may only want their own -->
-  <template v-if="game && headerStats && !loadingAuthenticatedUser">
+  <!-- waits for the logged in user and their numbers, so the page doesn't change after a moment -->
+  <template
+    v-if="
+      game &&
+      headerStats &&
+      !loadingAuthenticatedUser &&
+      (!authenticatedUser || myStats)
+    "
+  >
     <div class="row g-4">
       <div class="col-12">
         <GameInfoCard :game="game" :stats="headerStats" :hideUsers="!!me" />
+      </div>
+
+      <!-- on Me the header already has these numbers -->
+      <div v-if="authenticatedUser && myStats && played && !me" class="col-12">
+        <div class="card border-primary">
+          <h2
+            class="card-header d-flex align-items-center gap-2 border-primary bg-primary-subtle"
+          >
+            <DiscordAvatar :user="authenticatedUser" :maxWidth="40" />
+            Your stats
+          </h2>
+          <div class="card-body">
+            <InfoStatTiles
+              :stats="myStats"
+              :counts="[{ label: 'Platforms', value: myStats.platform_count }]"
+            />
+          </div>
+        </div>
       </div>
 
       <div class="col-12">
@@ -120,21 +147,11 @@ onMounted(async () => {
         />
       </div>
 
-      <!-- recent activity, and who played it the most next to it -->
-      <div v-if="authenticatedUser" class="col-lg-8">
-        <RecentActivityCard
-          :key="me?.id"
-          :user="me"
-          :game="game"
-          :includeChildren="withChildren"
-          :limit="10"
-        />
-      </div>
-      <div :class="authenticatedUser ? 'col-lg-4' : 'col-12'">
+      <div class="col-12">
         <!-- one card, the picker applies to everything in it -->
         <div class="card">
           <h2 class="card-header">Top lists</h2>
-          <div class="card-body d-flex flex-column gap-4">
+          <div class="card-body">
             <!-- visitors only get all time -->
             <DateRangerPicker
               v-if="authenticatedUser"
@@ -148,25 +165,28 @@ onMounted(async () => {
                 }
               "
             />
-            <template v-if="topReady || !authenticatedUser">
-              <TopPlayersCard
-                v-if="authenticatedUser && !me"
-                :game="game"
-                :includeChildren="withChildren"
-                :compact="true"
-                :after="topAfter"
-                :before="topBefore"
-                :limit="10"
-              />
-              <TopPlatformsList
-                :user="me"
-                :game="game"
-                :includeChildren="withChildren"
-                :after="topAfter"
-                :before="topBefore"
-                :limit="10"
-              />
-            </template>
+            <div v-if="topReady || !authenticatedUser" class="row g-4">
+              <div v-if="authenticatedUser && !me" class="col-lg">
+                <TopPlayersCard
+                  :game="game"
+                  :includeChildren="withChildren"
+                  :compact="true"
+                  :after="topAfter"
+                  :before="topBefore"
+                  :limit="10"
+                />
+              </div>
+              <div class="col-lg">
+                <TopPlatformsList
+                  :user="me"
+                  :game="game"
+                  :includeChildren="withChildren"
+                  :after="topAfter"
+                  :before="topBefore"
+                  :limit="10"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>

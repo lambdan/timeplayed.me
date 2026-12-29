@@ -136,7 +136,6 @@ function time(ts: number): string {
               v-for="{ activity: a, seconds } in daySessions[selected]"
               :key="a.id"
               :activity="a"
-              :showUser="false"
               :seconds="seconds"
             >
               {{ time(a.started) }} – {{ time(a.ended) }}

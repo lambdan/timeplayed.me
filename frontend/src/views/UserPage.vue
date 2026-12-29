@@ -22,7 +22,7 @@ const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const user = ref<UserWithStats>();
 // also private users, to everyone but themselves
 const notFound = ref(false);
-// date range for the top lists next to recent activity, set by their picker
+// date range for the top lists, set by their picker
 const topAfter = ref<Date>();
 const topBefore = ref<Date>();
 // lists wait for the pickers first range
@@ -66,15 +66,14 @@ onMounted(async () => {
         <PlaytimeHeatmap :user="user" />
       </div>
 
-      <!-- recent activity, and what they played the most next to it -->
-      <div v-if="authenticatedUser" class="col-lg-8">
+      <div v-if="authenticatedUser" class="col-12">
         <RecentActivityCard :user="user" :limit="12" />
       </div>
-      <div v-if="authenticatedUser" class="col-lg-4">
+      <div v-if="authenticatedUser" class="col-12">
         <!-- one card, the picker applies to everything in it -->
         <div class="card">
           <h2 class="card-header">Top lists</h2>
-          <div class="card-body d-flex flex-column gap-4">
+          <div class="card-body">
             <DateRangerPicker
               storageKey="top"
               :relativeMillis="-1"
@@ -86,20 +85,24 @@ onMounted(async () => {
                 }
               "
             />
-            <template v-if="topReady">
-              <TopGamesList
-                :user="user"
-                :after="topAfter"
-                :before="topBefore"
-                :limit="10"
-              />
-              <TopPlatformsList
-                :user="user"
-                :after="topAfter"
-                :before="topBefore"
-                :limit="10"
-              />
-            </template>
+            <div v-if="topReady" class="row g-4">
+              <div class="col-lg">
+                <TopGamesList
+                  :user="user"
+                  :after="topAfter"
+                  :before="topBefore"
+                  :limit="10"
+                />
+              </div>
+              <div class="col-lg">
+                <TopPlatformsList
+                  :user="user"
+                  :after="topAfter"
+                  :before="topBefore"
+                  :limit="10"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -24,8 +24,12 @@ const props = defineProps<{
   includeChildPlatforms?: boolean;
 }>();
 
-// visitors can't see the activities of a day. pages wait for the logged in user
+// pages wait for the logged in user
 const { authenticatedUser } = useAuthenticatedUser();
+// a day's activities are only listed for one user, and not for visitors
+const canListActivities = computed(
+  () => !!authenticatedUser.value && !!props.user,
+);
 
 const filter = computed(() => ({
   game: props.game?.id,
@@ -130,7 +134,7 @@ const selected = ref<string>();
 const dayActivities = ref<Activity[]>();
 
 function canSelect(day: string | undefined): day is string {
-  return !!authenticatedUser.value && !!day && !!seconds.value.get(day);
+  return canListActivities.value && !!day && !!seconds.value.get(day);
 }
 
 /** the activities played on the day, with how much of each was on that day */
@@ -245,7 +249,7 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
               <b class="text-body">{{ formatDuration(total) }}</b> on
               <b class="text-body">{{ daysPlayed }}</b> days in the last 12
               months
-              <template v-if="authenticatedUser">
+              <template v-if="canListActivities">
                 · click a day to see its activities
               </template>
             </template>
@@ -280,9 +284,6 @@ function dateLabel(day: string, weekday: "short" | "long" = "short"): string {
                   v-for="a in dayActivities"
                   :key="a.id"
                   :activity="a"
-                  :showUser="!filter.user"
-                  :showGame="!filter.game"
-                  :showPlatform="!filter.platform"
                   :seconds="secondsOnDay(a, selected)"
                 >
                   {{ time(a.started) }} – {{ time(a.ended) }}

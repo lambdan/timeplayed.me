@@ -9,7 +9,7 @@ import ActivityRow from "./ActivityRow.vue";
 const props = withDefaults(
   defineProps<{
     title?: string;
-    user?: User;
+    user: User;
     game?: Game;
     /** with game: also its child games */
     includeChildren?: boolean;
@@ -25,7 +25,6 @@ const props = withDefaults(
   {
     title: "Activity",
     showExpand: false,
-    user: undefined,
     game: undefined,
     platform: undefined,
   },
@@ -52,9 +51,9 @@ async function fetchActivities(limit?: number) {
     offset: activities.value.length,
     game: props.game ? props.game.id : undefined,
     include_children: props.includeChildren,
-    user: props.user ? props.user.id : undefined,
+    user: props.user.id,
     // only works on their own list
-    include_hidden: !!props.user,
+    include_hidden: true,
     platform: props.platform ? props.platform.id : undefined,
     include_child_platforms: props.includeChildPlatforms,
     before: _before.value ? _before.value.getTime() : Date.now(),
@@ -88,9 +87,9 @@ async function autoRefresh() {
       offset: 0,
       game: props.game ? props.game.id : undefined,
       include_children: props.includeChildren,
-      user: props.user ? props.user.id : undefined,
+      user: props.user.id,
       // only works on their own list
-      include_hidden: !!props.user,
+      include_hidden: true,
       platform: props.platform ? props.platform.id : undefined,
       include_child_platforms: props.includeChildPlatforms,
       after: lastCheck,
@@ -143,9 +142,7 @@ onMounted(async () => {
         role="status"
         aria-hidden="true"
       ></span>
-      <a v-if="linkProfile && user" :href="`/user/${user.id}`" class="fs-6"
-        >Show all</a
-      >
+      <a v-if="linkProfile" :href="`/user/${user.id}`" class="fs-6">Show all</a>
     </h2>
     <div class="card-body px-2 px-md-3">
       <DateRangerPicker
@@ -162,17 +159,9 @@ onMounted(async () => {
         :relative-days="7"
       />
 
-      <!-- columns that would just repeat the page (like the game on a game page) are left out -->
       <table class="table table-sm table-hover table-responsive align-middle">
         <tbody>
-          <ActivityRow
-            v-for="a in activities"
-            :key="a.id"
-            :activity="a"
-            :showUser="!user"
-            :showGame="!game || includeChildren"
-            :showPlatform="!platform || includeChildPlatforms"
-          >
+          <ActivityRow v-for="a in activities" :key="a.id" :activity="a">
             <!-- muted, the badges are the main thing. shorter on phones -->
             <CalendarBasic
               class="d-none d-md-inline text-body-secondary"
@@ -206,8 +195,7 @@ onMounted(async () => {
         >
           Load More
         </button>
-        <br />
-        <small class="text-muted mt-2">
+        <small class="d-block text-muted mt-2">
           {{ activities.length }} activities loaded
         </small>
       </div>
