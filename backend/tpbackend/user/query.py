@@ -1,13 +1,9 @@
 import logging
 
-from peewee import (
-    JOIN,
-    SQL,
-    fn,
-    Case,
-)
+from peewee import JOIN, Case, fn
 from tpbackend.activity.visibility import not_nsfw_activity, private_condition
-from tpbackend.common.query import in_range, seconds_in_range, sort_by
+from tpbackend.common.query import in_range, sort_by
+from tpbackend.common.stats_query import StatsQuery
 from tpbackend.permissions import Permission
 from tpbackend.storage import User, Activity
 
@@ -74,56 +70,22 @@ class UserQuery:
         return query.where(~private_condition(viewer))
 
 
-class UserStatsQuery:
-    TOTAL_SECONDS = fn.SUM(
-        Case(None, [(Activity.hidden == False, Activity.seconds)], 0)
-    ).alias("total_seconds")
-
-    ACTIVITY_COUNT = fn.COUNT(Case(None, [(Activity.hidden == False, 1)], None)).alias(
-        "activity_count"
-    )
-
-    LAST_ACTIVITY = fn.MAX(
-        Case(None, [(Activity.hidden == False, Activity.timestamp)], None)
-    ).alias("last_activity")
-
-    FIRST_ACTIVITY = fn.MIN(
-        Case(None, [(Activity.hidden == False, Activity.timestamp)], None)
-    ).alias("first_activity")
-
-    GAME_COUNT = fn.COUNT(
-        fn.DISTINCT(Case(None, [(Activity.hidden == False, Activity.game)], None))
-    ).alias("game_count")
-
-    PLATFORM_COUNT = fn.COUNT(
-        fn.DISTINCT(Case(None, [(Activity.hidden == False, Activity.platform)], None))
-    ).alias("platform_count")
-
-    AGGREGATES = {
-        "playtime": TOTAL_SECONDS,
-        "activity_count": ACTIVITY_COUNT,
-        "last_activity": LAST_ACTIVITY,
-        "first_activity": FIRST_ACTIVITY,
-        "game_count": GAME_COUNT,
-        "platform_count": PLATFORM_COUNT,
+class UserStatsQuery(StatsQuery):
+    MODEL = User
+    COUNTS = {
+        "game_count": StatsQuery.GAME_COUNT,
+        "platform_count": StatsQuery.PLATFORM_COUNT,
     }
-
     SORTS = {
-        **AGGREGATES,
-        "playtime": SQL('"total_seconds"'),
+        **StatsQuery.STATS_SORTS,
+        **COUNTS,
         "name": SHOWN_NAME,
         "id": User.id,
     }
 
-    @staticmethod
-    def aggregates(after: int | None = None, before: int | None = None):
-        """the stats, with only the playtime between after and before (ms)"""
-        seconds = seconds_in_range(after, before)
-        total = fn.SUM(Case(None, [(Activity.hidden == False, seconds)], 0))
-        return {**UserStatsQuery.AGGREGATES, "playtime": total.alias("total_seconds")}
-
-    @staticmethod
+    @classmethod
     def base(
+        cls,
         viewer: User | None = None,
         after: int | None = None,
         before: int | None = None,
@@ -132,24 +94,9 @@ class UserStatsQuery:
         after/before (ms): only the activity played between them, and only that part of
         it. Private users are in it, see UserQuery.not_private
         """
-        query = (
-            User.select(User, *UserStatsQuery.aggregates(after, before).values())
-            .join(
-                Activity,
-                JOIN.LEFT_OUTER,
-                on=(Activity.user == User.id) & not_nsfw_activity(viewer),
-            )
-            .group_by(User.id)
+        query = cls.select(after, before).join(
+            Activity,
+            JOIN.LEFT_OUTER,
+            on=(Activity.user == User.id) & not_nsfw_activity(viewer),
         )
         return in_range(query, after, before)
-
-    @staticmethod
-    def apply_ids(
-        query,
-        user_ids: list[int],
-    ):
-        return query.where(User.id.in_(user_ids))  # type: ignore
-
-    @staticmethod
-    def apply_sort(query, sort, order):
-        return sort_by(query, UserStatsQuery.SORTS[sort], order)

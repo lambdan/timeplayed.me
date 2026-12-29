@@ -78,7 +78,9 @@ def parse_id(value: str) -> int | None:
 
 def game_head(game_id: int) -> str:
     # same as the game page, which includes the children. NSFW games aren't found
-    query = GameStatsQuery.apply_ids(GameStatsQuery.base_with_children(), [game_id])
+    query = GameStatsQuery.apply_ids(
+        GameStatsQuery.base(include_children=True), [game_id]
+    )
     game = query.get_or_none()
     # base() leaves out hidden games, get_hidden() also checks the parents.
     # an unapproved game's name could be anything, keep it out of link previews
@@ -117,7 +119,7 @@ def user_head(user_id: int) -> str:
 
 def platform_head(platform_id: int) -> str:
     query = PlatformStatsQuery.apply_ids(
-        PlatformStatsQuery.base_with_children(), [platform_id]
+        PlatformStatsQuery.base(include_children=True), [platform_id]
     )
     platform = query.get_or_none()
     if platform is None:

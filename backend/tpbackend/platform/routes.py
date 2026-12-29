@@ -48,10 +48,13 @@ def __get_platforms_stats(
         require_login(viewer)
     # 404 for private users, but to themselves. Then their activity is what's asked for
     check_user_filter(user_id, viewer)
-    base = PlatformStatsQuery.base
-    if include_child_platforms:
-        base = PlatformStatsQuery.base_with_children
-    query = base(viewer=viewer, one_user=bool(user_id), after=after, before=before)
+    query = PlatformStatsQuery.base(
+        viewer=viewer,
+        one_user=bool(user_id),
+        after=after,
+        before=before,
+        include_children=include_child_platforms,
+    )
 
     if only_top_level:
         query = PlatformStatsQuery.top_level(query)

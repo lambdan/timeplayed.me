@@ -63,10 +63,13 @@ def __get_games_stats(
         require_login(viewer)
     # 404 for private users, but to themselves. Then their activity is what's asked for
     check_user_filter(user_id, viewer)
-    base = GameStatsQuery.base
-    if include_children:
-        base = GameStatsQuery.base_with_children
-    query = base(viewer=viewer, one_user=bool(user_id), after=after, before=before)
+    query = GameStatsQuery.base(
+        viewer=viewer,
+        one_user=bool(user_id),
+        after=after,
+        before=before,
+        include_children=include_children,
+    )
 
     if only_top_level:
         query = GameStatsQuery.top_level(query)
