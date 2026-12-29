@@ -78,13 +78,11 @@ onMounted(async () => {
             <CalendarBasic
               class="d-none d-md-inline text-body-secondary"
               :date="a.ended"
-              :showIcon="false"
             />
             <CalendarBasic
               class="d-md-none text-body-secondary"
               :date="a.ended"
               :short="true"
-              :showIcon="false"
             />
           </ActivityRow>
         </tbody>

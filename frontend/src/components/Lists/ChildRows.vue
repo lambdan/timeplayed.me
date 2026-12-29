@@ -117,7 +117,6 @@ onMounted(async () => {
             ><CalendarBasic
               v-if="row.stats.last_activity"
               :date="row.stats.last_activity"
-              :showIcon="false"
           /></span>
         </td>
       </template>

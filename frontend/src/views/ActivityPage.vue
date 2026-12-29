@@ -228,21 +228,13 @@ onMounted(async () => {
                 <tr>
                   <th class="text-nowrap pe-4">Started</th>
                   <td>
-                    <CalendarBasic
-                      :date="activity.started"
-                      :absolute="true"
-                      :showIcon="false"
-                    />
+                    <CalendarBasic :date="activity.started" :absolute="true" />
                   </td>
                 </tr>
                 <tr>
                   <th class="text-nowrap pe-4">Ended</th>
                   <td>
-                    <CalendarBasic
-                      :date="activity.ended"
-                      :absolute="true"
-                      :showIcon="false"
-                    />
+                    <CalendarBasic :date="activity.ended" :absolute="true" />
                   </td>
                 </tr>
                 <tr>

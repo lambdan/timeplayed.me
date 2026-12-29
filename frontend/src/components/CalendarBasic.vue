@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import "bootstrap-icons/font/bootstrap-icons.css";
 import { iso8601Date, timeAgo } from "../utils";
 
 const props = withDefaults(
   defineProps<{
     date?: Date | number | null;
     absolute?: boolean;
-    showIcon?: boolean;
     /** "19 m ago" instead of "19 minutes ago" */
     short?: boolean;
   }>(),
   {
     absolute: false,
-    showIcon: true,
   },
 );
 
-/* 
+/*
 0: relative,
-1: relative detailed, 
+1: relative detailed,
 2: absolute, 2026-12-17 20:15 local time,
 3: absolute, in the browser's locale format,
 4: timestamp
@@ -40,37 +37,30 @@ function toggle() {
 }
 
 function text(): string {
-  function f() {
-    if (!props.date) {
-      return "-";
-    }
-    const reallyDate =
-      typeof props.date === "number" ? new Date(props.date) : props.date;
-    if (reallyDate.getTime() === 0) {
-      return "-";
-    }
-
-    switch (mode.value) {
-      case 0:
-        return timeAgo(reallyDate, props.short);
-      case 1:
-        const delta = Date.now() - reallyDate.getTime();
-        return Math.floor(delta / 1000) + " seconds ago";
-      case 2:
-        return iso8601Date(reallyDate, true);
-      case 3:
-        return reallyDate.toLocaleString();
-      case 4:
-        return reallyDate.getTime() + "";
-      default:
-        return "?";
-    }
+  if (!props.date) {
+    return "-";
+  }
+  const reallyDate =
+    typeof props.date === "number" ? new Date(props.date) : props.date;
+  if (reallyDate.getTime() === 0) {
+    return "-";
   }
 
-  if (props.showIcon) {
-    return " " + f();
+  switch (mode.value) {
+    case 0:
+      return timeAgo(reallyDate, props.short);
+    case 1:
+      const delta = Date.now() - reallyDate.getTime();
+      return Math.floor(delta / 1000) + " seconds ago";
+    case 2:
+      return iso8601Date(reallyDate, true);
+    case 3:
+      return reallyDate.toLocaleString();
+    case 4:
+      return reallyDate.getTime() + "";
+    default:
+      return "?";
   }
-  return f();
 }
 
 onMounted(() => {
@@ -97,7 +87,6 @@ onBeforeUnmount(() => clearInterval(timer));
     :title="hoverText"
     style="cursor: pointer; user-select: none"
   >
-    <i class="bi bi-calendar" v-if="showIcon"></i>
     {{ textToDisplay }}
   </span>
 </template>
