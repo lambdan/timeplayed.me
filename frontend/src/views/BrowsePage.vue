@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import RecentGamesList from "../components/Lists/RecentGamesList.vue";
 import TopList from "../components/Lists/TopList.vue";
 import TrendingList from "../components/Lists/TrendingList.vue";
 import TopPlayersList from "../components/Users/TopPlayersList.vue";
@@ -64,17 +65,31 @@ function searchChanged() {
   </div>
 
   <!-- not affected by the search, so only without one -->
-  <div v-if="!search" class="card mt-4">
-    <div
-      class="card-header d-flex align-items-baseline justify-content-between"
-    >
-      <h2 class="mb-0">Trending</h2>
-      <span class="text-body-secondary"
-        >Players, last {{ TRENDING_DAYS }} days</span
-      >
+  <div v-if="!search" class="row g-4 mt-0">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div
+          class="card-header d-flex align-items-baseline justify-content-between"
+        >
+          <h2 class="mb-0">Trending</h2>
+          <span class="text-body-secondary"
+            >Players, last {{ TRENDING_DAYS }} days</span
+          >
+        </div>
+        <div class="card-body">
+          <TrendingList :days="TRENDING_DAYS" :limit="10" />
+        </div>
+      </div>
     </div>
-    <div class="card-body">
-      <TrendingList :days="TRENDING_DAYS" :limit="10" />
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <h2 class="mb-0">Recently played</h2>
+        </div>
+        <div class="card-body">
+          <RecentGamesList :limit="10" />
+        </div>
+      </div>
     </div>
   </div>
 </template>

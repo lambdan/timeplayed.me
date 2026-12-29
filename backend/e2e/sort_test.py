@@ -35,6 +35,46 @@ class TestSort:
         r = api.get("/games-stats", params={"sort": "playtime", "order": "asc"})
         assert ids(r) == [short.get_id(), long.get_id()]
 
+    def test_games_stats_by_last_activity(
+        self, api, make_user, make_game, make_platform
+    ):
+        """Recently played on Browse"""
+        user, _ = make_user()
+        private, _ = make_user("private", permissions=["private"])
+        pc = make_platform("pc")
+        now = datetime.datetime.now(UTC)
+
+        def play(game, hours_ago, player=user, hidden=False):
+            Activity.create(
+                user=player,
+                game=game,
+                platform=pc,
+                seconds=60,
+                timestamp=now - datetime.timedelta(hours=hours_ago),
+                hidden=hidden,
+            )
+
+        parent = make_game("Parent")
+        play(parent, 10)
+        play(make_game("Child", parent=parent), 2)
+        newest = make_game("Newest")
+        play(newest, 1)
+        # the newest activity of this one isn't for everyone
+        oldest = make_game("Oldest")
+        play(oldest, 5)
+        play(oldest, 0, player=private)
+        play(oldest, 0, hidden=True)
+
+        r = api.get(
+            "/games-stats",
+            params={
+                "sort": "last_activity",
+                "order": "desc",
+                "include_children": True,
+            },
+        )
+        assert ids(r) == [newest.get_id(), parent.get_id(), oldest.get_id()]
+
     def test_activities_by_timestamp(self, viewer, make_user, make_game, make_platform):
         user, _ = make_user()
         pc = make_platform("pc")
