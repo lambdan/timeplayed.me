@@ -66,11 +66,7 @@ def get_activities(
         query = ActivityQuery.game(query, game)
     if platform is not None:
         query = ActivityQuery.platform(query, platform)
-    if sort == "seconds":
-        # many have the same length, id keeps the pages from overlapping
-        query = query.order_by(Activity.seconds.desc(), Activity.id.desc())
-    else:
-        query = ActivityQuery.apply_sort(query, "timestamp", "desc")
+    query = ActivityQuery.apply_sort(query, sort, "desc")
     query = query.offset(max(0, int(offset))).limit(clamp(int(limit), 1, 100))
     return [API_Activity.from_activity(a) for a in query]
 

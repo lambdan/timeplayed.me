@@ -13,6 +13,8 @@ const props = withDefaults(
   defineProps<{
     /** admin pages: hidden games too, with their id and activity count */
     admin?: boolean;
+    /** only games this user has played, the most played first */
+    userId?: number;
     /** games that can't be picked, like the game being edited */
     exclude?: number[];
     /** search text to start with, like part of a name */
@@ -23,6 +25,7 @@ const props = withDefaults(
   }>(),
   {
     admin: false,
+    userId: undefined,
     exclude: () => [],
     initialQuery: "",
     size: undefined,
@@ -47,17 +50,24 @@ async function fetchGame(id: number) {
   return props.admin ? AdminAPI.getGame(id) : TimeplayedAPI.getGame(id);
 }
 
+async function fetchResults(text: string): Promise<(Game | AdminGame)[]> {
+  const query = { search: text, limit: 10 };
+  if (props.admin) return AdminAPI.getGames(query);
+  if (props.userId) {
+    return TimeplayedAPI.getGamesStats({
+      ...query,
+      user: props.userId,
+      order: "desc",
+      sort: "playtime",
+    });
+  }
+  return TimeplayedAPI.getGames({ ...query, order: "desc", sort: "updated" });
+}
+
 async function search(text: string) {
   try {
     error.value = "";
-    results.value = props.admin
-      ? await AdminAPI.getGames({ search: text, limit: 10 })
-      : await TimeplayedAPI.getGames({
-          search: text,
-          limit: 10,
-          order: "desc",
-          sort: "updated",
-        });
+    results.value = await fetchResults(text);
   } catch {
     error.value = "Searching for games failed";
   }

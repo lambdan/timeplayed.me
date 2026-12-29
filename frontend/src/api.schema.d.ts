@@ -1954,7 +1954,7 @@ export interface operations {
                 limit?: number;
                 order?: "asc" | "desc";
                 /** @description Sort by */
-                sort?: "id" | "timestamp";
+                sort?: "id" | "timestamp" | "started" | "seconds" | "game" | "platform";
                 /** @description ID of the user to filter by */
                 user?: number;
                 /** @description ID of the game to filter by */
@@ -1969,6 +1969,10 @@ export interface operations {
                 before?: number;
                 /** @description Timestamp (in milliseconds). Only include activities after this timestamp. */
                 after?: number;
+                /** @description Only activities at least this long */
+                min_seconds?: number | null;
+                /** @description Only activities at most this long */
+                max_seconds?: number | null;
                 /** @description Also your own hidden activities, when filtering by yourself. They aren't counted in any stats */
                 include_hidden?: boolean;
             };

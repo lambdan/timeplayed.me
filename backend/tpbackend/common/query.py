@@ -15,13 +15,16 @@ def _epoch(column):
     return fn.date_part("epoch", column)
 
 
+# when an activity started, in seconds since epoch. only when it ended is stored
+ACTIVITY_STARTED = _epoch(Activity.timestamp) - Activity.seconds
+
+
 def in_range(query, after: int | None = None, before: int | None = None):
     """activities played some time between after and before (ms, both optional)"""
     if after:
         query = query.where(Activity.timestamp > assertTimezone(ts_to_dt(after)))
     if before:
-        started = _epoch(Activity.timestamp) - Activity.seconds
-        query = query.where(started < before / 1000)
+        query = query.where(ACTIVITY_STARTED < before / 1000)
     return query
 
 

@@ -255,6 +255,12 @@ def get_activities(
     include_child_platforms: bool = query_platform_include_children(),
     before=query_ts("before"),
     after=query_ts("after"),
+    min_seconds: int | None = Query(
+        default=None, ge=0, description="Only activities at least this long"
+    ),
+    max_seconds: int | None = Query(
+        default=None, ge=0, description="Only activities at most this long"
+    ),
     include_hidden: bool = Query(
         default=False,
         description="Also your own hidden activities, when filtering by yourself. "
@@ -280,6 +286,10 @@ def get_activities(
         query = ActivityQuery.before(query, before)
     if after is not None:
         query = ActivityQuery.after(query, after)
+    if min_seconds is not None:
+        query = ActivityQuery.min_seconds(query, min_seconds)
+    if max_seconds is not None:
+        query = ActivityQuery.max_seconds(query, max_seconds)
     query = ActivityQuery.apply_sort(query, sort, order)
     query = query.offset(offset).limit(limit)
     return [API_Activity.from_activity(a) for a in query]

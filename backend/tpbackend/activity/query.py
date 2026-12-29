@@ -2,8 +2,10 @@ import datetime
 import logging
 from typing import Literal
 
+from peewee import fn
+
 from tpbackend.activity.visibility import visible_activity
-from tpbackend.common.query import sort_by
+from tpbackend.common.query import ACTIVITY_STARTED, sort_by
 from tpbackend.game.query import GameStatsQuery
 from tpbackend.platform.query import PlatformStatsQuery
 from tpbackend.storage import Activity, User, Game, Platform
@@ -16,6 +18,10 @@ class ActivityQuery:
     SORTS = {
         "id": Activity.id,
         "timestamp": Activity.timestamp,
+        "started": ACTIVITY_STARTED,
+        "seconds": Activity.seconds,
+        "game": Game.name,
+        "platform": fn.COALESCE(Platform.name, Platform.abbreviation),
     }
 
     @staticmethod
@@ -41,7 +47,13 @@ class ActivityQuery:
 
     @staticmethod
     def apply_sort(query, sort, order):
-        return sort_by(query, ActivityQuery.SORTS[sort], order)
+        if sort == "game":
+            query = query.join(Game)
+        if sort == "platform":
+            query = query.join(Platform)
+        query = sort_by(query, ActivityQuery.SORTS[sort], order)
+        # many have the same length or game, id keeps the pages from overlapping
+        return query.order_by_extend(Activity.id.desc())
 
     @staticmethod
     def id(query, activity_id: int):
@@ -112,6 +124,14 @@ class ActivityQuery:
             after = ts_to_dt(after)
         dt = assertTimezone(after)
         return query.where(Activity.timestamp >= dt)  # type: ignore
+
+    @staticmethod
+    def min_seconds(query, seconds: int):
+        return query.where(Activity.seconds >= seconds)  # type: ignore
+
+    @staticmethod
+    def max_seconds(query, seconds: int):
+        return query.where(Activity.seconds <= seconds)  # type: ignore
 
     @staticmethod
     def count(query) -> int:
