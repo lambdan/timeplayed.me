@@ -6,6 +6,9 @@ Timeplayed is a service that tracks playtime. It originally only tracked through
 - All tests should always pass
 - Any new feature should have a test added if possible
 - For every change, ask what happens to existing data and existing users (rows already in prod, stored permission arrays, API clients). New defaults only apply to new rows, so existing ones may need an evolution. Tests that only create fresh users won't catch this
+- `docs/VISIBILITY.md` decides who can see what (guests, logged in, anonymous, private, quarantined, NSFW, pending and hidden). Read it before adding or changing any page or API route that shows users, games or activity, and update it when a rule changes
+    - Rules marked 🚧 are decided but not built yet. Remove the mark when building one, and update what's said about it under Background
+    - Where Background says something else, `docs/VISIBILITY.md` wins
 - Never make any write requests to production without permission (reads are OK)
 - Don't be cute. Timeplayed primary function is numbers and statistics. Think last.fm, but for playtime.
     - As an example, if you're making a "top played games" list, don't put in any "What kept you busy" paragraph. Just put a title (Top played games) and list the games!
