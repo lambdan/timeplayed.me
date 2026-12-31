@@ -28,7 +28,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 | Top players | ❌ | ✅ |
 | Your own stats | ❌ | ✅ |
 | **User pages** | | |
-| Name, avatar, all time stats | ✅ | ✅ |
+| Name, avatar, all time stats, when they first played | ✅ | ✅ |
 | Heatmap, or any other playtime per day | ❌ | ✅ |
 | When they last played | ❌ | ✅ |
 | Playing now | ❌ | ✅ 🚧 |
