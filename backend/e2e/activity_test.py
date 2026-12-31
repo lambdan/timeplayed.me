@@ -3,7 +3,6 @@ import datetime
 
 from tpbackend import utils2
 from tpbackend.operations import add_session
-from tpbackend.permissions import Permission
 from tpbackend.storage import Activity, LiveActivity, Platform
 
 HOUR = 60 * 60
@@ -429,14 +428,28 @@ class TestPlaytimePermissions:
     def test_live_playtime_removed_while_playing(
         self, make_user, make_game, platform_id
     ):
-        """it can't be saved, only aborted"""
+        """the running session is discarded, other permissions don't affect it"""
+        _, admin = make_user(name="admin", permissions=["admin"])
         user, client = make_user()
-        assert self.start(client, make_game(), platform_id).status_code == 200
-        user.remove_permission(Permission.LIVE_PLAYTIME)
-        user.save()
+        assert self.start(client, make_game("Echo"), platform_id).status_code == 200
 
+        def set_permissions(permissions):
+            r = admin.put(
+                f"/admin/user/{user.get_id()}/permissions",
+                json={"permissions": permissions},
+            )
+            assert r.status_code == 200, r.text
+            return [h["message"] for h in r.json()["history"]]
+
+        set_permissions(["live_playtime"])
         assert client.get("/activity/live").status_code == 200
+
+        history = set_permissions(["add_playtime"])
+        assert any(
+            m.startswith("Manual tracking discarded by admin (game: 'Echo'")
+            for m in history
+        )
+        assert client.get("/activity/live").status_code == 404
         assert client.post("/activity/live/stop").status_code == 403
-        assert client.delete("/activity/live").status_code == 200
         assert LiveActivity.select().count() == 0
         assert Activity.select().count() == 0

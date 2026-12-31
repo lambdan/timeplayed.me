@@ -5,6 +5,7 @@ import discord
 
 from fastapi import APIRouter
 
+from tpbackend import operations
 from tpbackend.admin.models import (
     Admin_DiscordHistory,
     Admin_DiscordMember,
@@ -28,7 +29,13 @@ from tpbackend.permissions import (
     USER_SETTINGS,
     Permission,
 )
-from tpbackend.storage import DiscordHistory, Token, User, User_or_none
+from tpbackend.storage import (
+    DiscordHistory,
+    LiveActivity_or_none,
+    Token,
+    User,
+    User_or_none,
+)
 from tpbackend.user.query import UserQuery
 from tpbackend.user.tokens import generate_token
 from tpbackend.utils2 import clamp, dt_to_ts, dt_to_ts_or_none
@@ -99,6 +106,10 @@ def set_permissions(
     for permission in data.permissions:
         user.add_permission(permission)
     user.save()
+
+    live = LiveActivity_or_none(user=user)
+    if live and not user.has_permission(Permission.LIVE_PLAYTIME):
+        operations.discard_live_activity(user, live)
     return Admin_UserDetails.from_user(user)
 
 

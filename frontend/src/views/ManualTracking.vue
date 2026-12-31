@@ -353,16 +353,8 @@ watch(
             <DurationBadge :seconds="elapsedSeconds" class="fs-2" />
           </div>
         </div>
-        <p v-if="!canStart">
-          You don't have permission to save this session, only to abort it.
-        </p>
         <div class="d-grid gap-2">
-          <button
-            v-if="canStart"
-            class="btn btn-primary btn-lg"
-            :disabled="busy"
-            @click="stop"
-          >
+          <button class="btn btn-primary btn-lg" :disabled="busy" @click="stop">
             <i class="bi bi-stop-circle"></i> Stop and save
           </button>
           <button

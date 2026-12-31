@@ -21,6 +21,15 @@ from tpbackend.globals import LONG_SESSION_LENGTH, MINIMUM_SESSION_LENGTH
 logger = logging.getLogger("operations")
 
 
+def discard_live_activity(user: User, live: LiveActivity):
+    """An admin removes a user's running session, nothing is stored"""
+    user.add_history(
+        f"Manual tracking discarded by admin (game: '{live.get_game().get_name()}', platform: '{live.get_platform().get_abbreviation()}', started: {utils2.js_iso(live.get_started_datetime())})"
+    )
+    user.save()
+    live.delete_instance()
+
+
 def get_overlapping_activities(
     user: User,
     game: Game,

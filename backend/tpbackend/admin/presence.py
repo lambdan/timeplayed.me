@@ -3,6 +3,7 @@ from collections import defaultdict
 import discord
 from fastapi import APIRouter
 
+from tpbackend import operations
 from tpbackend.admin.models import (
     Admin_DiscordActivity,
     Admin_LiveActivity,
@@ -15,7 +16,7 @@ from tpbackend.discord.bot import bot
 from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordPresence, LiveActivity, User
 from tpbackend.api.responses import not_found
-from tpbackend.utils2 import dt_to_ts_or_none, js_iso
+from tpbackend.utils2 import dt_to_ts_or_none
 
 router = APIRouter()
 
@@ -92,10 +93,5 @@ def discard_live_activity(live_activity_id: int):
     live = LiveActivity.get_or_none(LiveActivity.id == live_activity_id)
     if not live:
         return not_found("Live activity not found")
-    user = live.get_user()
-    user.add_history(
-        f"Manual tracking discarded by admin (game: '{live.get_game().get_name()}', platform: '{live.get_platform().get_abbreviation()}', started: {js_iso(live.get_started_datetime())})"
-    )
-    user.save()
-    live.delete_instance()
+    operations.discard_live_activity(live.get_user(), live)
     return "Discarded"

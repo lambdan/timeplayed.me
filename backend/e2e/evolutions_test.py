@@ -8,6 +8,7 @@ from tpbackend import evolutions
 from tpbackend.storage import (
     Game,
     History,
+    LiveActivity,
     Platform,
     User,
 )
@@ -84,6 +85,9 @@ class TestEvolutions:
         )
         scratch.execute_sql(
             "CREATE TABLE history (id serial, timestamp timestamptz DEFAULT now(), game_id integer, user_id integer, platform_id integer, activity_id integer, message text)"
+        )
+        scratch.execute_sql(
+            "CREATE TABLE liveactivity (id serial PRIMARY KEY, user_id integer)"
         )
         scratch.execute_sql(
             "CREATE TABLE evolutions (id integer PRIMARY KEY, applied timestamptz NOT NULL DEFAULT now())"
@@ -412,3 +416,23 @@ class TestEvolution31:
         ]
         assert permissions(blocked) == ["commands", "discord_tracking"]
         assert permissions(empty) is None
+
+    def test_live_sessions_without_permission_are_discarded(
+        self, db, make_game, make_platform
+    ):
+        game = make_game()
+        platform = make_platform("pc")
+
+        def live(permissions):
+            user = User.create(name="x", permissions=permissions)
+            return LiveActivity.create(
+                user=user, game=game, platform=platform, started=now()
+            )
+
+        allowed = live(["manual_activity"])
+        live(["commands"])
+        live(None)
+
+        tp_db.execute_sql((evolutions.EVOLUTIONS_DIR / "31.sql").read_text())
+
+        assert [a.get_id() for a in LiveActivity.select()] == [allowed.get_id()]

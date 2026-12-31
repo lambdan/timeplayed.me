@@ -19,7 +19,6 @@ from tpbackend.storage import (
     Platform,
     User,
 )
-from tpbackend.permissions import Permission
 from tpbackend.user.models import API_AuthenticatedUser
 from tpbackend.utils2 import dt_to_ts, dt_to_ts_or_none
 
@@ -476,9 +475,6 @@ class Admin_LiveActivity(BaseModel):
     platform_id: int
     platform_abbreviation: str
     started: int
-    live_playtime: bool = Field(
-        description="The user has live_playtime, without it they can only abort it"
-    )
 
     @classmethod
     def from_live_activity(cls, live: LiveActivity):
@@ -495,5 +491,4 @@ class Admin_LiveActivity(BaseModel):
             platform_id=platform.get_id(),
             platform_abbreviation=platform.get_abbreviation(),
             started=live.get_started_timestamp(),
-            live_playtime=user.has_permission(Permission.LIVE_PLAYTIME),
         )

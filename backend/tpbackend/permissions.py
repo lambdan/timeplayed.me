@@ -26,7 +26,7 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.DISCORD_TRACKING: "Discord playtime is tracked",
     Permission.EDIT_ACTIVITY: "Can change the game or platform of their activity (activity page, settings, API)",
     Permission.HIDE_AVATAR: "Discord avatar replaced with the default one (offensive avatars etc)",
-    Permission.LIVE_PLAYTIME: "Can start and stop live sessions (manual tracking page, API)",
+    Permission.LIVE_PLAYTIME: "Can start and stop live sessions (manual tracking page, API). Removing it discards their running session",
     Permission.PRIVATE: "Left out of everything public, only the user sees their own user page",
     Permission.QUARANTINED: "Left out of everything public like private, and only sees their own stats, other users don't exist for them (bogus stats etc)",
 }

@@ -111,12 +111,6 @@ onMounted(load);
                 <a :href="`/admin?tab=users&id=${l.user_id}`">{{
                   l.user_name
                 }}</a>
-                <span
-                  v-if="!l.live_playtime"
-                  class="badge text-bg-warning ms-1"
-                  title="Without live_playtime they can only abort it"
-                  >No live_playtime</span
-                >
               </td>
               <td>
                 <a :href="`/admin?tab=games&id=${l.game_id}`">{{

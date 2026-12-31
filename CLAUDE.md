@@ -105,7 +105,7 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
 - User permissions are abuse switches, added after real misuse, so check them in the backend on every path, not just in the frontend:
     - `commands`: the remaining Discord commands
     - `add_playtime`: adding time already played (manual tracking, API), the easiest one to abuse
-    - `live_playtime`: starting and stopping live sessions (manual tracking, API). Without it a running session isn't counted as playing now and can only be aborted
+    - `live_playtime`: starting and stopping live sessions (manual tracking, API). When an admin removes it, their running session is discarded without being saved
     - `edit_activity`: changing an activity's game or platform, also moving PC activity in settings
     - Deleting your own activity, making it shorter, seeing or aborting your own live session and searching IGDB need no permission
     - `discord_tracking`: whether the user's Discord playtime is tracked

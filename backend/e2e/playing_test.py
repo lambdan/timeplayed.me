@@ -65,13 +65,6 @@ class TestPlaying:
             )
         assert players(api) == 2
 
-    def test_manual_without_permission(self, api, make_user, make_game, ps5):
-        user, _ = make_user(permissions=[])
-        LiveActivity.create(
-            user=user, game=make_game(), platform=ps5, started=minutes_ago(10)
-        )
-        assert players(api) == 0
-
     def test_manual_inactive_is_left_out(self, api, make_user, make_game, ps5):
         # started long ago, and they haven't been seen since: likely closed the tab
         user, client = make_user(permissions=DEFAULT_PERMISSIONS)
@@ -336,7 +329,7 @@ class TestOwnDiscordPlaying:
 class TestAdminLive:
     def test_list(self, make_user, make_game, ps5):
         _, admin = make_user(name="admin", permissions=["admin"])
-        user, _ = make_user(name="alice", permissions=[])
+        user, _ = make_user(name="alice")
         game = make_game("Some Game")
         started = minutes_ago(10)
         live = LiveActivity.create(user=user, game=game, platform=ps5, started=started)
@@ -353,8 +346,6 @@ class TestAdminLive:
                 "platform_id": ps5.get_id(),
                 "platform_abbreviation": "ps5",
                 "started": ts(started),
-                # can't stop it
-                "live_playtime": False,
             }
         ]
 
