@@ -56,8 +56,8 @@ def add_activity(user: ManualActivityUser, data: API_PostActivity) -> API_Activi
 @router.get("/playing", tags=["activities", "live"], response_model=API_Playing)
 def get_playing(viewer: OptionalUser) -> API_Playing:
     """
-    How many are playing something right now, from manual tracking and Discord. What you
-    are playing yourself is in /activity/live and /activity/live/discord
+    How many are playing something right now, from manual tracking and Discord. What a
+    user is playing is in /user/{user_id}/playing
     """
     return API_Playing(players=players_now(viewer, now()))
 

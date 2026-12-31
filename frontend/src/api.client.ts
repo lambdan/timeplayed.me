@@ -122,6 +122,15 @@ export class TimeplayedAPI {
     );
   }
 
+  /** what they are playing right now */
+  static getUserPlaying(user_id: number) {
+    return unwrap(
+      this.client.GET("/user/{user_id}/playing", {
+        params: { path: { user_id } },
+      }),
+    );
+  }
+
   static getUsers(query: Query<"/users">) {
     return unwrap(this.client.GET("/users", { params: { query } }));
   }

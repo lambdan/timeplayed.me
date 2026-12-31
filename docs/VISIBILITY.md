@@ -31,7 +31,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 | Name, avatar, all time stats, when they first played | ✅ | ✅ |
 | Heatmap, or any other playtime per day | ❌ | ✅ |
 | When they last played | ❌ | ✅ |
-| Playing now | ❌ | ✅ 🚧 |
+| Playing now | ❌ | ✅ |
 | Activities | ❌ | ✅ |
 | Top games, top platforms, charts | ❌ | ✅ |
 | Recaps | ❌ | ✅ |

@@ -93,6 +93,20 @@ class API_DiscordPlaying(BaseModel):
     )
 
 
+class API_UserPlaying(BaseModel):
+    """
+    A game a user is playing right now, tracked manually or by Discord
+    """
+
+    game_id: int
+    platform_id: int | None = Field(
+        description="The platform it will be stored on, null if it's not here yet"
+    )
+    started: int = Field(
+        description="Timestamp of when they started in milliseconds since epoch"
+    )
+
+
 class Total(BaseTotals):
     user_count: int
     platform_count: int

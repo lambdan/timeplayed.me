@@ -8,7 +8,12 @@ import PlatformBadge from "./Badges/PlatformBadge.vue";
 
 // one of a user's activities, in a list. the last cell (when it happened) is up to the list, as a slot
 const props = defineProps<{
-  activity: Activity;
+  /** one that's still being played has no id yet */
+  activity: Pick<Activity, "game_id" | "seconds"> & {
+    platform_id: number | null;
+    id?: number;
+    hidden?: boolean;
+  };
   /** duration to show, if not the whole activity (like the part played on one day) */
   seconds?: number;
 }>();
@@ -42,7 +47,7 @@ const shown = () => props.seconds ?? props.activity.seconds;
     <!-- width 1% = only as wide as the content, so these stay together at the end -->
     <td class="d-none d-md-table-cell" style="width: 1%">
       <PlatformBadge
-        v-if="lookups.platform(activity.platform_id)"
+        v-if="activity.platform_id && lookups.platform(activity.platform_id)"
         :platform="lookups.platform(activity.platform_id)!"
         :showName="false"
       />
@@ -50,7 +55,7 @@ const shown = () => props.seconds ?? props.activity.seconds;
     <td class="text-nowrap px-md-3" style="width: 1%">
       <DurationBadge
         :seconds="shown()"
-        :href="`/activity/${activity.id}`"
+        :href="activity.id ? `/activity/${activity.id}` : undefined"
         :title="`${activity.seconds} seconds`"
       />
       <!-- only its user sees it -->

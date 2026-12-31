@@ -106,6 +106,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/user/{user_id}/playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User Playing
+         * @description What a user is playing right now, newest first. Empty if nothing. Others' NSFW games
+         *     are left out
+         */
+        get: operations["get_user_playing_user__user_id__playing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{user_ids}": {
         parameters: {
             query?: never;
@@ -183,8 +204,8 @@ export interface paths {
         };
         /**
          * Get Playing
-         * @description How many are playing something right now, from manual tracking and Discord. What you
-         *     are playing yourself is in /activity/live and /activity/live/discord
+         * @description How many are playing something right now, from manual tracking and Discord. What a
+         *     user is playing is in /user/{user_id}/playing
          */
         get: operations["get_playing_playing_get"];
         put?: never;
@@ -960,6 +981,24 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        /**
+         * API_UserPlaying
+         * @description A game a user is playing right now, tracked manually or by Discord
+         */
+        API_UserPlaying: {
+            /** Game Id */
+            game_id: number;
+            /**
+             * Platform Id
+             * @description The platform it will be stored on, null if it's not here yet
+             */
+            platform_id: number | null;
+            /**
+             * Started
+             * @description Timestamp of when they started in milliseconds since epoch
+             */
+            started: number;
+        };
         /** API_UserWithStats */
         API_UserWithStats: {
             /** Id */
@@ -1346,6 +1385,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["API_User"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_playing_user__user_id__playing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the user to filter by */
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["API_UserPlaying"][];
                 };
             };
             /** @description Validation Error */

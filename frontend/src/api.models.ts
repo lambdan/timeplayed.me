@@ -10,6 +10,7 @@ export type Activity = components["schemas"]["API_Activity"];
 
 export type LiveActivity = components["schemas"]["API_LiveActivity"];
 export type DiscordPlaying = components["schemas"]["API_DiscordPlaying"];
+export type UserPlaying = components["schemas"]["API_UserPlaying"];
 export type LiveActivityPost =
   paths["/activity/live"]["post"]["requestBody"]["content"]["application/json"];
 export type ActivityPost =

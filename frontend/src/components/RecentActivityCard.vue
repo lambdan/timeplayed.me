@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
-import type { Activity, User } from "../api.models";
+import type { Activity, User, UserPlaying } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
 import { sleep } from "../utils";
 import CalendarBasic from "./CalendarBasic.vue";
 import ActivityRow from "./ActivityRow.vue";
+import PlayingNowRows from "./Users/PlayingNowRows.vue";
 
-// a user's latest activities, kept up to date. ActivityTable has all of them
+// what a user is playing and their latest activities, kept up to date. ActivityTable has all of them
 const props = defineProps<{
   user: User;
   limit: number;
@@ -17,17 +18,22 @@ const REFRESH_MS = 5000;
 const SPINNER_MS = 500;
 
 const activities = ref<Activity[]>();
+const playing = ref<UserPlaying[]>([]);
 const fetching = ref(false);
 
 async function refresh() {
   fetching.value = true;
   try {
-    activities.value = await TimeplayedAPI.getActivities({
-      user: props.user.id,
-      limit: props.limit,
-      // only works on their own list
-      include_hidden: true,
-    });
+    // set together, so a game that just ended moves from one to the other
+    [playing.value, activities.value] = await Promise.all([
+      TimeplayedAPI.getUserPlaying(props.user.id),
+      TimeplayedAPI.getActivities({
+        user: props.user.id,
+        limit: props.limit,
+        // only works on their own list
+        include_hidden: true,
+      }),
+    ]);
   } catch (e) {
     // keeps the ones it has, and tries again next time
     console.error("Loading activities failed", e);
@@ -63,7 +69,7 @@ onMounted(async () => {
     </h2>
     <div class="card-body px-2 px-md-3">
       <p
-        v-if="activities?.length === 0"
+        v-if="activities?.length === 0 && !playing.length"
         class="text-center text-body-secondary mb-0"
       >
         Nothing played
@@ -73,6 +79,7 @@ onMounted(async () => {
         class="table table-sm table-hover table-responsive align-middle mb-0"
       >
         <tbody>
+          <PlayingNowRows :playing="playing" />
           <ActivityRow v-for="a in activities" :key="a.id" :activity="a">
             <!-- muted, the badges are the main thing. shorter on phones -->
             <CalendarBasic

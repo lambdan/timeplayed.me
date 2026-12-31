@@ -19,7 +19,10 @@
         <strong>Everyone can see:</strong> your name, avatar, Discord ID and
         total stats, but not what you played or when
       </li>
-      <li><strong>Logged in can see:</strong> what you played and when</li>
+      <li>
+        <strong>Logged in can see:</strong> what you played and when, and what
+        you're playing right now
+      </li>
       <li><strong>Admins can see:</strong> everything</li>
       <li>
         <strong>Hiding it:</strong> make yourself anonymous or private in

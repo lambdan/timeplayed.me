@@ -157,6 +157,111 @@ class TestPlaying:
         assert players(api) == 1
 
 
+class TestUserPlaying:
+    @pytest.fixture
+    def alice(self, make_user):
+        return make_user(
+            name="alice", discord_id="555", permissions=DEFAULT_PERMISSIONS
+        )
+
+    @staticmethod
+    def playing(client, user):
+        r = client.get(f"/user/{user.get_id()}/playing")
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def test_requires_login(self, api, alice):
+        user, _ = alice
+        assert api.get(f"/user/{user.get_id()}/playing").status_code == 401
+
+    def test_unknown_user(self, viewer):
+        assert viewer.get("/user/999/playing").status_code == 404
+
+    def test_nothing(self, viewer, alice):
+        assert self.playing(viewer, alice[0]) == []
+
+    def test_manual_and_discord(self, viewer, alice, make_user, make_game, ps5):
+        user, client = alice
+        manual, discord = make_game("Manual"), make_game("Discord")
+        live = LiveActivity.create(
+            user=user, game=manual, platform=ps5, started=minutes_ago(50)
+        )
+        discord_started = minutes_ago(40)
+        presence("555", "Discord", "ps5", discord_started=discord_started)
+        # someone else
+        other, _ = make_user(name="other", permissions=DEFAULT_PERMISSIONS)
+        LiveActivity.create(
+            user=other, game=make_game("Other"), platform=ps5, started=minutes_ago(5)
+        )
+
+        expected = [
+            {
+                "game_id": discord.get_id(),
+                "platform_id": ps5.get_id(),
+                "started": ts(discord_started),
+            },
+            {
+                "game_id": manual.get_id(),
+                "platform_id": ps5.get_id(),
+                "started": live.get_started_timestamp(),
+            },
+        ]
+        assert self.playing(viewer, user) == expected
+        assert self.playing(client, user) == expected
+
+    def test_tracked_both_ways_is_there_once(self, viewer, alice, make_game, ps5):
+        user, _ = alice
+        game = make_game("Some Game")
+        LiveActivity.create(user=user, game=game, platform=ps5, started=minutes_ago(10))
+        presence("555", "Some Game", "ps5")
+        assert [p["game_id"] for p in self.playing(viewer, user)] == [game.get_id()]
+
+    @pytest.mark.parametrize("flagged", ["own", "parent"])
+    def test_nsfw_only_for_themselves(self, viewer, alice, make_game, ps5, flagged):
+        user, client = alice
+        if flagged == "own":
+            game = make_game("Naughty", nsfw=True)
+        else:
+            game = make_game("Naughty", parent=make_game("Parent", nsfw=True))
+        LiveActivity.create(user=user, game=game, platform=ps5, started=minutes_ago(10))
+        presence("555", "Naughty", "ps5")
+        assert self.playing(viewer, user) == []
+        assert [p["game_id"] for p in self.playing(client, user)] == [game.get_id()]
+
+    def test_hidden_is_left_out(self, viewer, alice, make_game, ps5):
+        user, _ = alice
+        make_game("Overlay", hidden=True)
+        presence("555", "Overlay", "ps5")
+        assert self.playing(viewer, user) == []
+
+    def test_pending_game_has_no_name(self, viewer, alice, make_game, ps5):
+        user, _ = alice
+        make_game("Rude Name", approved=False)
+        presence("555", "Rude Name", "ps5")
+        [playing] = self.playing(viewer, user)
+        r = viewer.get(f"/game/{playing['game_id']}")
+        assert r.json()["name"] == "<pending game>"
+
+    @pytest.mark.parametrize("permission", [Permission.PRIVATE, Permission.QUARANTINED])
+    def test_private(self, viewer, make_user, make_game, ps5, permission):
+        user, client = make_user(
+            name="secret", permissions=[*DEFAULT_PERMISSIONS, permission]
+        )
+        LiveActivity.create(
+            user=user, game=make_game(), platform=ps5, started=minutes_ago(10)
+        )
+        r = viewer.get(f"/user/{user.get_id()}/playing")
+        assert r.status_code == 404
+        assert len(self.playing(client, user)) == 1
+
+    def test_quarantined_viewer(self, alice, make_user):
+        _, client = make_user(
+            name="bob", permissions=[*DEFAULT_PERMISSIONS, Permission.QUARANTINED]
+        )
+        r = client.get(f"/user/{alice[0].get_id()}/playing")
+        assert r.status_code == 404
+
+
 class TestOwnDiscordPlaying:
     def test_requires_login(self, api):
         assert api.get("/activity/live/discord").status_code == 401

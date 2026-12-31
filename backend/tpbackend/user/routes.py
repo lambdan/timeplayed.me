@@ -1,5 +1,7 @@
+from tpbackend.activity.models import API_UserPlaying
+from tpbackend.activity.playing import user_playing
 from tpbackend.activity.query import ActivityQuery
-from tpbackend.utils2 import clamp, parse_csv, validateTS
+from tpbackend.utils2 import clamp, now, parse_csv, validateTS
 from tpbackend.user.query import UserStatsQuery, UserQuery
 from tpbackend.user.models import (
     API_AuthenticatedUser,
@@ -17,6 +19,7 @@ from fastapi import APIRouter
 from tpbackend.api.params import (
     OptionalId,
     path_csv,
+    path_id,
     query_ts,
     AscDescOrder,
     query_id,
@@ -223,6 +226,24 @@ def get_single_user(viewer: OptionalUser, user_id: int) -> API_User:
     if len(x) == 0:
         return not_found("User not found")
     return x[0]
+
+
+@router.get(
+    "/user/{user_id}/playing",
+    tags=["users", "live", "authenticated"],
+    response_model=list[API_UserPlaying],
+)
+def get_user_playing(
+    viewer: AuthenticatedUser, user_id: int = path_id("user")
+) -> list[API_UserPlaying]:
+    """
+    What a user is playing right now, newest first. Empty if nothing. Others' NSFW games
+    are left out
+    """
+    user = User.get_or_none(User.id == user_id)
+    if not user or user.is_private_to(viewer):
+        return not_found("User not found")
+    return user_playing(user, viewer, now())
 
 
 @router.get(
