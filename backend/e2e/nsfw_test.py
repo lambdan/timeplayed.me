@@ -122,8 +122,12 @@ class TestOutsiders:
 
     def test_charts(self, outsider, world):
         assert chart_seconds(outsider) == SAFE_SECONDS
-        assert chart_seconds(outsider, user=world["alice"].get_id()) == SAFE_SECONDS
         assert chart_seconds(outsider, game=world["nsfw"].get_id()) == 0
+
+    def test_user_chart(self, world):
+        # needs a login
+        carol = world["carol_client"]
+        assert chart_seconds(carol, user=world["alice"].get_id()) == SAFE_SECONDS
 
     def test_users(self, outsider, world):
         alice_id, bob_id = world["alice"].get_id(), world["bob"].get_id()

@@ -11,7 +11,6 @@ import { toDays, type DaySeconds } from "../../utils.stats";
 import type { Activity, Game, Platform, User } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
 import ActivityRow from "../ActivityRow.vue";
-import { useAuthenticatedUser } from "../../composables/useAuthenticatedUser";
 
 // playtime per day for the last 12 months, one column per week, like the recap calendar.
 // goes inside a card, which says whose playtime it is
@@ -25,12 +24,8 @@ const props = defineProps<{
   includeChildPlatforms?: boolean;
 }>();
 
-// pages wait for the logged in user
-const { authenticatedUser } = useAuthenticatedUser();
-// a day's activities are only listed for one user, and not for visitors
-const canListActivities = computed(
-  () => !!authenticatedUser.value && !!props.user,
-);
+// a day's activities are only listed for one user, visitors don't get a user's heatmap
+const canListActivities = computed(() => !!props.user);
 
 const filter = computed(() => ({
   game: props.game?.id,
@@ -92,12 +87,10 @@ watch(
   async () => {
     const request = ++latest;
     loading.value = true;
-    // visitors can only get all of a user's days, not a range
-    const allDays = props.user && !authenticatedUser.value;
     const byDay = await TimeplayedAPI.getChartsPlaytimeByDay({
       ...filter.value,
       // filters on when an activity ended, so start a day early
-      after: allDays ? undefined : start.getTime() - DAY_MS,
+      after: start.getTime() - DAY_MS,
     });
     if (request !== latest) return; // changed again meanwhile
     days.value = toDays(byDay);

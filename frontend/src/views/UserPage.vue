@@ -14,7 +14,7 @@ import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
 const route = useRoute();
 const setTitle = usePageTitle();
-// visitors only get the totals and the heatmap, not what they played
+// visitors only get the totals, not what they played or when
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
 const user = ref<UserWithStats>();
 // also private users, to everyone but themselves

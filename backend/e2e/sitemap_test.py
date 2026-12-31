@@ -45,7 +45,8 @@ class TestSitemap:
 
         urls = sitemap_urls(api)
         assert urls[f"http://timeplayed.test/game/{game.get_id()}"] == "2026-03-04"
-        assert urls[f"http://timeplayed.test/user/{user.get_id()}"] == "2026-03-04"
+        # when a user last played is only for logged in users
+        assert urls[f"http://timeplayed.test/user/{user.get_id()}"] is None
         assert (
             urls[f"http://timeplayed.test/platform/{platform.get_id()}"] == "2026-03-04"
         )

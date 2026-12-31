@@ -111,8 +111,7 @@ def user_head(user_id: int) -> str:
     stats = api_user.stats
     description = (
         f"{name}: {format_playtime(stats.seconds)} played across "
-        f"{plural(stats.game_count, 'game')}. "
-        "Playtime history."
+        f"{plural(stats.game_count, 'game')}."
     )
     return head_tags(f"{name} playtime", description, user_url(user_id))
 

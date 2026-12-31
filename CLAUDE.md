@@ -108,10 +108,10 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
     - `discord_tracking`: whether the user's Discord playtime is tracked
 - Users are only known by their Discord username, display names aren't stored or shown (only in the Discord ID lookup in `/admin`)
 - Logged out, the site never says who played what, or when. Every new page and API route has to follow it. Existing clients without a token get a 401 (`require_login` in `user/utils.py`, or `AuthenticatedUser` on the route)
-    - Never when logged out: any activity (`/activities`, `/activity/*`), a user combined with a game, platform or `before`/`after` on any route (also the lists: `/games-stats?user=`, `/users-stats?game=`), a user's `last_activity`, recaps
-    - Public: a user's name, all time totals and playtime per day (the heatmap, a deliberate choice). Per day is always in UTC for a user, since comparing time zones gives away the time of day
+    - Never when logged out: any activity (`/activities`, `/activity/*`), a user combined with a game, platform or `before`/`after` on any route (also the lists: `/games-stats?user=`, `/users-stats?game=`), a user's playtime per day (the heatmap, `/charts/playtime/by_day?user=`), a user's `last_activity` (also not as lastmod in the sitemap), recaps
+    - Public: a user's name and all time totals
     - Pages, logged out:
-        - User page: name and stats, heatmap
+        - User page: name and stats
         - Game page: name and stats, heatmap, breakdown, top platforms (all time), graphs
         - Platform page: name and stats, heatmap, breakdown, top games (all time), graphs
         - User list, Players on Browse: names and all time playtime

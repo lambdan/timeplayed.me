@@ -16,8 +16,8 @@
         DMs with the bot
       </li>
       <li>
-        <strong>Everyone can see:</strong> your name, avatar, Discord ID, total
-        stats and playtime per day, but not what you played
+        <strong>Everyone can see:</strong> your name, avatar, Discord ID and
+        total stats, but not what you played or when
       </li>
       <li><strong>Logged in can see:</strong> what you played and when</li>
       <li><strong>Admins can see:</strong> everything</li>

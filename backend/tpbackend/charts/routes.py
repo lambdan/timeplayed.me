@@ -41,19 +41,15 @@ def get_playtime_by_day(
     after=query_ts("after"),
     tz: str = Query(
         default="UTC",
-        description="Time zone the days are in, like Europe/Stockholm. Always UTC for "
-        "a user when logged out",
+        description="Time zone the days are in, like Europe/Stockholm",
     ),
 ) -> PlaytimeChart:
     try:
         zone = ZoneInfo(tz)
     except (ZoneInfoNotFoundError, ValueError):
         return bad_request(f"Unknown time zone: {tz}")
-    if user and (game or platform or before or after):
+    if user:
         require_login(viewer)
-    if user and not viewer:
-        # comparing time zones would give away the time of day they played
-        zone = ZoneInfo("UTC")
     before = validateTS(before)
     after = validateTS(after)
 

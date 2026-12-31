@@ -9,8 +9,8 @@ def user_url(user_id) -> str:
 
 def require_login(viewer: User | None):
     """
-    For anything that says who played what, or when. Logged out, a user only has a name,
-    all time totals and playtime per day
+    For anything that says who played what, or when. Logged out, a user only has a name
+    and all time totals
     """
     if viewer is None:
         unauthorized("Log in to see this")

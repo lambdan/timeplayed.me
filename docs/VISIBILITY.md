@@ -28,14 +28,13 @@ This is for regular users. [User types](#user-types) has the exceptions.
 | Your own stats | ❌ | ✅ |
 | **User pages** | | |
 | Name, avatar, all time stats | ✅ | ✅ |
-| Heatmap, or any other playtime per day | ❌ 🚧 | ✅ |
+| Heatmap, or any other playtime per day | ❌ | ✅ |
 | When they last played | ❌ | ✅ |
 | Playing now | ❌ | ✅ 🚧 |
 | Activities | ❌ | ✅ |
 | Top games, top platforms, charts | ❌ | ✅ |
 | Recaps | ❌ | ✅ |
 
-- 🚧 The sitemap has the date each user last played, which has to be removed.
 - **Playing now** is shown on a user's page while they are playing something. Others don't see it if the game is NSFW or hidden. A game that isn't approved yet is shown as `<pending game>`, like everywhere else.
 
 # User types

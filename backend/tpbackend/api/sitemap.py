@@ -101,8 +101,9 @@ def sitemap() -> Response:
         if game_id not in excluded_game_ids:
             entries.append(__url_entry(game_url(game_id), last))
 
-    for user_id, last in sorted(__last_activity_per(Activity.user).items()):
-        entries.append(__url_entry(user_url(user_id), last))
+    # without lastmod, when a user last played is only for logged in users
+    for user_id in sorted(__last_activity_per(Activity.user)):
+        entries.append(__url_entry(user_url(user_id)))
 
     for platform_id, last in sorted(__last_activity_per(Activity.platform).items()):
         entries.append(__url_entry(platform_url(platform_id), last))

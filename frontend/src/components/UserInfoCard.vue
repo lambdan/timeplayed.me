@@ -33,7 +33,7 @@ const { authenticatedUser } = useAuthenticatedUser();
           <UserRecaps v-if="authenticatedUser" :userId="user.id" class="mt-2" />
         </div>
       </div>
-      <PlaytimeHeatmap class="mt-3" :user="user" />
+      <PlaytimeHeatmap v-if="authenticatedUser" class="mt-3" :user="user" />
     </div>
   </div>
 </template>

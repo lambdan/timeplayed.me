@@ -341,6 +341,7 @@ class TestLoggedOut:
             ("/user-stats/{user}", {"after": "1"}),
             ("/total", {"users": "{user}", "after": "1"}),
             ("/total", {"users": "{user}", "before": "1900000000000"}),
+            ("/charts/playtime/by_day", {"user": "{user}"}),
             ("/charts/playtime/by_day", {"user": "{user}", "after": "1"}),
         ],
     )
@@ -362,7 +363,6 @@ class TestLoggedOut:
             ("/users-stats", {"search": "alice"}),
             ("/total", {"users": "{user}"}),
             ("/total", {"games": "{game}", "after": "1"}),
-            ("/charts/playtime/by_day", {"user": "{user}"}),
             ("/charts/playtime/by_day", {"game": "{game}", "after": "1"}),
             ("/games-stats", {"platform": "{platform}", "after": "1"}),
             ("/platforms-stats", {"game": "{game}", "after": "1"}),
@@ -396,14 +396,12 @@ class TestLoggedOut:
         game = api.get(f"/game-stats/{world['game']}").json()
         assert game["stats"]["last_activity"]
 
-    def test_heatmap_ignores_the_time_zone(self, api, world):
+    def test_heatmap_time_zone(self, api, world):
         def days(client, **params):
             params["tz"] = "Europe/Stockholm"
             r = client.get("/charts/playtime/by_day", params=params)
             assert r.status_code == 200, r.text
             return r.json()["labels"]
 
-        assert days(api, user=world["user"]) == ["2026-03-01", "2026-03-02"]
         assert days(world["client"], user=world["user"]) == ["2026-03-02"]
-        # not about one user
         assert days(api, game=world["game"]) == ["2026-03-02"]
