@@ -22,7 +22,7 @@ onUnmounted(() => clearInterval(clock));
     }"
     style="--bs-table-bg: var(--bs-success-bg-subtle)"
   >
-    <span class="d-none d-md-inline">Playing now</span>
-    <span class="d-md-none">Now</span>
+    <span class="d-none d-md-inline">playing now</span>
+    <span class="d-md-none">now</span>
   </ActivityRow>
 </template>
