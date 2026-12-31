@@ -36,9 +36,12 @@ This is for regular users. [User types](#user-types) has the exceptions.
 | Top games, top platforms, charts | ❌ | ✅ |
 | Recaps | ❌ | ✅ |
 
-- **Playing now** is shown on a user's page while they are playing something. Others don't see it if the game is NSFW or hidden. A game that isn't in the database yet is shown with the name from Discord, others can see it there too. It's added when the session ends, and is then pending like any other.
+- **Playing now** is shown on a user's page while they are playing something. Others don't see it if the game is NSFW. Hidden games (like overlays) are never shown, not even to the user themselves. A game that's already in the database is shown like anywhere else.
+    - A new game that isn't in the database yet is shown with the raw name from Discord, to show that we're aware of it. Logged in users can see that name in Discord anyway. It's added when the session ends, and is then pending like any other
 
 # User types
+
+None of these affect what is recorded. Anonymous and private are settings, off by default.
 
 | | Their stats are visible to | They can see |
 | --- | --- | --- |
@@ -51,11 +54,13 @@ This is for regular users. [User types](#user-types) has the exceptions.
 
 - Set by the user
 - Shown as "User \<id\>" with a generic avatar. Their Discord ID is hidden too
+- Admins can also hide only a user's avatar, the user can't turn that off
 
 ## Private
 
 - Set by the user
 - Not shown anywhere and not counted in any stats, neither for guests nor logged in users
+- They see their own stats on their profile, but everyone's stats don't include them, not even when they look themselves
 - Games they add are added like any other, and show up for other users
 
 ## Quarantined
@@ -68,6 +73,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 
 # NSFW games
 
+- A game is NSFW if it's flagged, or if its parent is. Games added from IGDB that it calls erotic are flagged automatically
 - Left out of all lists and stats, except for those who played them
 - Each player only sees their own numbers, even if several people played the game
 - Marked as NSFW where they are shown

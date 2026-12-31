@@ -7,8 +7,8 @@ Timeplayed is a service that tracks playtime. It originally only tracked through
 - Any new feature should have a test added if possible
 - For every change, ask what happens to existing data and existing users (rows already in prod, stored permission arrays, API clients). New defaults only apply to new rows, so existing ones may need an evolution. Tests that only create fresh users won't catch this
 - `docs/VISIBILITY.md` decides who can see what (guests, logged in, anonymous, private, quarantined, NSFW, pending and hidden). Read it before adding or changing any page or API route that shows users, games or activity, and update it when a rule changes
-    - Rules marked 🚧 are decided but not built yet. Remove the mark when building one, and update what's said about it under Background
-    - Where Background says something else, `docs/VISIBILITY.md` wins
+    - Rules marked 🚧 are decided but not built yet. Remove the mark when building one
+    - Don't repeat its rules in this file, only how they're built (see Visibility in the code)
 - Never make any write requests to production without permission (reads are OK)
 - Don't be cute. Timeplayed primary function is numbers and statistics. Think last.fm, but for playtime.
     - As an example, if you're making a "top played games" list, don't put in any "What kept you busy" paragraph. Just put a title (Top played games) and list the games!
@@ -99,9 +99,14 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
 
 # Background
 
+## Discord
+
 - The website is the interface for everything. Don't add Discord commands: only `!help`, `!token` (how users get the token they log in with on the website) and `!revoke_tokens` are left. The `AdminCommand` base class is kept on purpose for later, even though nothing uses it.
 - The bot never posts in the Discord server's channels; they stay completely silent. All of its communication is through DMs with a single user. Never add code that sends anything to a channel (announcements, notifications, error reports, replies), not even behind a flag. Two exceptions: the admin channel (`DISCORD_ADMIN_CHANNEL`) and when someone posts one of the bot's commands in a channel by mistake, it reacts with 👀 and DMs them (`channel_receive` in `backend/tpbackend/discord/bot.py`).
-- `/admin` on the website is the only admin tool. Its most used part is the Covers tab, mostly used on a phone. IGDB ID 0 means "not on IGDB".
+- Users are only known by their Discord username, display names aren't stored or shown (only in the Discord ID lookup in `/admin`)
+
+## Permissions
+
 - User permissions are abuse switches, added after real misuse, so check them in the backend on every path, not just in the frontend:
     - `commands`: the remaining Discord commands
     - `add_playtime`: adding time already played (manual tracking, API), the easiest one to abuse
@@ -109,30 +114,37 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
     - `edit_activity`: changing an activity's game or platform, also moving PC activity in settings
     - Deleting your own activity, making it shorter, seeing or aborting your own live session and searching IGDB need no permission
     - `discord_tracking`: whether the user's Discord playtime is tracked
-- Users are only known by their Discord username, display names aren't stored or shown (only in the Discord ID lookup in `/admin`)
-- Logged out, the site never says who played what, or when. Every new page and API route has to follow it. Existing clients without a token get a 401 (`require_login` in `user/utils.py`, or `AuthenticatedUser` on the route)
-    - Never when logged out: any activity (`/activities`, `/activity/*`), a user combined with a game, platform or `before`/`after` on any route (also the lists: `/games-stats?user=`, `/users-stats?game=`), a user's playtime per day (the heatmap, `/charts/playtime/by_day?user=`), what they're playing now, a user's `last_activity` (also not as lastmod in the sitemap), recaps
-    - Public: a user's name and all time totals
-    - Pages, logged out:
-        - User page: name and stats
-        - Game page: name and stats, heatmap, breakdown, top platforms (all time), graphs
-        - Platform page: name and stats, heatmap, breakdown, top games (all time), graphs
-        - User list, Players on Browse: names and all time playtime
-        - Activity pages, recaps and a user's full lists (`/user/<id>/games` etc): `LoginPrompt.vue`
-- Privacy settings are user permissions too, set in settings, all off by default. None of them affect recording (activity, history, Discord history) or the admin routes, which show everything:
-    - `anonymous`: "User <id>", Discord default avatar, no `discord_id` in the public API. Admins can set `hide_avatar` (only the default avatar), the user can't turn it off
-    - `private`: left out of everything public (lists, totals, user counts, charts, game/platform stats, now playing, sitemap), even for themselves. Routes filtered to one user (`/user/{id}`, `?user=`) allow only that user and 404 for others (`check_user_filter` in `user/utils.py`, `visible_activity()` in `activity/visibility.py`). New public routes need the same filtering
-    - `quarantined` (set by admins, not a setting): private, and they only see themselves. Everyone's lists, totals and charts have only their own activity, other users are a 404. `visible_users()` in `activity/visibility.py` and `User.is_private_to` decide it from the viewer, so every public route needs to pass it
-- Now playing is a number for everyone (`/playing`, the stats card). Logged in, a user's page also shows what they're playing, first in their activity card (`/user/{id}/playing`, `PlayingNowRows.vue`), NSFW games only to themselves and hidden games never. Users see their own running sessions, manual and Discord, in the banner under the navbar (`PlayingBanner.vue`). Only `/admin` lists everyone who's playing
-- Activities have no length limit. Admins hide the ones that look wrong by hand (eye button in /admin, Activities, sort by duration). Hidden activity (also of hidden games, like overlays) is counted nowhere, not even for its user, but they see it in their own activity list (`include_hidden` on `/activities`, marked with an eye) and on its activity page
 - Public routes only let users change their own activity. Admins edit other users' through the admin routes.
-- Pages are either about everyone or about one user, never switchable. `/stats`, Browse, the lists (`/games`, `/platforms`, `/users`) and game and platform pages are always about everyone. One user's numbers are on their profile, and in full on `/user/<id>/activities`, `/games` and `/platforms` (`UserSubPage.vue`, logged in only). Private users see everyone's numbers without their own, quarantined users only their own, a notice on their own profile says why
+
+## Visibility in the code
+
+The rules are in `docs/VISIBILITY.md`, this is only how they're built:
+
+- `activity/visibility.py` decides who sees which activity, users and games. Every public query goes through it (`ActivityQuery.visible_to`, `GameQuery.visible_to`, the `viewer` of the `*StatsQuery.base` functions), new ones have to as well. Always pass the viewer: `visible_users()` and `User.is_private_to` need it for quarantined users. `one_user` is for queries filtered to one user, it lets private users see themselves
+- Routes that need login: `AuthenticatedUser` on the route, or `require_login` in `user/utils.py` when it depends on the parameters. Clients without a token get a 401
+    - Easy to miss: for guests, a user combined with a game, platform or `before`/`after` says what they played or when, also on the lists (`/games-stats?user=`, `/users-stats?game=`) and charts (`/charts/playtime/by_day?user=`). So does a user's `last_activity`, also as lastmod in the sitemap
+- Routes filtered to one user (`/user/{id}`, `?user=`): `check_user_filter` in `user/utils.py`, a 404 for users the viewer can't see
+- Pages that need login show `LoginPrompt.vue` to guests
+- Privacy settings (`anonymous`, `private`, `quarantined`, `hide_avatar`) are stored as user permissions
+- NSFW games by exact ID are `/game/{id}`, `/games/{ids}` and covers
+- Hidden activity in a user's own list is `include_hidden` on `/activities`
+- Playing now: `/playing` is only a number, `/user/{id}/playing` is what a user plays (`PlayingNowRows.vue`, first in their activity card). Users see their own running sessions, manual and Discord, in the banner under the navbar (`PlayingBanner.vue`). Only `/admin` lists everyone who's playing
+
+## Pages
+
+- Pages are either about everyone or about one user, never switchable. `/stats`, Browse, the lists (`/games`, `/platforms`, `/users`) and game and platform pages are always about everyone. One user's numbers are on their profile, and in full on `/user/<id>/activities`, `/games` and `/platforms` (`UserSubPage.vue`, logged in only). A notice on private and quarantined users' own profile says why the numbers differ
 - The front page (`/`) is only for visitors: what the site is, next to everyone's most played games of all time (`VisitorIntro.vue`). Logged in it redirects to your own profile, so nobody mistakes everyone's numbers for their own. The logo and the first navbar link ("Profile", "Home" when logged out) go straight to the profile, which also announces new recaps (`RecapAnnouncement.vue`)
-- Admins see how many games there are to review in a banner under the navbar, on every page but `/admin` (`AdminReviewBanner.vue`)
 - Trending on Browse is how you see what others are playing, without saying who: the games with the biggest rise in players the last 30 days, at least 2 players (`tpbackend/charts/games.py`). Not shown while searching
 - Recently played on Browse, next to Trending, shows that the site is alive: the games someone played last and how long ago (`RecentGamesList.vue`). Never who, playtime or player counts. Not shown while searching
 - Activity lists are always about one user: other people's activities are only on their user pages. The short ones (`RecentActivityCard.vue` on the profile, a day in the heatmap) share `ActivityRow.vue`. The full list is a table to sort and filter (`ActivityTable.vue`), its sort and filters are only in the url. Game and platform pages have no activity list, but a "Your stats" card (`YourStatsCard.vue`, blue, with your avatar, your own heatmap) when you've played it, linking to your activities there (`/user/<id>/activities?game=` or `?platform=`). No feed of everyone's activity
-- NSFW games (flagged, or a child of one) only exist for logged in users who have played them, each sees only their own playtime and "1 player". For everyone else they're left out of all lists, stats and the player's public totals. The exception is asking for an exact ID when logged in (`/game/{id}`, `/games/{ids}`, covers): manual tracking needs it for a game you haven't played yet. Admin routes show everything. Games added through IGDB that it calls erotic are flagged automatically, admins double-check them with the NSFW filter in `/admin`, Games
-- `activity/visibility.py` decides who sees which activity and games (private users, NSFW). Every public query goes through it (`ActivityQuery.visible_to`, `GameQuery.visible_to`, the `viewer` of the `*StatsQuery.base` functions), new ones have to as well
+
+## Admin
+
+- `/admin` on the website is the only admin tool. Its most used part is the Covers tab, mostly used on a phone. IGDB ID 0 means "not on IGDB".
+- Admins see how many games there are to review in a banner under the navbar, on every page but `/admin` (`AdminReviewBanner.vue`)
+- Activities have no length limit. Admins hide the ones that look wrong by hand (eye button in /admin, Activities, sort by duration)
+
+## Backend and data
+
 - The backend is one process, but sync routes run in a thread pool, so shared things (like the IGDB client) must be thread-safe. For "only do this once" work (like fetching a cover), use `KeyedLock` (`tpbackend/keyed_lock.py`): a unique constraint alone still lets every request do the work before one insert wins
 - Activity data from 2025 is messy: manual backfills with hand-typed timestamps and duplicates. Overlap detection only exists since 2025-12-21. Odd rows from that time are usually manual entries, not bugs.
