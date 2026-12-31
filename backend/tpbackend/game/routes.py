@@ -255,10 +255,7 @@ def get_single_game(viewer: OptionalUser, game_id: int = path_id("game")) -> API
         return x[0]
     game = GameSelect.by_id(game_id)
     if game and viewer and game.user_has_played(viewer, include_hidden=True):
-        # most were never approved, but what they played is no secret to them
-        return API_Game.from_game(game, viewer).model_copy(
-            update={"name": game.get_name()}
-        )
+        return API_Game.from_game(game, viewer)
     return not_found("Game not found")
 
 

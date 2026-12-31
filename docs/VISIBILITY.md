@@ -77,7 +77,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 
 - Games tracked through Discord start as pending, until an admin approves them. Anyone can fake a game in Discord (it's trivially easy), and its name could be anything
 - Games added from IGDB are approved instantly, we trust IGDB's curation for now. So are games added by admins
-- Shown as `<pending game>`, without cover, also to those who played them
+- Shown as `<pending game>`, without cover. Users playing them (or has played them) see the original title.
 - Only the identity is hidden: they are in lists, and their playtime counts in stats like any other game's
 - A game is also approved if its parent is (DLCs, demos etc)
 

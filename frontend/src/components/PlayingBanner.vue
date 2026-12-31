@@ -90,9 +90,8 @@ onUnmounted(() => clearInterval(timer));
           class="flex-shrink-0"
           style="width: 24px"
         />
-        <!-- until an admin approved it, only Discord's name says what it is -->
         <a
-          v-if="game(s) && (game(s)!.approved || !s.gameName)"
+          v-if="game(s)"
           :href="`/game/${s.gameId}`"
           class="link-underline link-underline-opacity-0 text-truncate"
           ><GameName :game="game(s)!"

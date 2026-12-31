@@ -124,6 +124,15 @@ def current_sessions(
     return found
 
 
+def is_playing(user: User, game: Game, now: datetime.datetime) -> bool:
+    """also when it's hidden or wouldn't be stored, it's about what the user knows"""
+    if LiveActivity.get_or_none(
+        (LiveActivity.user == user) & (LiveActivity.game == game)
+    ):
+        return True
+    return any(stored_game(p) == game for p in fresh_presences(now, user))
+
+
 def is_counted_for(user: User, viewer: User | None) -> bool:
     """like visible_users, quarantined viewers only count themselves"""
     if viewer and viewer.is_quarantined():

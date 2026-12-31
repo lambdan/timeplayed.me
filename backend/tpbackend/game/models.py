@@ -1,10 +1,28 @@
 from typing import Literal
 from pydantic import BaseModel, Field
+from tpbackend.activity.playing import is_playing
 from tpbackend.activity.visibility import visible_children_ids
-from tpbackend.storage import User
-from tpbackend.utils2 import dt_to_ts
+from tpbackend.storage import Game, User
+from tpbackend.utils2 import dt_to_ts, now
 from tpbackend.common.models import BaseTotals
 from tpbackend.files.images import public_url
+
+PENDING_GAME_NAME = "<pending game>"
+
+
+def public_name(game: Game, viewer: User | None) -> str:
+    """
+    An unapproved game's name could be anything, so only those who have played it (or are
+    playing it) see it
+    """
+    if game.get_approved():
+        return game.get_name()
+    if viewer and (
+        game.user_has_played(viewer, include_hidden=True)
+        or is_playing(viewer, game, now())
+    ):
+        return game.get_name()
+    return PENDING_GAME_NAME
 
 
 class GameStats(BaseTotals):
@@ -24,7 +42,7 @@ class API_Game(BaseModel):
     )
     approved: bool = Field(
         description="Looked at by an admin. Games added from Discord aren't until then, "
-        "name is <pending game>"
+        "name is <pending game> except for those who have played it"
     )
     release_year: int | None
     created: int
@@ -36,7 +54,7 @@ class API_Game(BaseModel):
     def from_game(cls, game, viewer: User | None):
         return cls(
             id=game.id,
-            name=game.get_public_name(),
+            name=public_name(game, viewer),
             igdb_id=game.igdb_id,
             igdb_url=game.get_igdb_url(),
             steam_id=game.steam_id,
@@ -58,7 +76,7 @@ class API_GameWithStats(API_Game):
     def from_game(cls, game, viewer: User | None):
         return cls(
             id=game.id,
-            name=game.get_public_name(),
+            name=public_name(game, viewer),
             igdb_id=game.igdb_id,
             igdb_url=game.get_igdb_url(),
             steam_id=game.steam_id,

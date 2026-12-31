@@ -565,9 +565,6 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
         return f"{self.get_id()} {self.get_name()} {self.get_discord_id() or ''}".strip().lower()
 
 
-PENDING_GAME_NAME = "<pending game>"
-
-
 class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
     """
     Game (V2)
@@ -730,12 +727,6 @@ class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
         if parent:
             return parent.get_approved()
         return False
-
-    def get_public_name(self) -> str:
-        """what everyone but admins sees, an unapproved game's name could be anything"""
-        if not self.get_approved():
-            return PENDING_GAME_NAME
-        return self.get_name()
 
     def set_approved(self, approved: bool):
         old_approved = bool(self.approved)

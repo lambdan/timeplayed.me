@@ -758,7 +758,7 @@ export interface components {
             nsfw: boolean;
             /**
              * Approved
-             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game>
+             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game> except for those who have played it
              */
             approved: boolean;
             /** Release Year */
@@ -818,7 +818,7 @@ export interface components {
             nsfw: boolean;
             /**
              * Approved
-             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game>
+             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game> except for those who have played it
              */
             approved: boolean;
             /** Release Year */
