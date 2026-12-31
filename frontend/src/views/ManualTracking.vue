@@ -15,10 +15,8 @@ import {
   usePreviousGames,
   type PreviousGame,
 } from "../composables/usePreviousGames";
+import { MIN_SECONDS } from "../globals";
 import { readStorage, writeStorage } from "../utils.storage";
-
-// shorter sessions are aborted instead of saved, the backend wants at least this (MINIMUM_SESSION_LENGTH)
-const MIN_SECONDS = 30;
 
 // remembered between visits
 const MODE_KEY = "mt-mode";

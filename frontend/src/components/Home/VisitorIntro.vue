@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import type { Totals } from "../../api.models";
 import { TimeplayedAPI } from "../../api.client";
-import { DISCORD_INVITE_URL } from "../../utils";
+import { DISCORD_INVITE_URL } from "../../globals";
 import TopList from "../Lists/TopList.vue";
 import TopListCard from "../Misc/TopListCard.vue";
 

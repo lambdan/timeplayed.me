@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { DISCORD_INVITE_URL } from "../utils";
+import { DISCORD_INVITE_URL } from "../globals";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 
 const { authenticatedUser, authenticateWithToken, logoutSession } =
