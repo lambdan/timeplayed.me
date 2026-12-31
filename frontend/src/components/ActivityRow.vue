@@ -9,7 +9,10 @@ import PlatformBadge from "./Badges/PlatformBadge.vue";
 // one of a user's activities, in a list. the last cell (when it happened) is up to the list, as a slot
 const props = defineProps<{
   /** one that's still being played has no id yet */
-  activity: Pick<Activity, "game_id" | "seconds"> & {
+  activity: Pick<Activity, "seconds"> & {
+    game_id: number | null;
+    /** Discord's name, for a game that isn't here yet */
+    game_name?: string | null;
     platform_id: number | null;
     id?: number;
     hidden?: boolean;
@@ -26,11 +29,17 @@ const shown = () => props.seconds ?? props.activity.seconds;
   <tr>
     <!-- on phones there's only room for one of the cover and the name -->
     <td class="d-none d-md-table-cell" style="width: 50px">
-      <CroppedCover :gameId="activity.game_id" thumbnail style="width: 32px" />
+      <CroppedCover
+        v-if="activity.game_id !== null"
+        :gameId="activity.game_id"
+        thumbnail
+        style="width: 32px"
+      />
     </td>
     <td class="w-100 text-break">
+      <span v-if="activity.game_id === null">{{ activity.game_name }}</span>
       <!-- a hidden game has no page -->
-      <span v-if="activity.hidden" class="text-body-secondary"
+      <span v-else-if="activity.hidden" class="text-body-secondary"
         ><GameName
           v-if="lookups.game(activity.game_id)"
           :game="lookups.game(activity.game_id)!"

@@ -15,7 +15,7 @@ onUnmounted(() => clearInterval(clock));
 <template>
   <ActivityRow
     v-for="p in playing"
-    :key="p.game_id"
+    :key="p.game_id ?? p.game_name!"
     :activity="{
       ...p,
       seconds: Math.max(0, Math.floor((now - p.started) / 1000)),

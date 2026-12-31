@@ -1004,8 +1004,16 @@ export interface components {
          * @description A game a user is playing right now, tracked manually or by Discord
          */
         API_UserPlaying: {
-            /** Game Id */
-            game_id: number;
+            /**
+             * Game Id
+             * @description null if it's not here yet, it's created when the session is stored
+             */
+            game_id: number | null;
+            /**
+             * Game Name
+             * @description Discord's name for the game, only if it's not here yet
+             */
+            game_name: string | null;
             /**
              * Platform Id
              * @description The platform it will be stored on, null if it's not here yet

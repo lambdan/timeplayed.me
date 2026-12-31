@@ -15,7 +15,6 @@ from tpbackend import utils2
 from tpbackend.utils2 import is_blank, js_iso
 from tpbackend.discord import sessions
 from tpbackend.discord.bot import bot
-from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordHistory, DiscordPresence, User
 
 logger = logging.getLogger("discord-presence")
@@ -157,20 +156,6 @@ def create_user(discord_user_id: str, discord_user_name: str) -> User:
     return user
 
 
-def create_game_and_platform(user: User, playing: Playing):
-    """
-    so now playing can show it right away (as <pending game> until an admin approves it),
-    not only once the session is stored. Only when the session would be stored
-    """
-    if not user.has_permission(Permission.DISCORD_TRACKING):
-        return
-    name = sessions.game_name(playing.game_name)
-    if is_blank(name):
-        return
-    sessions.get_game_by_name_or_alias_or_create(name)
-    sessions.get_platform_or_create(user, playing.platform)
-
-
 def update(
     discord_user_id: str,
     discord_user_name: str,
@@ -211,10 +196,9 @@ def update(
         presence.save()
 
     if new_games:
-        # so they're in now playing right away, not only once the session is stored
-        user = create_user(discord_user_id, discord_user_name)
-        for game in new_games:
-            create_game_and_platform(user, game)
+        # so they're in now playing right away, not only once the session is stored. The game
+        # isn't created until then, many are only seen for a few seconds
+        create_user(discord_user_id, discord_user_name)
 
     for game in new_games:
         logger.info(

@@ -36,7 +36,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 | Top games, top platforms, charts | ❌ | ✅ |
 | Recaps | ❌ | ✅ |
 
-- **Playing now** is shown on a user's page while they are playing something. Others don't see it if the game is NSFW or hidden. A game that isn't approved yet is shown as `<pending game>`, like everywhere else.
+- **Playing now** is shown on a user's page while they are playing something. Others don't see it if the game is NSFW or hidden. A game that isn't in the database yet is shown with the name from Discord, others can see it there too. It's added when the session ends, and is then pending like any other.
 
 # User types
 

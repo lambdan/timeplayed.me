@@ -13,7 +13,7 @@ from tpbackend.discord.presence import STALE_AFTER
 from tpbackend.game.select import GameSelect
 from tpbackend.permissions import Permission
 from tpbackend.storage import DiscordPresence, Game, LiveActivity, Platform, User
-from tpbackend.utils2 import dt_to_ts
+from tpbackend.utils2 import dt_to_ts, is_blank
 
 # a manual session is left out when neither it started nor the user did anything within
 # this long: likely abandoned (tab closed), but kept so they can still stop or abort it
@@ -33,10 +33,12 @@ class Session:
     """what a user is playing, that would be stored and counted when it ends"""
 
     user: User
-    game: Game
-    # Discord platforms are created when the session starts, so there normally is one
+    # new games and platforms from Discord are created when the session is stored
+    game: Game | None
     platform: Platform | None
     started: datetime.datetime
+    # what a new game will be called
+    new_game_name: str | None = None
 
 
 def fresh_presences(
@@ -104,9 +106,11 @@ def current_sessions(
         # no user yet: created when the session is stored
         if not user or not user.has_permission(Permission.DISCORD_TRACKING):
             continue
-        # unknown games are created when the session is stored
+        name = sessions.game_name(presence.get_game_name())
+        if is_blank(name):
+            continue
         game = stored_game(presence)
-        if not game or game.get_hidden():
+        if game and game.get_hidden():
             continue
         found.append(
             Session(
@@ -114,6 +118,7 @@ def current_sessions(
                 game=game,
                 platform=stored_platform(user, presence),
                 started=started(presence),
+                new_game_name=None if game else name,
             )
         )
     return found
@@ -134,7 +139,8 @@ def players_now(viewer: User | None, now: datetime.datetime) -> int:
     players = {
         session.user.get_id()
         for session in current_sessions(now)
-        if is_counted_for(session.user, viewer) and not session.game.get_nsfw()
+        if is_counted_for(session.user, viewer)
+        and not (session.game and session.game.get_nsfw())
     }
     return len(players)
 
@@ -146,14 +152,17 @@ def user_playing(
     What the user is playing, newest first. NSFW games only for themselves. A game that's
     tracked both manually and by Discord is stored once, so it's only here once
     """
-    playing: dict[int, API_UserPlaying] = {}
+    playing: dict[int | str | None, API_UserPlaying] = {}
     for session in current_sessions(now, user):
-        if session.game.get_id() in playing:
+        game_id = session.game.get_id() if session.game else None
+        key = game_id or session.new_game_name
+        if key in playing:
             continue
-        if session.game.get_nsfw() and user != viewer:
+        if session.game and session.game.get_nsfw() and user != viewer:
             continue
-        playing[session.game.get_id()] = API_UserPlaying(
-            game_id=session.game.get_id(),
+        playing[key] = API_UserPlaying(
+            game_id=game_id,
+            game_name=session.new_game_name,
             platform_id=session.platform.get_id() if session.platform else None,
             started=dt_to_ts(session.started),
         )

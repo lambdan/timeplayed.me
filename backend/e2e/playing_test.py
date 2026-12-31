@@ -3,6 +3,7 @@ import datetime
 import pytest
 
 from tpbackend.discord import presence as discord_presence
+from tpbackend.discord import sessions
 from tpbackend.discord.presence import Playing
 from tpbackend.permissions import DEFAULT_PERMISSIONS, Permission
 from tpbackend.storage import (
@@ -96,8 +97,8 @@ class TestPlaying:
         make_user(name="b", discord_id="2", permissions=[])
         make_game("Known")
         make_game("Hidden", hidden=True)
-        # game not created yet
-        presence("1", "Unknown", "ps5")
+        # stored nowhere
+        presence("1", "\u3164", "ps5")
         # hidden game
         presence("1", "Hidden", "ps5")
         # not seen for a while, the bot was down
@@ -108,28 +109,29 @@ class TestPlaying:
         presence("3", "Known", "ps5")
         assert players(api) == 0
 
-    def test_new_user_game_and_platform_count_right_away(self, api):
+    def test_new_user_and_game_count_right_away(self, api):
         discord_presence.update(
             "777", "newguy", [Playing("Brand New Game", "switch2", None)], now()
         )
 
         assert User.get_or_none(User.discord_id == "777")
-        assert Platform.get_or_none(Platform.abbreviation == "switch2")
-        game = Game.get(Game.name == "Brand New Game")
-        assert not game.get_approved()
-        assert Activity.select().count() == 0
+        # created when the session is stored
+        assert Game.select().count() == 0
+        assert Platform.select().count() == 0
         assert players(api) == 1
-        assert api.get(f"/game/{game.get_id()}").json()["name"] == "<pending game>"
 
-    def test_nothing_created_without_discord_tracking(self, make_user):
-        make_user(discord_id="777", permissions=[])
-
+    def test_too_short_session_creates_no_game(self, api, monkeypatch):
+        monkeypatch.setattr(sessions, "MINIMUM_SESSION_LENGTH", 30)
+        start = now()
+        playing = [Playing("Some Launcher", "pc", None)]
+        discord_presence.update("777", "newguy", playing, start)
         discord_presence.update(
-            "777", "noguy", [Playing("Brand New Game", "switch2", None)], now()
+            "777", "newguy", [], start + datetime.timedelta(seconds=10)
         )
 
-        assert Game.get_or_none(Game.name == "Brand New Game") is None
-        assert Platform.get_or_none(Platform.abbreviation == "switch2") is None
+        assert DiscordPresence.select().count() == 0
+        assert Game.select().count() == 0
+        assert players(api) == 0
 
     def test_child_of_hidden_game_is_skipped(self, api, make_user, make_game, ps5):
         user, _ = make_user(permissions=DEFAULT_PERMISSIONS)
@@ -190,11 +192,13 @@ class TestUserPlaying:
         expected = [
             {
                 "game_id": discord.get_id(),
+                "game_name": None,
                 "platform_id": ps5.get_id(),
                 "started": ts(discord_started),
             },
             {
                 "game_id": manual.get_id(),
+                "game_name": None,
                 "platform_id": ps5.get_id(),
                 "started": live.get_started_timestamp(),
             },
@@ -226,6 +230,23 @@ class TestUserPlaying:
         make_game("Overlay", hidden=True)
         presence("555", "Overlay", "ps5")
         assert self.playing(viewer, user) == []
+
+    def test_new_game_has_discords_name(self, viewer, alice):
+        user, client = alice
+        discord_started = minutes_ago(40)
+        presence(
+            "555", "New Game with Medal", "switch2", discord_started=discord_started
+        )
+        expected = [
+            {
+                "game_id": None,
+                "game_name": "New Game",
+                "platform_id": None,
+                "started": ts(discord_started),
+            }
+        ]
+        assert self.playing(viewer, user) == expected
+        assert self.playing(client, user) == expected
 
     def test_pending_game_has_no_name(self, viewer, alice, make_game, ps5):
         user, _ = alice
