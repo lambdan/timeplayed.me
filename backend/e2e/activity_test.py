@@ -374,8 +374,10 @@ class TestLiveActivity:
             ).status_code
             == 200
         )
+        # shorter than MINIMUM_SESSION_LENGTH isn't saved
+        started = utils2.now() - datetime.timedelta(minutes=1)
+        LiveActivity.update(started=started).execute()
         r = client.post("/activity/live/stop")
-        # MINIMUM_SESSION_LENGTH is 0 in the e2e env, so even an instant session is saved
         assert r.status_code == 200, r.text
         assert r.json()["game_id"] == game.get_id()
         assert client.get("/activity/live").status_code == 404

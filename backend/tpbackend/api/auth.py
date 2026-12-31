@@ -69,8 +69,8 @@ AdminUser = Annotated[User, Depends(authenticate_admin)]
 
 
 def authenticate_manual_activity(user: AuthenticatedUser) -> User:
-    # adding activity (manual tracking page, API) and changing its game or platform,
-    # what could be used to inflate the numbers
+    # adding activity (manual tracking page, API), what could be used to inflate the
+    # numbers. Changing its game or platform needs it too (see patch_through_api)
     if user.has_permission(Permission.MANUAL_ACTIVITY):
         return user
     return forbidden("Manual activity permission required")

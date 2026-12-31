@@ -24,6 +24,7 @@ from tpbackend.operations import (
     get_same_game_activities,
     resolve_pc_platform,
 )
+from tpbackend.permissions import Permission
 from tpbackend.platform.utils import display_name
 from tpbackend.storage import (
     Activity,
@@ -116,7 +117,7 @@ def delete_through_api(user: User, activity_id: int):
 def patch_through_api(
     user: User, activity_id: int, data: API_PatchActivity
 ) -> API_Activity:
-    """same checks as deleting: the user's own activity, hidden ones too"""
+    """only the user's own activity, hidden ones too"""
     act = ActivityQuery.base(include_hidden=True)
     act = ActivityQuery.id(act, activity_id).first()
     if not act:
@@ -125,6 +126,11 @@ def patch_through_api(
     if act.get_user() != user:
         return forbidden("You cannot change someone else's activity")
     sent = data.model_fields_set
+
+    # making it shorter can't inflate anything, so like deleting it needs no permission
+    changes_game_or_platform = "game_id" in sent or "platform_id" in sent
+    if changes_game_or_platform and not user.has_permission(Permission.MANUAL_ACTIVITY):
+        return forbidden("Manual activity permission required")
 
     # look everything up first, so a bad id changes nothing
     game = None
@@ -143,7 +149,26 @@ def patch_through_api(
         if not platform:
             return not_found("Platform not found")
 
+    if "seconds" in sent:
+        if data.seconds is None:
+            return bad_request("seconds cannot be null")
+        if data.seconds <= 0:
+            return bad_request("seconds must be positive")
+        if data.seconds > act.get_seconds():
+            return bad_request("Activities can only be made shorter, not longer")
+        if data.seconds < MINIMUM_SESSION_LENGTH:
+            return bad_request(
+                f"Activity must be at least {MINIMUM_SESSION_LENGTH} seconds long"
+            )
+
     changed = False
+    # before the game, which is checked against the new start and end
+    if data.seconds is not None and data.seconds != act.get_seconds():
+        started = act.get_started()
+        act.set_seconds(data.seconds)
+        if data.cut != "start":
+            act.set_datetime(started + datetime.timedelta(seconds=data.seconds))
+        changed = True
     if game and game.get_id() != act.get_game().get_id():
         if get_same_game_activities(user, game, act.get_started(), act.get_ended()):
             return bad_request("You already have activity for that game at that time")

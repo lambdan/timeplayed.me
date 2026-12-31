@@ -104,7 +104,7 @@ CI runs format-check, `make test`, `make e2e` and `npm run build`. If those pass
 - `/admin` on the website is the only admin tool. Its most used part is the Covers tab, mostly used on a phone. IGDB ID 0 means "not on IGDB".
 - User permissions are abuse switches, added after real misuse, so check them in the backend on every path, not just in the frontend:
     - `commands`: the remaining Discord commands
-    - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity needs no permission
+    - `manual_activity`: adding activity (manual tracking, API) and changing an activity's game or platform. Deleting your own activity or making it shorter needs no permission
     - `discord_tracking`: whether the user's Discord playtime is tracked
 - Users are only known by their Discord username, display names aren't stored or shown (only in the Discord ID lookup in `/admin`)
 - Logged out, the site never says who played what, or when. Every new page and API route has to follow it. Existing clients without a token get a 401 (`require_login` in `user/utils.py`, or `AuthenticatedUser` on the route)

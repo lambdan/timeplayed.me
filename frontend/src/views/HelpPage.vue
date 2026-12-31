@@ -36,6 +36,11 @@
             >
           </li>
           <li>
+            <a href="#reduce-duration"
+              >I left a game running. Can I reduce the duration?</a
+            >
+          </li>
+          <li>
             <a href="#ignore-game"
               >How can I ignore a game I don't want to track?</a
             >
@@ -154,6 +159,14 @@
     <p>
       To change the game of an activity that's already saved, open the activity
       and click the <i class="bi bi-pencil"></i> next to its game.
+    </p>
+
+    <h5 id="reduce-duration" class="mt-4">
+      I left a game running. Can I reduce the duration?
+    </h5>
+    <p>
+      Yes, open the activity and click the <i class="bi bi-pencil"></i> next to
+      its duration. It can only be made shorter, not longer.
     </p>
 
     <h5 id="ignore-game" class="mt-4">

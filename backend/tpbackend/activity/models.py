@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from tpbackend.common.models import BaseTotals
@@ -141,6 +143,15 @@ class API_PatchActivity(BaseModel):
     )
     platform_id: int | None = Field(
         default=None, description="ID of the platform it was played on"
+    )
+    seconds: int | None = Field(
+        default=None,
+        description="New length in seconds, can only be shorter than it is now",
+    )
+    cut: Literal["start", "end"] | None = Field(
+        default=None,
+        description="Where the time is removed when seconds is sent: "
+        "end (default) makes it end earlier, start makes it start later",
     )
 
 

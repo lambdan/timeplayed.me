@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { usePageTitle } from "../composables/usePageTitle";
 import DurationBadge from "../components/Badges/DurationBadge.vue";
@@ -11,6 +11,7 @@ import { useApiToken } from "../composables/useApiToken";
 import { useAuthenticatedUser } from "../composables/useAuthenticatedUser";
 import type { Activity, Game, Platform, User } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
+import { MIN_SECONDS } from "../globals";
 import LoginPrompt from "../components/Misc/LoginPrompt.vue";
 import CalendarBasic from "../components/CalendarBasic.vue";
 
@@ -35,11 +36,18 @@ const newGameId = ref<number | null>(null);
 const newGame = ref<Game>();
 const savingGame = ref(false);
 const editingGame = ref(false);
+// making it shorter, for the owner
+const newHours = ref<number | string>(0);
+const newMinutes = ref<number | string>(0);
+const newSeconds = ref<number | string>(0);
+const cut = ref<"start" | "end">("end");
+const savingDuration = ref(false);
+const editingDuration = ref(false);
 const deleting = ref(false);
 const deleted = ref(false);
 
-/** the owner can delete it */
-function canDeleteActivity() {
+/** the owner can delete it or make it shorter */
+function isOwnActivity() {
   return (
     !!token.value &&
     !!activity.value &&
@@ -51,7 +59,7 @@ function canDeleteActivity() {
 /** changing the game or platform needs manual_activity too (the backend checks it) */
 function canEditActivity() {
   return (
-    canDeleteActivity() &&
+    isOwnActivity() &&
     !!authenticatedUser.value?.permissions.includes("manual_activity")
   );
 }
@@ -114,6 +122,49 @@ async function changeGame() {
   }
 }
 
+// emptied number inputs are ""
+const newDuration = computed(() =>
+  Math.round(
+    (Number(newHours.value) || 0) * 3600 +
+      (Number(newMinutes.value) || 0) * 60 +
+      (Number(newSeconds.value) || 0),
+  ),
+);
+
+const canSaveDuration = computed(
+  () =>
+    !!activity.value &&
+    newDuration.value >= MIN_SECONDS &&
+    newDuration.value < activity.value.seconds,
+);
+
+function editDuration() {
+  const seconds = activity.value?.seconds ?? 0;
+  newHours.value = Math.floor(seconds / 3600);
+  newMinutes.value = Math.floor((seconds % 3600) / 60);
+  newSeconds.value = seconds % 60;
+  cut.value = "end";
+  editingDuration.value = true;
+}
+
+async function changeDuration() {
+  if (!token.value || !activity.value || !canSaveDuration.value) return;
+  savingDuration.value = true;
+  error.value = "";
+  try {
+    activity.value = await TimeplayedAPI.patchActivity(
+      token.value,
+      activity.value.id,
+      { seconds: newDuration.value, cut: cut.value },
+    );
+    editingDuration.value = false;
+  } catch (e: any) {
+    error.value = e?.detail || "Changing the duration failed.";
+  } finally {
+    savingDuration.value = false;
+  }
+}
+
 function editGame() {
   newGameId.value = activity.value?.game_id ?? null;
   editingGame.value = true;
@@ -130,12 +181,7 @@ async function editPlatform() {
 
 async function deleteCurrentActivity() {
   const currentToken = token.value;
-  if (
-    !activity.value ||
-    !currentToken ||
-    !canDeleteActivity() ||
-    deleting.value
-  ) {
+  if (!activity.value || !currentToken || !isOwnActivity() || deleting.value) {
     return;
   }
 
@@ -188,7 +234,7 @@ onMounted(async () => {
       <h1 class="card-header d-flex align-items-center gap-2">
         <span class="me-auto">#{{ activity.id }}</span>
         <button
-          v-if="canDeleteActivity()"
+          v-if="isOwnActivity()"
           class="btn btn-sm"
           :class="deleteArmed ? 'btn-danger' : 'btn-outline-danger'"
           :disabled="deleting"
@@ -221,20 +267,107 @@ onMounted(async () => {
                 <tr>
                   <!-- width 1%: only as wide as the labels -->
                   <th class="text-nowrap pe-4" style="width: 1%">Duration</th>
-                  <td :title="activity.seconds + ' seconds'">
-                    <DurationBadge :seconds="activity.seconds" />
+                  <td>
+                    <div v-if="editingDuration">
+                      <div class="d-flex flex-column flex-md-row gap-2 mb-2">
+                        <div class="input-group input-group-sm">
+                          <input
+                            v-model="newHours"
+                            type="number"
+                            inputmode="numeric"
+                            min="0"
+                            class="form-control"
+                            aria-label="Hours"
+                          />
+                          <span class="input-group-text">h</span>
+                        </div>
+                        <div class="input-group input-group-sm">
+                          <input
+                            v-model="newMinutes"
+                            type="number"
+                            inputmode="numeric"
+                            min="0"
+                            max="59"
+                            class="form-control"
+                            aria-label="Minutes"
+                          />
+                          <span class="input-group-text">m</span>
+                        </div>
+                        <div class="input-group input-group-sm">
+                          <input
+                            v-model="newSeconds"
+                            type="number"
+                            inputmode="numeric"
+                            min="0"
+                            max="59"
+                            class="form-control"
+                            aria-label="Seconds"
+                          />
+                          <span class="input-group-text">s</span>
+                        </div>
+                      </div>
+                      <select
+                        v-model="cut"
+                        class="form-select form-select-sm mb-2"
+                        aria-label="Where to remove the time"
+                      >
+                        <option value="end">End earlier</option>
+                        <option value="start">Start later</option>
+                      </select>
+                      <div class="d-flex gap-2">
+                        <button
+                          class="btn btn-sm btn-primary"
+                          :disabled="savingDuration || !canSaveDuration"
+                          @click="changeDuration"
+                        >
+                          {{ savingDuration ? "Saving..." : "Save" }}
+                        </button>
+                        <button
+                          class="btn btn-sm btn-outline-secondary"
+                          :disabled="savingDuration"
+                          @click="editingDuration = false"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                    <div v-else class="d-flex align-items-center gap-2">
+                      <span
+                        class="me-auto"
+                        :title="activity.seconds + ' seconds'"
+                        ><DurationBadge :seconds="activity.seconds"
+                      /></span>
+                      <button
+                        v-if="isOwnActivity() && activity.seconds > MIN_SECONDS"
+                        class="btn btn-sm btn-outline-primary"
+                        title="Reduce duration"
+                        aria-label="Reduce duration"
+                        @click="editDuration"
+                      >
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                    </div>
                   </td>
                 </tr>
                 <tr>
                   <th class="text-nowrap pe-4">Started</th>
                   <td>
-                    <CalendarBasic :date="activity.started" :absolute="true" />
+                    <!-- keyed so a changed duration updates it -->
+                    <CalendarBasic
+                      :key="activity.started"
+                      :date="activity.started"
+                      :absolute="true"
+                    />
                   </td>
                 </tr>
                 <tr>
                   <th class="text-nowrap pe-4">Ended</th>
                   <td>
-                    <CalendarBasic :date="activity.ended" :absolute="true" />
+                    <CalendarBasic
+                      :key="activity.ended"
+                      :date="activity.ended"
+                      :absolute="true"
+                    />
                   </td>
                 </tr>
                 <tr>

@@ -135,9 +135,13 @@ def delete_activity(id: int, user: AuthenticatedUser):
     response_model=API_Activity,
 )
 def patch_activity(
-    id: int, data: API_PatchActivity, user: ManualActivityUser
+    id: int, data: API_PatchActivity, user: AuthenticatedUser
 ) -> API_Activity:
-    """Change the game and/or platform of one of your own activities, like an emulator to the actual game. Only the fields that are sent are changed"""
+    """
+    Change the game and/or platform of one of your own activities (like an emulator to
+    the actual game), or make it shorter. Only the fields that are sent are changed.
+    Changing the game or platform needs the manual_activity permission
+    """
     return patch_through_api(user=user, activity_id=id, data=data)
 
 

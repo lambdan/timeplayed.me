@@ -292,7 +292,9 @@ export interface paths {
         head?: never;
         /**
          * Patch Activity
-         * @description Change the game and/or platform of one of your own activities, like an emulator to the actual game. Only the fields that are sent are changed
+         * @description Change the game and/or platform of one of your own activities (like an emulator to
+         *     the actual game), or make it shorter. Only the fields that are sent are changed.
+         *     Changing the game or platform needs the manual_activity permission
          */
         patch: operations["patch_activity_activity__id__patch"];
         trace?: never;
@@ -856,6 +858,16 @@ export interface components {
              * @description ID of the platform it was played on
              */
             platform_id?: number | null;
+            /**
+             * Seconds
+             * @description New length in seconds, can only be shorter than it is now
+             */
+            seconds?: number | null;
+            /**
+             * Cut
+             * @description Where the time is removed when seconds is sent: end (default) makes it end earlier, start makes it start later
+             */
+            cut?: ("start" | "end") | null;
         };
         /** API_Platform */
         API_Platform: {

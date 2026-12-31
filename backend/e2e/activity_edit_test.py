@@ -222,3 +222,79 @@ class TestPatchActivityBoth:
         unchanged = Activity.get_by_id(activity.get_id())
         assert unchanged.get_game() == old
         assert unchanged.get_platform() == ps4
+
+
+class TestPatchActivitySeconds:
+    # make_activity ends then, and is 600 seconds long
+    ENDED = datetime.datetime(2026, 1, 1, tzinfo=UTC)
+    STARTED = ENDED - datetime.timedelta(seconds=600)
+
+    def test_cuts_the_end(self, make_user, make_game, make_platform):
+        user, client = make_user()
+        activity = make_activity(user, make_game(), make_platform())
+
+        r = client.patch(f"/activity/{activity.get_id()}", json={"seconds": 400})
+        assert r.status_code == 200, r.text
+        assert r.json()["seconds"] == 400
+        changed = Activity.get_by_id(activity.get_id())
+        assert changed.get_seconds() == 400
+        assert changed.get_started() == self.STARTED
+        assert changed.get_ended() == self.STARTED + datetime.timedelta(seconds=400)
+        assert any(
+            f"{user.get_name()}: Seconds changed from 600 to 400" in h
+            for h in changed.get_history()
+        )
+
+    def test_cuts_the_start(self, make_user, make_game, make_platform):
+        user, client = make_user()
+        activity = make_activity(user, make_game(), make_platform())
+
+        r = client.patch(
+            f"/activity/{activity.get_id()}", json={"seconds": 400, "cut": "start"}
+        )
+        assert r.status_code == 200, r.text
+        changed = Activity.get_by_id(activity.get_id())
+        assert changed.get_started() == self.ENDED - datetime.timedelta(seconds=400)
+        assert changed.get_ended() == self.ENDED
+
+    def test_bad_values_change_nothing(self, make_user, make_game, make_platform):
+        user, client = make_user()
+        activity = make_activity(user, make_game(), make_platform())
+        path = f"/activity/{activity.get_id()}"
+
+        # the minimum is 30 (docker-compose.yml)
+        for seconds in (601, 29, 0, -1, None):
+            r = client.patch(path, json={"seconds": seconds})
+            assert r.status_code == 400, f"{seconds}: {r.text}"
+        r = client.patch(path, json={"seconds": 400, "cut": "middle"})
+        assert r.status_code == 422
+        unchanged = Activity.get_by_id(activity.get_id())
+        assert unchanged.get_seconds() == 600
+        assert unchanged.get_ended() == self.ENDED
+
+        assert client.patch(path, json={"seconds": 600}).status_code == 200
+        assert client.patch(path, json={"seconds": 30}).status_code == 200
+
+    def test_someone_elses_activity(self, make_user, make_game, make_platform):
+        alice, _ = make_user("alice")
+        _, bob = make_user("bob")
+        activity = make_activity(alice, make_game(), make_platform())
+
+        r = bob.patch(f"/activity/{activity.get_id()}", json={"seconds": 400})
+        assert r.status_code == 403
+        assert Activity.get_by_id(activity.get_id()).get_seconds() == 600
+
+    def test_needs_no_permission(self, make_user, make_game, make_platform):
+        user, client = make_user(permissions=[])
+        old = make_game("Old")
+        activity = make_activity(user, old, make_platform())
+        path = f"/activity/{activity.get_id()}"
+
+        # not a way around the permission for the game
+        r = client.patch(
+            path, json={"seconds": 400, "game_id": make_game("New").get_id()}
+        )
+        assert r.status_code == 403
+        assert Activity.get_by_id(activity.get_id()).get_seconds() == 600
+
+        assert client.patch(path, json={"seconds": 400}).status_code == 200
