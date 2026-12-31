@@ -101,7 +101,7 @@ def game_head(game_id: int) -> str:
 def user_head(user_id: int) -> str:
     query = UserStatsQuery.apply_ids(UserStatsQuery.base(), [user_id])
     # private users' pages are only for themselves
-    query = UserQuery.not_private(query)
+    query = UserQuery.visible_to(query, viewer=None)
     user = query.get_or_none()
     if user is None:
         return ""

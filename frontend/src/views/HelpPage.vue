@@ -74,7 +74,7 @@
       <li>Overlapping activities of the same game and platform are merged</li>
       <li>
         An admin may "quarantine" you if your stats don't seem plausible,
-        meaning you will be excluded from sitewide stats
+        meaning nobody else can see your stats, and you only see your own
       </li>
     </ul>
 

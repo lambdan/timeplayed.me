@@ -1,7 +1,7 @@
 import logging
 
 from peewee import JOIN, Case, fn
-from tpbackend.activity.visibility import not_nsfw_activity, private_condition
+from tpbackend.activity.visibility import not_nsfw_activity, visible_users
 from tpbackend.common.query import in_range, sort_by
 from tpbackend.common.stats_query import StatsQuery
 from tpbackend.permissions import Permission
@@ -65,9 +65,9 @@ class UserQuery:
         return query.where(~anonymous_condition())
 
     @staticmethod
-    def not_private(query, viewer: User | None = None):
-        """leaves out private users, but the viewer"""
-        return query.where(~private_condition(viewer))
+    def visible_to(query, viewer: User | None, one_user=False):
+        """only the users the viewer may see. one_user: they're asked for by id"""
+        return query.where(visible_users(viewer, one_user))
 
 
 class UserStatsQuery(StatsQuery):
@@ -92,7 +92,7 @@ class UserStatsQuery(StatsQuery):
     ):
         """
         after/before (ms): only the activity played between them, and only that part of
-        it. Private users are in it, see UserQuery.not_private
+        it. Private users are in it, see UserQuery.visible_to
         """
         query = cls.select(after, before).join(
             Activity,

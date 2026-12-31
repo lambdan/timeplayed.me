@@ -81,10 +81,12 @@ async function fetchRows(): Promise<FamilyRow[]> {
     order: "desc" as const,
   };
   if (props.kind === "games") {
-    return TimeplayedAPI.getGamesStats({
+    const games = await TimeplayedAPI.getGamesStats({
       ...query,
       include_children: grouped.value,
     });
+    // unplayed ones can be searched for
+    return props.search ? games : games.filter((g) => g.stats.seconds > 0);
   }
   const platforms = await TimeplayedAPI.getPlatformsStats({
     ...query,

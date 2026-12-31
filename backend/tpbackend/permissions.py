@@ -24,7 +24,7 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.HIDE_AVATAR: "Discord avatar replaced with the default one (offensive avatars etc)",
     Permission.MANUAL_ACTIVITY: "Can add activity and change its game or platform (manual tracking page, activity page, API)",
     Permission.PRIVATE: "Left out of everything public, only the user sees their own user page",
-    Permission.QUARANTINED: "Left out of everything public like private, apart from the user's own private setting (bogus stats etc)",
+    Permission.QUARANTINED: "Left out of everything public like private, and only sees their own stats, other users don't exist for them (bogus stats etc)",
 }
 
 # new users get these

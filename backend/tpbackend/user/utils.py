@@ -18,8 +18,8 @@ def require_login(viewer: User | None):
 
 def check_user_filter(user_ids: list[int] | int | None, viewer: User | None):
     """
-    Filtering by a private user is a 404 like they don't exist, but to themselves (their
-    own user page)
+    Filtering by a user the viewer may not see is a 404 like they don't exist, see
+    User.is_private_to
     """
     if user_ids is None:
         return

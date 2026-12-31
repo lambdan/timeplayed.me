@@ -31,16 +31,23 @@ def is_counted(game: Game) -> bool:
     return not game.get_hidden() and not game.get_nsfw()
 
 
-def players_now(now: datetime.datetime) -> int:
+def is_counted_for(user: User, viewer: User | None) -> bool:
+    """like visible_users, quarantined viewers only count themselves"""
+    if viewer and viewer.is_quarantined():
+        return user == viewer
+    return not user.is_private()
+
+
+def players_now(viewer: User | None, now: datetime.datetime) -> int:
     """
     how many users are playing something. Only what would be stored and counted: same
-    permissions, no hidden or NSFW games and no private users
+    permissions, no hidden or NSFW games and only users the viewer may see
     """
     players = set()
 
     for live in LiveActivity.select():
         user = live.get_user()
-        if user.is_private() or not is_counted(live.get_game()):
+        if not is_counted_for(user, viewer) or not is_counted(live.get_game()):
             continue
         if user.has_permission(Permission.MANUAL_ACTIVITY) and not is_inactive(
             live, now
@@ -61,7 +68,7 @@ def players_now(now: datetime.datetime) -> int:
         # no user yet: created when the session is stored
         if not user or not user.has_permission(Permission.DISCORD_TRACKING):
             continue
-        if user.is_private():
+        if not is_counted_for(user, viewer):
             continue
         # unknown games are created when the session is stored
         game = GameSelect.by_name_or_alias(sessions.game_name(presence.get_game_name()))

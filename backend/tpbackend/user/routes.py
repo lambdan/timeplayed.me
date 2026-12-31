@@ -57,9 +57,9 @@ def __get_users_stats(
             return bad_request("Cannot request more than 100 users at once")
         query = UserStatsQuery.apply_ids(query, uids)
         # private users only see themselves on their own page
-        query = UserQuery.not_private(query, viewer)
+        query = UserQuery.visible_to(query, viewer, one_user=True)
     else:
-        query = UserQuery.not_private(query)
+        query = UserQuery.visible_to(query, viewer)
 
     if game_id:
         query = ActivityQuery.game(query, game_id, include_children)
@@ -187,7 +187,6 @@ def get_users_stats(
 
 
 def __get_users(
-    # only matters for users asked for by id, private users see themselves
     viewer: User | None,
     ids: list[int] | None = None,
     sort="id",
@@ -202,9 +201,9 @@ def __get_users(
     if ids and len(ids) > 0:
         query = UserQuery.apply_ids(query=query, user_ids=ids)
         # private users only see themselves on their own page
-        query = UserQuery.not_private(query, viewer)
+        query = UserQuery.visible_to(query, viewer, one_user=True)
     else:
-        query = UserQuery.not_private(query)
+        query = UserQuery.visible_to(query, viewer)
     query = UserQuery.apply_sort(query=query, sort=sort, order=order)
 
     if offset:
@@ -254,6 +253,7 @@ def get_many_users(
     response_model=list[API_User],
 )
 def get_users(
+    viewer: OptionalUser,
     offset=offset(),
     limit=limit(),
     sort=sorts(list(UserQuery.SORTS.keys()), "id"),
@@ -264,7 +264,7 @@ def get_users(
     offset = max(0, int(offset))
 
     return __get_users(
-        None, sort=sort, order=order, offset=offset, limit=limit, search=search
+        viewer, sort=sort, order=order, offset=offset, limit=limit, search=search
     )
 
 

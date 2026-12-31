@@ -542,17 +542,24 @@ class User(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin):
         """the default avatar on the site, set by the user (anonymous) or an admin"""
         return self.is_anonymous() or self.has_permission(Permission.HIDE_AVATAR)
 
+    def is_quarantined(self) -> bool:
+        """like private, but set by an admin. They don't see anyone else either"""
+        return self.has_permission(Permission.QUARANTINED)
+
     def is_private(self) -> bool:
         """left out of everything public, by the user or an admin"""
-        return self.has_permission(Permission.PRIVATE) or self.has_permission(
-            Permission.QUARANTINED
-        )
+        return self.has_permission(Permission.PRIVATE) or self.is_quarantined()
 
     def is_private_to(self, viewer: "User | None") -> bool:
-        """private users only show as themselves to themselves, as 'Private' to everyone else"""
-        if not self.is_private():
+        """
+        doesn't exist for the viewer: private users only do for themselves, and nobody
+        else does for quarantined viewers
+        """
+        if viewer is None:
+            return self.is_private()
+        if viewer.get_id() == self.get_id():
             return False
-        return viewer is None or viewer.get_id() != self.get_id()
+        return self.is_private() or viewer.is_quarantined()
 
     def build_search(self) -> str:
         return f"{self.get_id()} {self.get_name()} {self.get_discord_id() or ''}".strip().lower()

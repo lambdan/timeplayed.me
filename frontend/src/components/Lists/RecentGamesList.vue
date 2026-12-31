@@ -16,7 +16,8 @@ TimeplayedAPI.getGamesStats({
   order: "desc",
   limit: props.limit,
 }).then((g) => {
-  games.value = g;
+  // the ones never played come last, quarantined users can get some
+  games.value = g.filter((game) => game.stats.last_activity);
 });
 </script>
 

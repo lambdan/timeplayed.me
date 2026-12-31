@@ -44,7 +44,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 | Regular (default) | Everyone, as in the table above | Everything in the table above |
 | Anonymous | Same as regular, but without their identity | Same as regular |
 | Private | Only themselves | Same as regular |
-| Quarantined | Only themselves | The whole site, but only with their own stats 🚧 |
+| Quarantined | Only themselves | The whole site, but only with their own stats |
 
 ## Anonymous
 
@@ -61,8 +61,8 @@ This is for regular users. [User types](#user-types) has the exceptions.
 
 - Set by an admin, usually because of unrealistic stats. It's a sort of punishment
 - Like private, nobody else can see them or their stats
-- 🚧 They can visit all pages as usual, but everyone else's stats are left out. Games and platforms they haven't played themselves just look empty
-- 🚧 Other users don't exist for them: their pages are a 404, and they're left out of all lists
+- They can visit all pages as usual, but everyone else's stats are left out. Games and platforms they haven't played themselves just look empty
+- Other users don't exist for them: their pages are a 404, and they're left out of all lists
 - They can still log out and browse as a guest
 
 # NSFW games

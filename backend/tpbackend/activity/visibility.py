@@ -7,17 +7,20 @@ from tpbackend.permissions import Permission
 from tpbackend.storage import Activity, Game, User
 
 
-def private_condition(viewer: User | None = None):
+def visible_users(viewer: User | None = None, one_user=False):
     """
-    the private users, but the viewer. Private users' activity is only on their own
-    user page, so pass the viewer only for routes that are about one user
+    Condition for the users whose name and stats the viewer may see. Quarantined viewers
+    only see themselves. one_user: users asked for by id, so private users see
+    themselves. They are left out of everything else, even for themselves
     """
+    if viewer and viewer.is_quarantined():
+        return User.id == viewer.get_id()
     private = User.permissions.contains_any(  # type: ignore
         str(Permission.PRIVATE), str(Permission.QUARANTINED)
     )
-    if viewer:
-        private = private & (User.id != viewer.get_id())
-    return private
+    if viewer and one_user:
+        return ~private | (User.id == viewer.get_id())
+    return ~private
 
 
 def nsfw_game_ids():
@@ -63,13 +66,9 @@ def not_nsfw_activity(viewer: User | None = None):
 
 
 def visible_activity(viewer: User | None = None, one_user=False):
-    """
-    one_user: it's filtered to one user, so private users see their own activity. They
-    are left out of everything else, even for themselves
-    """
-    private_viewer = viewer if one_user else None
-    private_users = User.select(User.id).where(private_condition(private_viewer))
-    return Activity.user.not_in(private_users) & not_nsfw_activity(viewer)
+    """one_user: it's filtered to one user, see visible_users"""
+    users = User.select(User.id).where(visible_users(viewer, one_user))
+    return Activity.user.in_(users) & not_nsfw_activity(viewer)
 
 
 def visible_games(viewer: User | None = None):

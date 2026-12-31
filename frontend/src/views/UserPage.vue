@@ -54,8 +54,8 @@ onMounted(async () => {
       <div v-if="ownPermissions.includes('quarantined')" class="col-12">
         <div class="alert alert-warning mb-0">
           You have been quarantined by an admin, likely due to unrealistic
-          stats. Only you can see your profile, and you're not included in
-          everyone's stats. Contact an admin if you believe this is a mistake.
+          stats. Only you can see your profile and stats, and you can't see
+          anyone else's. Contact an admin if you believe this is a mistake.
         </div>
       </div>
       <div v-else-if="ownPermissions.includes('private')" class="col-12">

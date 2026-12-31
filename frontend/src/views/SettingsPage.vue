@@ -146,8 +146,8 @@ onMounted(async () => {
         <h3>Privacy</h3>
         <div v-if="quarantined" class="alert alert-warning">
           You have been quarantined by an admin, likely due to unrealistic
-          stats. Your stats are separated from everyone else's. Contact an admin
-          if you believe this is a mistake.
+          stats. Only you can see your profile and stats, and you can't see
+          anyone else's. Contact an admin if you believe this is a mistake.
         </div>
         <p>
           Note that these settings only apply to the website (and API). How you

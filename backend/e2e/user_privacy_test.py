@@ -158,7 +158,10 @@ class TestPrivate:
 
     @pytest.fixture(params=[Permission.PRIVATE, Permission.QUARANTINED])
     def world(self, request, make_user, make_game, make_platform):
-        """a public and a private user who played the same game"""
+        """
+        a public and a private user who played the same game. sees_others: who can see
+        everyone else, quarantined users can't (see TestQuarantined)
+        """
         game = make_game()
         platform = make_platform()
         public, public_client = make_user(name="public")
@@ -177,6 +180,11 @@ class TestPrivate:
             public_client=public_client,
             public_activity=public_activity,
             private_activity=private_activity,
+            sees_others=(
+                [public_client, client]
+                if request.param == Permission.PRIVATE
+                else [public_client]
+            ),
         )
 
     def test_own_page(self, api, world):
@@ -215,7 +223,7 @@ class TestPrivate:
         game = world["game"]
         platform = world["platform"]
         # not even for themselves, only their own page has their numbers
-        for client in (api, world["client"]):
+        for client in (api, *world["sees_others"]):
             r = client.get(f"/game-stats/{game.get_id()}")
             assert r.json()["stats"]["seconds"] == 600
             assert r.json()["stats"]["user_count"] == 1
@@ -241,12 +249,12 @@ class TestPrivate:
 
     def test_left_out_of_lists(self, api, world):
         public_id = world["public"].get_id()
-        for client in (api, world["client"], world["public_client"]):
+        for client in (api, *world["sees_others"]):
             r = client.get("/users", params={"limit": 100})
             assert [u["id"] for u in r.json()] == [public_id]
             r = client.get("/users-stats")
             assert [u["id"] for u in r.json()] == [public_id]
-        for client in (world["client"], world["public_client"]):
+        for client in world["sees_others"]:
             r = client.get("/users-stats", params={"game": world["game"].get_id()})
             assert [u["id"] for u in r.json()] == [public_id]
             r = client.get("/activities")
@@ -274,13 +282,129 @@ class TestPrivate:
             platform=world["platform"],
             started=now(),
         )
-        assert api.get("/playing").json() == {"players": 0}
-        assert world["client"].get("/playing").json() == {"players": 0}
+        for client in (api, *world["sees_others"]):
+            assert client.get("/playing").json() == {"players": 0}
 
     def test_not_in_sitemap(self, api, world):
         r = api.get("/sitemap.xml")
         assert f"/user/{world['private'].get_id()}<" not in r.text
         assert f"/user/{world['public'].get_id()}<" in r.text
+
+
+class TestQuarantined:
+    """quarantined users see the whole site, but only with their own stats"""
+
+    @pytest.fixture
+    def world(self, make_user, make_game, make_platform):
+        """alice only played her own game, bob (quarantined) the shared one too"""
+        shared, alices = make_game("Shared"), make_game("Alice's")
+        platform = make_platform()
+        alice, alice_client = make_user(name="alice")
+        bob, client = make_user(
+            name="bob", permissions=with_permission(Permission.QUARANTINED)
+        )
+        alice_activity = play(alice, shared, platform, seconds=600, hours_ago=5)
+        play(alice, alices, platform, seconds=600, hours_ago=3)
+        bob_activity = play(bob, shared, platform, seconds=1000, hours_ago=1)
+        return dict(
+            shared=shared.get_id(),
+            alices=alices.get_id(),
+            platform=platform.get_id(),
+            alice=alice.get_id(),
+            bob=bob.get_id(),
+            alice_activity=alice_activity.get_id(),
+            bob_activity=bob_activity.get_id(),
+            alice_client=alice_client,
+            client=client,
+        )
+
+    @pytest.mark.parametrize(
+        "path, params",
+        [
+            ("/user/{alice}", {}),
+            ("/user-stats/{alice}", {}),
+            ("/activities", {"user": "{alice}"}),
+            ("/activity/{alice_activity}", {}),
+            ("/games-stats", {"user": "{alice}"}),
+            ("/game-stats/{shared}", {"user": "{alice}"}),
+            ("/platforms-stats", {"user": "{alice}"}),
+            ("/total", {"users": "{alice}"}),
+            ("/total", {"users": "{alice},{bob}"}),
+            ("/charts/playtime/by_day", {"user": "{alice}"}),
+        ],
+    )
+    def test_others_dont_exist(self, world, path, params):
+        path = path.format(**world)
+        params = {name: value.format(**world) for name, value in params.items()}
+        r = world["client"].get(path, params=params)
+        assert r.status_code == 404, r.text
+
+    def test_lists_only_have_themselves(self, world):
+        client = world["client"]
+        ids = f"{world['alice']},{world['bob']}"
+        for path, params in [
+            ("/users", {}),
+            (f"/users/{ids}", {}),
+            ("/users-stats", {}),
+            (f"/users-stats/{ids}", {}),
+            ("/users-stats", {"game": world["shared"]}),
+            ("/users-stats", {"platform": world["platform"]}),
+        ]:
+            r = client.get(path, params=params)
+            assert [u["id"] for u in r.json()] == [world["bob"]], path
+        assert client.get("/users", params={"search": "alice"}).json() == []
+        r = client.get("/activities")
+        assert [a["id"] for a in r.json()] == [world["bob_activity"]]
+
+    def test_only_their_own_stats(self, world):
+        client = world["client"]
+        for path in (
+            f"/game-stats/{world['shared']}",
+            f"/platform-stats/{world['platform']}",
+        ):
+            stats = client.get(path).json()["stats"]
+            assert stats["seconds"] == 1000, path
+            assert stats["user_count"] == 1, path
+        total = client.get("/total").json()
+        assert total["seconds"] == 1000
+        assert total["user_count"] == 1
+        r = client.get("/charts/playtime/by_day")
+        assert sum(r.json()["datasets"][0]["data"]) == 1000
+
+    def test_unplayed_games_are_empty(self, world):
+        r = world["client"].get(f"/game-stats/{world['alices']}")
+        assert r.status_code == 200, r.text
+        assert r.json()["stats"]["seconds"] == 0
+        assert r.json()["stats"]["user_count"] == 0
+        assert r.json()["stats"]["last_activity"] is None
+        seconds = {
+            game["id"]: game["stats"]["seconds"]
+            for game in world["client"].get("/games-stats").json()
+        }
+        assert seconds == {world["shared"]: 1000, world["alices"]: 0}
+
+    def test_others_are_not_affected(self, api, world):
+        for client in (api, world["alice_client"]):
+            assert client.get("/total").json()["seconds"] == 1200
+            r = client.get("/users")
+            assert [u["id"] for u in r.json()] == [world["alice"]]
+
+    def test_only_counts_themselves_playing(self, api, world):
+        def players():
+            return [c.get("/playing").json()["players"] for c in (world["client"], api)]
+
+        def start(user_id):
+            LiveActivity.create(
+                user=user_id,
+                game=world["shared"],
+                platform=world["platform"],
+                started=now(),
+            )
+
+        start(world["alice"])
+        assert players() == [0, 1]
+        start(world["bob"])
+        assert players() == [1, 1]
 
 
 class TestLoggedOut:
