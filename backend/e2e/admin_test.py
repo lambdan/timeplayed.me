@@ -1,8 +1,11 @@
 import datetime
+from types import SimpleNamespace
 
 import pytest
 
 from conftest import Api
+from tpbackend.admin import users
+from tpbackend.admin.models import Admin_SetDiscordId
 from tpbackend.permissions import DEFAULT_PERMISSIONS, DESCRIPTIONS, Permission
 from tpbackend.storage import (
     Activity,
@@ -223,6 +226,23 @@ class TestAdminUsers:
         entry = r.json()["history"][-1]
         assert entry["message"] == "Discord ID changed from '555' to '666'"
         assert entry["actor_id"] == admin_user.get_id()
+
+    def test_set_discord_id_syncs_name(self, make_user, monkeypatch):
+        # Discord isn't running in e2e, so the route is called directly
+        bob, _ = make_user(name="bob", discord_id="555")
+        monkeypatch.setattr(users, "DISCORD_ENABLED", True)
+        monkeypatch.setattr(users, "bot", SimpleNamespace(is_ready=lambda: True))
+        monkeypatch.setattr(
+            users, "server_member", lambda id: SimpleNamespace(name="newbob")
+        )
+        r = users.set_discord_id(bob.get_id(), Admin_SetDiscordId(discord_id="666"))
+        assert r.name == "newbob"
+        assert [h.message for h in r.history] == [
+            "Discord ID changed from '555' to '666'",
+            "Name changed from 'bob' to 'newbob'",
+        ]
+        user = User.get_by_id(bob.get_id())
+        assert (user.get_name(), user.get_discord_id()) == ("newbob", "666")
 
     def test_remove_discord_id(self, admin, make_user):
         _, client = admin

@@ -154,6 +154,7 @@ def set_discord_id(user_id: int, data: Admin_SetDiscordId) -> Admin_UserDetails:
         __check_discord_id_format(discord_id)
     if discord_id == user.get_discord_id():
         return Admin_UserDetails.from_user(user)
+    member = None
     if discord_id is not None:
         other = User.get_or_none(User.discord_id == discord_id)  # type: ignore
         if other:
@@ -162,9 +163,11 @@ def set_discord_id(user_id: int, data: Admin_SetDiscordId) -> Admin_UserDetails:
             )
         # without Discord (e2e, dev without a token) there's nothing to check against
         if DISCORD_ENABLED:
-            __get_server_member(discord_id)
+            member = __get_server_member(discord_id)
     user.set_discord_id(discord_id)
     user.save()
+    if member:
+        user.sync_name(member.name)
     return Admin_UserDetails.from_user(user)
 
 
