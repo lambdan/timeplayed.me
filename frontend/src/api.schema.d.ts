@@ -729,11 +729,9 @@ export interface components {
             nsfw: boolean;
             /**
              * Approved
-             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game> and aliases are empty
+             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game>
              */
             approved: boolean;
-            /** Aliases */
-            aliases: string[];
             /** Release Year */
             release_year: number | null;
             /** Created */
@@ -791,11 +789,9 @@ export interface components {
             nsfw: boolean;
             /**
              * Approved
-             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game> and aliases are empty
+             * @description Looked at by an admin. Games added from Discord aren't until then, name is <pending game>
              */
             approved: boolean;
-            /** Aliases */
-            aliases: string[];
             /** Release Year */
             release_year: number | null;
             /** Created */

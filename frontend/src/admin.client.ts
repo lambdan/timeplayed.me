@@ -61,6 +61,7 @@ export type AdminActivityPatch = Partial<{
 }>;
 
 export type AdminGame = Game & {
+  aliases: string[];
   hidden: boolean;
   own_nsfw: boolean;
   own_approved: boolean;

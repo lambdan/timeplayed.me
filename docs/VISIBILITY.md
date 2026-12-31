@@ -10,6 +10,7 @@ Rules marked 🚧 are decided but not built yet.
 - **Logged in users are part of the community.** They can see what others play, perhaps to find new friends to play with.
 - **NSFW (adult) games are only visible to the people who played them.**
 - **Admins see everything**, but only in the admin UI. On the rest of the site they are like any other user.
+    - Game aliases are only shown there
 - **The API follows the same rules as the site.** Hiding something only in the frontend is not enough.
 
 # What you can see
@@ -76,7 +77,7 @@ This is for regular users. [User types](#user-types) has the exceptions.
 
 - Games tracked through Discord start as pending, until an admin approves them. Anyone can fake a game in Discord (it's trivially easy), and its name could be anything
 - Games added from IGDB are approved instantly, we trust IGDB's curation for now. So are games added by admins
-- Shown as `<pending game>`, without aliases or cover, also to those who played them
+- Shown as `<pending game>`, without cover, also to those who played them
 - Only the identity is hidden: they are in lists, and their playtime counts in stats like any other game's
 - A game is also approved if its parent is (DLCs, demos etc)
 

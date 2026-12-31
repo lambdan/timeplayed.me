@@ -24,9 +24,8 @@ class API_Game(BaseModel):
     )
     approved: bool = Field(
         description="Looked at by an admin. Games added from Discord aren't until then, "
-        "name is <pending game> and aliases are empty"
+        "name is <pending game>"
     )
-    aliases: list[str]
     release_year: int | None
     created: int
     updated: int
@@ -44,7 +43,6 @@ class API_Game(BaseModel):
             cover_disabled=game.get_cover_disabled(),
             nsfw=game.get_nsfw(),
             approved=game.get_approved(),
-            aliases=game.get_public_aliases(),
             release_year=game.release_year,
             created=dt_to_ts(game.created),
             updated=dt_to_ts(game.updated),
@@ -67,7 +65,6 @@ class API_GameWithStats(API_Game):
             cover_disabled=game.get_cover_disabled(),
             nsfw=game.get_nsfw(),
             approved=game.get_approved(),
-            aliases=game.get_public_aliases(),
             release_year=game.release_year,
             created=dt_to_ts(game.created),
             updated=dt_to_ts(game.updated),

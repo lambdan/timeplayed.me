@@ -684,7 +684,6 @@ class TestAdminGames:
         public = api.get(f"/game/{game.get_id()}").json()
         assert public["approved"] is False
         assert public["name"] == "<pending game>"
-        assert public["aliases"] == []
 
         r = client.patch(f"/admin/game/{game.get_id()}", json={"approved": True})
         assert r.status_code == 200, r.text
@@ -695,6 +694,8 @@ class TestAdminGames:
         public = api.get(f"/game/{game.get_id()}").json()
         assert public["approved"] is True
         assert public["name"] == "Some Juicy Title"
+        # aliases are only for admins
+        assert "aliases" not in public
         assert client.get("/admin/games?missing=approval").json() == []
 
         r = client.patch(f"/admin/game/{game.get_id()}", json={"approved": None})

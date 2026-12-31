@@ -149,6 +149,7 @@ def igdb_cover_image_id(cover: GameCover | None) -> str | None:
 
 
 class Admin_Game(API_Game):
+    aliases: list[str]
     hidden: bool
     own_nsfw: bool = Field(description="Set on this game, not inherited from a parent")
     own_approved: bool = Field(
@@ -170,8 +171,8 @@ class Admin_Game(API_Game):
                 "children_ids": [child.id for child in game.children],
                 # admins approve them, so they see what they are
                 "name": game.get_name(),
-                "aliases": game.get_aliases(),
             },
+            aliases=game.get_aliases(),
             uploaded_cover=uploaded_cover_id(cover),
             igdb_cover=igdb_cover_image_id(cover),
             # own hidden, not inherited from parent, that's what can be toggled

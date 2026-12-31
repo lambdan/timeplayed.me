@@ -737,11 +737,6 @@ class Game(AnnouncedMixin, IdMixin, HistoryMixin, SearchMixin, HiddenMixin):
             return PENDING_GAME_NAME
         return self.get_name()
 
-    def get_public_aliases(self) -> list[str]:
-        if not self.get_approved():
-            return []
-        return self.get_aliases()
-
     def set_approved(self, approved: bool):
         old_approved = bool(self.approved)
         self.approved = cast(BooleanField, approved)
