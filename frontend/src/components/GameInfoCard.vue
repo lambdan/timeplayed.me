@@ -5,7 +5,6 @@ import GameName from "./Games/GameName.vue";
 import AdminEditLink from "./Misc/AdminEditLink.vue";
 import type { Game, GameWithStats } from "../api.models";
 import { TimeplayedAPI } from "../api.client";
-import GameAliases from "./Games/GameAliases.vue";
 import InfoStatTiles from "./Misc/InfoStatTiles.vue";
 import PlaytimeHeatmap from "./Charts/PlaytimeHeatmap.vue";
 import GameIds from "./Games/GameIds.vue";
@@ -62,7 +61,6 @@ onMounted(async () => {
         </div>
         <div class="col">
           <InfoStatTiles :stats="stats" :counts="counts" />
-          <GameAliases :game="game" class="mt-2" />
         </div>
       </div>
       <PlaytimeHeatmap
