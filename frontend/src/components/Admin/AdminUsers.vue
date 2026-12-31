@@ -22,7 +22,9 @@ const PAGE_SIZE = 100;
 // listed in this order, so the default ones line up from row to row
 const PERMISSION_BADGES: Record<string, string> = {
   commands: "text-bg-primary",
-  manual_activity: "text-bg-success",
+  add_playtime: "text-bg-success",
+  live_playtime: "text-bg-success",
+  edit_activity: "text-bg-success",
   discord_tracking: "text-white",
   admin: "text-bg-danger",
   quarantined: "text-bg-warning",

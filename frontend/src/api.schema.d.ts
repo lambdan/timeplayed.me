@@ -187,7 +187,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add Activity */
+        /**
+         * Add Activity
+         * @description Needs the add_playtime permission
+         */
         post: operations["add_activity_activity_post"];
         delete?: never;
         options?: never;
@@ -226,7 +229,10 @@ export interface paths {
         /** Get Live Activity */
         get: operations["get_live_activity_activity_live_get"];
         put?: never;
-        /** Start Live Activity */
+        /**
+         * Start Live Activity
+         * @description Needs the live_playtime permission
+         */
         post: operations["start_live_activity_activity_live_post"];
         /** Abort Live Activity */
         delete: operations["abort_live_activity_activity_live_delete"];
@@ -266,7 +272,7 @@ export interface paths {
         put?: never;
         /**
          * Stop Live Activity
-         * @description Stop and save it
+         * @description Stop and save it. Needs the live_playtime permission
          */
         post: operations["stop_live_activity_activity_live_stop_post"];
         delete?: never;
@@ -294,7 +300,7 @@ export interface paths {
          * Patch Activity
          * @description Change the game and/or platform of one of your own activities (like an emulator to
          *     the actual game), or make it shorter. Only the fields that are sent are changed.
-         *     Changing the game or platform needs the manual_activity permission
+         *     Changing the game or platform needs the edit_activity permission
          */
         patch: operations["patch_activity_activity__id__patch"];
         trace?: never;
@@ -474,7 +480,7 @@ export interface paths {
         };
         /**
          * Search Igdb
-         * @description Search IGDB for games by name, for adding one that isn't here yet with /game_igdb/{igdb_id}. A number is also looked up as an IGDB ID, that game comes first. Needs the manual_activity permission
+         * @description Search IGDB for games by name, for adding one that isn't here yet with /game_igdb/{igdb_id}. A number is also looked up as an IGDB ID, that game comes first
          */
         get: operations["search_igdb_igdb_search_get"];
         put?: never;

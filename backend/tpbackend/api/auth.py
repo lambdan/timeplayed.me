@@ -68,12 +68,19 @@ def authenticate_admin(user: AuthenticatedUser) -> User:
 AdminUser = Annotated[User, Depends(authenticate_admin)]
 
 
-def authenticate_manual_activity(user: AuthenticatedUser) -> User:
-    # adding activity (manual tracking page, API), what could be used to inflate the
-    # numbers. Changing its game or platform needs it too (see patch_through_api)
-    if user.has_permission(Permission.MANUAL_ACTIVITY):
+def authenticate_add_playtime(user: AuthenticatedUser) -> User:
+    if user.has_permission(Permission.ADD_PLAYTIME):
         return user
-    return forbidden("Manual activity permission required")
+    return forbidden("Add playtime permission required")
 
 
-ManualActivityUser = Annotated[User, Depends(authenticate_manual_activity)]
+AddPlaytimeUser = Annotated[User, Depends(authenticate_add_playtime)]
+
+
+def authenticate_live_playtime(user: AuthenticatedUser) -> User:
+    if user.has_permission(Permission.LIVE_PLAYTIME):
+        return user
+    return forbidden("Live playtime permission required")
+
+
+LivePlaytimeUser = Annotated[User, Depends(authenticate_live_playtime)]

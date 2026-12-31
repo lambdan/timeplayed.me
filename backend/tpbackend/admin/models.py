@@ -476,8 +476,8 @@ class Admin_LiveActivity(BaseModel):
     platform_id: int
     platform_abbreviation: str
     started: int
-    manual_activity: bool = Field(
-        description="The user has manual_activity, without it they can't stop it"
+    live_playtime: bool = Field(
+        description="The user has live_playtime, without it they can only abort it"
     )
 
     @classmethod
@@ -495,5 +495,5 @@ class Admin_LiveActivity(BaseModel):
             platform_id=platform.get_id(),
             platform_abbreviation=platform.get_abbreviation(),
             started=live.get_started_timestamp(),
-            manual_activity=user.has_permission(Permission.MANUAL_ACTIVITY),
+            live_playtime=user.has_permission(Permission.LIVE_PLAYTIME),
         )

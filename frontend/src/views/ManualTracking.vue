@@ -34,16 +34,24 @@ const {
   lastPlatformId,
 } = usePreviousGames();
 const { authenticatedUser, loadingAuthenticatedUser } = useAuthenticatedUser();
-// the backend checks this too, this is just so we don't show controls that won't work
-const canTrack = computed(
-  () => !!authenticatedUser.value?.permissions.includes("manual_activity"),
+// the backend checks these too, this is just so we don't show controls that won't work
+const canStart = computed(
+  () => !!authenticatedUser.value?.permissions.includes("live_playtime"),
+);
+const canAdd = computed(
+  () => !!authenticatedUser.value?.permissions.includes("add_playtime"),
 );
 
 const loading = ref(true);
 const busy = ref(false);
 const error = ref("");
-const mode = ref<Mode>(readStorage(MODE_KEY) === "add" ? "add" : "start");
-watch(mode, (m) => writeStorage(MODE_KEY, m));
+const pickedMode = ref<Mode>(readStorage(MODE_KEY) === "add" ? "add" : "start");
+watch(pickedMode, (m) => writeStorage(MODE_KEY, m));
+const mode = computed<Mode>(() => {
+  if (!canAdd.value) return "start";
+  if (!canStart.value) return "add";
+  return pickedMode.value;
+});
 
 const noticeDismissed = ref(readStorage(NOTICE_DISMISSED_KEY) === "1");
 function dismissNotice() {
@@ -294,9 +302,9 @@ watch(
 );
 
 watch(
-  canTrack,
-  (can) => {
-    if (can) {
+  () => authenticatedUser.value?.id,
+  (id) => {
+    if (id) {
       load();
     }
   },
@@ -314,9 +322,6 @@ watch(
       </div>
       <p v-else-if="!authenticatedUser" class="mb-0">
         You need to <a href="/login">log in</a>.
-      </p>
-      <p v-else-if="!canTrack" class="mb-0">
-        You don't have permission to use manual tracking.
       </p>
       <div v-else-if="loading" class="text-center">
         <div class="spinner-border" role="status"></div>
@@ -348,8 +353,16 @@ watch(
             <DurationBadge :seconds="elapsedSeconds" class="fs-2" />
           </div>
         </div>
+        <p v-if="!canStart">
+          You don't have permission to save this session, only to abort it.
+        </p>
         <div class="d-grid gap-2">
-          <button class="btn btn-primary btn-lg" :disabled="busy" @click="stop">
+          <button
+            v-if="canStart"
+            class="btn btn-primary btn-lg"
+            :disabled="busy"
+            @click="stop"
+          >
             <i class="bi bi-stop-circle"></i> Stop and save
           </button>
           <button
@@ -363,12 +376,20 @@ watch(
         </div>
       </template>
 
+      <p v-else-if="!canStart && !canAdd" class="mb-0">
+        You don't have permission to use manual tracking.
+      </p>
+
       <!-- start a session, or add one already played -->
       <template v-else>
-        <div class="btn-group w-100 mb-3" role="group">
+        <div
+          v-if="canStart && canAdd"
+          class="btn-group w-100 mb-3"
+          role="group"
+        >
           <input
             id="mode-start"
-            v-model="mode"
+            v-model="pickedMode"
             type="radio"
             class="btn-check"
             value="start"
@@ -378,7 +399,7 @@ watch(
           >
           <input
             id="mode-add"
-            v-model="mode"
+            v-model="pickedMode"
             type="radio"
             class="btn-check"
             value="add"

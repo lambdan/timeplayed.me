@@ -354,7 +354,7 @@ class TestAdminLive:
                 "platform_abbreviation": "ps5",
                 "started": ts(started),
                 # can't stop it
-                "manual_activity": False,
+                "live_playtime": False,
             }
         ]
 

@@ -129,8 +129,8 @@ def patch_through_api(
 
     # making it shorter can't inflate anything, so like deleting it needs no permission
     changes_game_or_platform = "game_id" in sent or "platform_id" in sent
-    if changes_game_or_platform and not user.has_permission(Permission.MANUAL_ACTIVITY):
-        return forbidden("Manual activity permission required")
+    if changes_game_or_platform and not user.has_permission(Permission.EDIT_ACTIVITY):
+        return forbidden("Edit activity permission required")
 
     # look everything up first, so a bad id changes nothing
     game = None

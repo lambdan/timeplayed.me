@@ -8,7 +8,7 @@ from tpbackend.igdb.controller import get_or_create_game
 from tpbackend.igdb.controller import enabled as igdb_enabled
 from tpbackend.igdb.controller import search_game as igdb_search_game
 from tpbackend.igdb.models import IGDB_SearchResult
-from tpbackend.api.auth import AuthenticatedUser, ManualActivityUser, OptionalUser
+from tpbackend.api.auth import AuthenticatedUser, OptionalUser
 from tpbackend.utils2 import clamp, parse_csv, validateTS
 from tpbackend.game.query import GameQuery
 from tpbackend.game.models import (
@@ -338,9 +338,9 @@ def get_single_game_by_igdb_id(
     response_model=list[IGDB_SearchResult],
     description="Search IGDB for games by name, for adding one that isn't here yet "
     "with /game_igdb/{igdb_id}. A number is also looked up as an IGDB ID, that game "
-    "comes first. Needs the manual_activity permission",
+    "comes first",
 )
-def search_igdb(user: ManualActivityUser, q: str = Query()) -> list[IGDB_SearchResult]:
+def search_igdb(user: AuthenticatedUser, q: str = Query()) -> list[IGDB_SearchResult]:
     if not igdb_enabled():
         return service_unavailable("IGDB is not enabled")
     return igdb_search_game(q)

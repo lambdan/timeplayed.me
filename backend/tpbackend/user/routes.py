@@ -309,7 +309,7 @@ def update_settings(
 ) -> API_AuthenticatedUser:
     # check everything first, so a bad request changes nothing
     if data.move_pc_activity:
-        if not user.has_permission(Permission.MANUAL_ACTIVITY):
+        if not user.has_permission(Permission.EDIT_ACTIVITY):
             return forbidden("You cannot change the platform of your activity")
         # what the user's pc_platform will be after this request
         new_pc_platform = user.get_pc_platform()

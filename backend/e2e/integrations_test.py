@@ -127,10 +127,10 @@ class TestIGDBDisabled:
     def test_search_needs_login(self, api):
         assert api.get("/igdb/search", params={"q": "zelda"}).status_code in (401, 403)
 
-    def test_search_needs_manual_activity(self, make_user):
-        # everything but manual_activity
-        _, client = make_user(permissions=["commands", "discord_tracking"])
-        assert client.get("/igdb/search", params={"q": "zelda"}).status_code == 403
+    def test_search_needs_no_permission(self, make_user):
+        _, client = make_user(permissions=[])
+        # allowed, but IGDB is disabled here
+        assert client.get("/igdb/search", params={"q": "zelda"}).status_code == 503
 
     def test_game_by_igdb_id_needs_login(self, api, make_game):
         make_game(igdb_id=1234)

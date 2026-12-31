@@ -385,3 +385,30 @@ class TestEvolution30:
         for u in (forced, no_discord, empty):
             assert reloaded(u).search == u.build_search()
         assert "display_name" not in [c.name for c in tp_db.get_columns("user")]
+
+
+class TestEvolution31:
+    """manual_activity is split into add_playtime, live_playtime and edit_activity"""
+
+    def test_split(self, db):
+        def user(permissions):
+            return User.create(name="x", permissions=permissions)
+
+        allowed = user(["commands", "manual_activity", "discord_tracking"])
+        blocked = user(["commands", "discord_tracking"])
+        empty = user(None)
+
+        tp_db.execute_sql((evolutions.EVOLUTIONS_DIR / "31.sql").read_text())
+
+        def permissions(u):
+            return User.get_by_id(u.get_id()).get_permissions()
+
+        assert permissions(allowed) == [
+            "commands",
+            "discord_tracking",
+            "add_playtime",
+            "live_playtime",
+            "edit_activity",
+        ]
+        assert permissions(blocked) == ["commands", "discord_tracking"]
+        assert permissions(empty) is None

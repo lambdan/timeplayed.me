@@ -56,11 +56,11 @@ function isOwnActivity() {
   );
 }
 
-/** changing the game or platform needs manual_activity too (the backend checks it) */
+/** changing the game or platform needs edit_activity too (the backend checks it) */
 function canEditActivity() {
   return (
     isOwnActivity() &&
-    !!authenticatedUser.value?.permissions.includes("manual_activity")
+    !!authenticatedUser.value?.permissions.includes("edit_activity")
   );
 }
 

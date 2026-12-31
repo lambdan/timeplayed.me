@@ -173,8 +173,8 @@ export type AdminLiveActivity = {
   platform_id: number;
   platform_abbreviation: string;
   started: number;
-  // without manual_activity they can't stop it
-  manual_activity: boolean;
+  // without live_playtime they can only abort it
+  live_playtime: boolean;
 };
 export type AdminPresence = {
   connected: boolean;

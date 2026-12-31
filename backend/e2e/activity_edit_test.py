@@ -75,9 +75,8 @@ class TestPatchActivityPlatform:
 
 
 class TestEditPermission:
-    def test_requires_manual_activity(self, make_user, make_game, make_platform):
-        # everything but manual_activity
-        user, client = make_user(permissions=["commands", "discord_tracking"])
+    def test_requires_edit_activity(self, make_user, make_game, make_platform):
+        user, client = make_user(permissions=["add_playtime", "live_playtime"])
         old = make_game("Old")
         ps4 = make_platform("ps4")
         activity = make_activity(user, old, ps4)

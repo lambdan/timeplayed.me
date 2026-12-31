@@ -83,7 +83,7 @@ def current_sessions(
         manual = manual.where(LiveActivity.user == only_user)
     for live in manual:
         user = live.get_user()
-        if not user.has_permission(Permission.MANUAL_ACTIVITY):
+        if not user.has_permission(Permission.LIVE_PLAYTIME):
             continue
         if is_inactive(live, now) or live.get_game().get_hidden():
             continue

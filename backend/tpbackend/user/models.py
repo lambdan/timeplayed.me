@@ -73,7 +73,7 @@ class API_PutSettings(BaseModel):
     )
     move_pc_activity: bool | None = Field(
         default=None,
-        description="Also move the user's activity on 'pc' (unknown OS) to the new pc_platform, needs manual_activity",
+        description="Also move the user's activity on 'pc' (unknown OS) to the new pc_platform, needs edit_activity",
     )
 
 

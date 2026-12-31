@@ -112,10 +112,10 @@ onMounted(load);
                   l.user_name
                 }}</a>
                 <span
-                  v-if="!l.manual_activity"
+                  v-if="!l.live_playtime"
                   class="badge text-bg-warning ms-1"
-                  title="Without manual_activity they can't stop it"
-                  >No manual_activity</span
+                  title="Without live_playtime they can only abort it"
+                  >No live_playtime</span
                 >
               </td>
               <td>

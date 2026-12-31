@@ -9,7 +9,12 @@ from tpbackend.activity.controller import (
     stop_live_activity_through_api,
 )
 
-from tpbackend.api.auth import AuthenticatedUser, ManualActivityUser, OptionalUser
+from tpbackend.api.auth import (
+    AddPlaytimeUser,
+    AuthenticatedUser,
+    LivePlaytimeUser,
+    OptionalUser,
+)
 from tpbackend.api.params import (
     OptionalId,
     query_game_include_children,
@@ -49,7 +54,8 @@ router = APIRouter()
     tags=["activities", "authenticated"],
     response_model=API_Activity,
 )
-def add_activity(user: ManualActivityUser, data: API_PostActivity) -> API_Activity:
+def add_activity(user: AddPlaytimeUser, data: API_PostActivity) -> API_Activity:
+    """Needs the add_playtime permission"""
     return add_through_api(user=user, data=data)
 
 
@@ -67,7 +73,7 @@ def get_playing(viewer: OptionalUser) -> API_Playing:
     tags=["activities", "live", "authenticated"],
     response_model=API_LiveActivity,
 )
-def get_live_activity(user: ManualActivityUser) -> API_LiveActivity:
+def get_live_activity(user: AuthenticatedUser) -> API_LiveActivity:
     return get_live_activity_through_api(user=user)
 
 
@@ -89,8 +95,9 @@ def get_own_discord_playing(user: AuthenticatedUser) -> list[API_DiscordPlaying]
     response_model=API_LiveActivity,
 )
 def start_live_activity(
-    user: ManualActivityUser, data: API_PostLiveActivity
+    user: LivePlaytimeUser, data: API_PostLiveActivity
 ) -> API_LiveActivity:
+    """Needs the live_playtime permission"""
     return start_live_activity_through_api(user=user, data=data)
 
 
@@ -98,13 +105,14 @@ def start_live_activity(
     "/activity/live/stop",
     tags=["activities", "authenticated", "live"],
 )
-def stop_live_activity(user: ManualActivityUser) -> API_Activity:
-    """Stop and save it"""
+def stop_live_activity(user: LivePlaytimeUser) -> API_Activity:
+    """Stop and save it. Needs the live_playtime permission"""
     return stop_live_activity_through_api(user=user)
 
 
 @router.delete("/activity/live", tags=["activities", "authenticated", "live"])
-def abort_live_activity(user: ManualActivityUser):
+def abort_live_activity(user: AuthenticatedUser):
+    # no permission needed, nothing is saved
     return abort_live_activity_through_api(user=user)
 
 
@@ -140,7 +148,7 @@ def patch_activity(
     """
     Change the game and/or platform of one of your own activities (like an emulator to
     the actual game), or make it shorter. Only the fields that are sent are changed.
-    Changing the game or platform needs the manual_activity permission
+    Changing the game or platform needs the edit_activity permission
     """
     return patch_through_api(user=user, activity_id=id, data=data)
 

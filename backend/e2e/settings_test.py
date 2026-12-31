@@ -102,8 +102,8 @@ class TestMovePcActivity:
         client.put("/settings", json={"pc_platform": "win"})
         assert Activity.get_by_id(activity.get_id()).get_platform() == pc
 
-    def test_needs_manual_activity(self, make_user, make_game, make_platform):
-        user, client = make_user(permissions=[])
+    def test_needs_edit_activity(self, make_user, make_game, make_platform):
+        user, client = make_user(permissions=["add_playtime", "live_playtime"])
         pc = make_platform("pc")
         activity = make_activity(user, make_game(), pc)
 

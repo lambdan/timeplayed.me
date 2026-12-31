@@ -46,7 +46,7 @@ const quarantined = computed(
 const canMovePcActivity = computed(
   () =>
     authenticatedUser.value?.pc_platform === "pc" &&
-    !!authenticatedUser.value?.permissions.includes("manual_activity") &&
+    !!authenticatedUser.value?.permissions.includes("edit_activity") &&
     pcPlatform.value !== "pc" &&
     pcActivityCount.value > 0,
 );

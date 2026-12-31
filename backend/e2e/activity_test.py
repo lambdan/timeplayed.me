@@ -3,6 +3,7 @@ import datetime
 
 from tpbackend import utils2
 from tpbackend.operations import add_session
+from tpbackend.permissions import Permission
 from tpbackend.storage import Activity, LiveActivity, Platform
 
 HOUR = 60 * 60
@@ -396,23 +397,46 @@ class TestLiveActivity:
         assert abs(r.json()["started"] - live.get_started_timestamp()) < 2000
 
 
-class TestManualActivityPermission:
-    def test_requires_permission(self, make_user, make_game, platform_id):
-        # everything but manual_activity
-        _, client = make_user(permissions=["commands", "discord_tracking"])
-        game = make_game()
-
-        r = client.post(
+class TestPlaytimePermissions:
+    def add(self, client, game, platform_id):
+        return client.post(
             "/activity",
             json={"platform_id": platform_id, "game_id": game.get_id(), "seconds": 60},
         )
-        assert r.status_code == 403
-        r = client.post(
+
+    def start(self, client, game, platform_id):
+        return client.post(
             "/activity/live",
             json={"platform_id": platform_id, "game_id": game.get_id()},
         )
-        assert r.status_code == 403
-        assert client.get("/activity/live").status_code == 403
+
+    def test_without_add_playtime(self, make_user, make_game, platform_id):
+        _, client = make_user(permissions=["live_playtime", "edit_activity"])
+        game = make_game()
+
+        assert self.add(client, game, platform_id).status_code == 403
+        assert Activity.select().count() == 0
+        assert self.start(client, game, platform_id).status_code == 200
+
+    def test_without_live_playtime(self, make_user, make_game, platform_id):
+        _, client = make_user(permissions=["add_playtime", "edit_activity"])
+        game = make_game()
+
+        assert self.start(client, game, platform_id).status_code == 403
+        assert LiveActivity.select().count() == 0
+        assert self.add(client, game, platform_id).status_code == 200
+
+    def test_live_playtime_removed_while_playing(
+        self, make_user, make_game, platform_id
+    ):
+        """it can't be saved, only aborted"""
+        user, client = make_user()
+        assert self.start(client, make_game(), platform_id).status_code == 200
+        user.remove_permission(Permission.LIVE_PLAYTIME)
+        user.save()
+
+        assert client.get("/activity/live").status_code == 200
         assert client.post("/activity/live/stop").status_code == 403
-        assert client.delete("/activity/live").status_code == 403
+        assert client.delete("/activity/live").status_code == 200
+        assert LiveActivity.select().count() == 0
         assert Activity.select().count() == 0
