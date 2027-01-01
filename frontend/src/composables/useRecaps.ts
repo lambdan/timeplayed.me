@@ -1,12 +1,9 @@
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { TimeplayedAPI } from "../api.client";
 import type { Recap } from "../api.models";
 
-/** how long your own profile announces a newly released recap */
-const ANNOUNCE_MS = 30 * 24 * 60 * 60 * 1000;
-// the year whose announcement was closed, so it stays closed
-const DISMISSED_KEY = "recapAnnouncementDismissed";
-const dismissedYear = ref(Number(localStorage.getItem(DISMISSED_KEY)));
+/** how long a released recap is marked as new */
+const NEW_MS = 30 * 24 * 60 * 60 * 1000;
 
 // shared by everything on the page, so it's only fetched once
 const recaps = ref<Recap[]>();
@@ -22,18 +19,9 @@ function load(): Promise<Recap[]> {
   return loading;
 }
 
-/** the newest recap, while it's new enough to announce */
-const announced = computed(() => {
-  const newest = recaps.value?.[0];
-  if (
-    newest &&
-    newest.year !== dismissedYear.value &&
-    Date.now() - newest.released < ANNOUNCE_MS
-  ) {
-    return newest;
-  }
-  return undefined;
-});
+export function isNewRecap(recap: Recap): boolean {
+  return Date.now() - recap.released < NEW_MS;
+}
 
 /** released recaps, newest first */
 export function useRecaps() {
@@ -45,12 +33,5 @@ export function useRecaps() {
     return load();
   }
 
-  function dismissAnnouncement() {
-    const year = announced.value?.year;
-    if (!year) return;
-    dismissedYear.value = year;
-    localStorage.setItem(DISMISSED_KEY, String(year));
-  }
-
-  return { recaps, load, reload, announced, dismissAnnouncement };
+  return { recaps, load, reload };
 }
